@@ -51,7 +51,7 @@ test('fixes right/center menu transform-origin, removes duplicate aria-current h
   env.runPlugin();
   const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
 
-  assert.match(css, /DSH UI Motion 0\.13/);
+  assert.match(css, /DSH UI Motion 0\.14/);
   assert.match(
     css,
     /\[role="menu"\]\[data-anchor-side="right"\]\[data-anchor-align="center"\]\s*\{\s*--dsh-ui-motion-menu-origin:\s*left center;\s*\}/,
@@ -1256,4 +1256,40 @@ test('persists and sanitizes motionTheme/lightLevel from legacy or corrupt stora
   envZh.teardown();
   assert.equal(envZh.document.documentElement.hasAttribute('data-dsh-ui-motion-theme'), false);
   assert.equal(envZh.document.documentElement.hasAttribute('data-dsh-ui-motion-light'), false);
+});
+
+test('scopes Immersive Light Sense dual-layer specular rim CSS under immersive theme without breaking classic, composer, tabs, or menus', () => {
+  const env = createEnv({ lang: 'en-US' });
+  env.runPlugin();
+  const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
+
+  // Intensity tokens strictly in [0, 1] with distinct weak / balanced / strong values
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\[data-dsh-ui-motion-light="weak"\][\s\S]{0,360}--dsh-ui-motion-rim-opacity:\s*0\.46/);
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\[data-dsh-ui-motion-light="balanced"\][\s\S]{0,360}--dsh-ui-motion-rim-opacity:\s*0\.78/);
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\[data-dsh-ui-motion-light="strong"\][\s\S]{0,360}--dsh-ui-motion-rim-opacity:\s*1\b/);
+
+  // Light and dark specular palettes
+  assert.match(css, /--dsh-ui-motion-specular-core:/);
+  assert.match(css, /--dsh-ui-motion-specular-mid:/);
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+body\[data-ds-dark-theme\]/);
+
+  // 1px masked specular rim on dual-layer targets + non-conflicting composer ::before, tab ::before, menuitem ::before
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[role="treeitem"\]\[data-row-key\]::after/);
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+pre::after/);
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\.dsh-ui-motion-popover::after/);
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[data-composer-card\]::before/);
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[data-conversation-tabs\]\s+\[role="tab"\]::before/);
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[role="menuitem"\]:not\(\[aria-disabled="true"\]\):not\(:disabled\)::before/);
+  assert.match(css, /mask-composite:\s*exclude/);
+
+  // Proximity, press-flash, and dual-layer ripple core rules exist
+  assert.match(css, /\[data-dsh-ui-motion-prox="1"\]:not\(:hover\)/);
+  assert.match(css, /\[data-dsh-ui-motion-press-flash="1"\]/);
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\.dsh-ui-motion-ripple::after/);
+
+  // Safety invariants: popover stays position: fixed; [role="menu"] itself never gets opacity/filter
+  assert.doesNotMatch(css, /\.dsh-ui-motion-popover(?![_a-zA-Z0-9-])[^{]*\{[^}]*position:\s*relative/);
+  assert.doesNotMatch(css, /\[role="menu"\](?!\s*>\s*\[role="presentation"\])(?![^{]*\[role="menuitem"\])[^{]*\{[^}]*(?:opacity|filter):/);
+
+  env.teardown();
 });
