@@ -1110,6 +1110,11 @@ window.__ModuleLoader__.load({
      * the native caption row, left of minimize/maximize, as a no-drag control.
      */
     const THEME_CSS = `
+  /* Shared tokens stay defined in dial-only and reduced-motion modes. */
+  body {
+    --dsh-ui-motion-accent: var(--dsw-alias-state-business-primary, #4176e6);
+    --dsh-ui-motion-ink: var(--dsw-alias-label-primary, #0f1115);
+  }
   .dsh-ui-motion-dial {
     --dsh-ui-motion-dial-x: 0px;
     appearance: none;
@@ -1896,7 +1901,9 @@ window.__ModuleLoader__.load({
           let popover = null;
           let pixels = [];
           let transitionRelease = 0;
+          let modeTicket = 0;
           let radialTicket = 0;
+          let disposed = false;
           let activeViewTransition = null;
           let activeRadialAnim = null;
 
@@ -2100,6 +2107,7 @@ window.__ModuleLoader__.load({
           };
 
           const applyMode = (next, options = {}) => {
+            const myModeTicket = ++modeTicket;
             const animate = options.animate === true;
             const save = options.save === true;
             const radial = options.radial === true;
@@ -2108,6 +2116,7 @@ window.__ModuleLoader__.load({
             mode = normalized;
 
             const commitThemeDom = () => {
+              if (disposed) return;
               if (body.hasAttribute('data-ds-dark-theme') === isLight) {
                 body.toggleAttribute('data-ds-dark-theme', !isLight);
               }
@@ -2143,6 +2152,7 @@ window.__ModuleLoader__.load({
               let committed = false;
               try {
                 transition = document.startViewTransition(() => {
+                  if (disposed || myModeTicket !== modeTicket) return;
                   committed = true;
                   commitThemeDom();
                 });
@@ -2155,7 +2165,7 @@ window.__ModuleLoader__.load({
               activeViewTransition = transition;
               const duration = prefsStore.get().preset === 'snappy' ? 320 : 480;
               Promise.resolve(transition.ready).then(() => {
-                if (myTicket !== radialTicket) return;
+                if (disposed || myTicket !== radialTicket) return;
                 if (typeof html.animate !== 'function') return;
                 activeRadialAnim = html.animate(
                   {
@@ -2172,7 +2182,7 @@ window.__ModuleLoader__.load({
                 );
               }).catch(() => {});
               Promise.resolve(transition.finished).catch(() => {}).then(() => {
-                if (myTicket !== radialTicket) return;
+                if (disposed || myTicket !== radialTicket) return;
                 activeViewTransition = null;
                 activeRadialAnim = null;
                 html.removeAttribute('data-dsh-ui-motion-radial');
@@ -2181,6 +2191,9 @@ window.__ModuleLoader__.load({
               return;
             }
 
+            if (activeViewTransition !== null) {
+              cancelRadialTransition(false);
+            }
             if (animate) {
               /*
                * DSH changes palette instantly. Our hundreds of micro-interaction
@@ -2214,7 +2227,7 @@ window.__ModuleLoader__.load({
             popover.remove();
             popover = null;
             document.removeEventListener('pointerdown', onOutsidePointerDown, true);
-            document.removeEventListener('keydown', onPopoverKeyDown, true);
+            window.removeEventListener('keydown', onPopoverKeyDown, true);
             window.removeEventListener('blur', onWindowBlur);
             if (restoreFocus && button !== null) button.focus();
           };
@@ -2229,6 +2242,7 @@ window.__ModuleLoader__.load({
           const onPopoverKeyDown = (event) => {
             if (event.key === 'Escape') {
               event.preventDefault();
+              event.stopPropagation();
               closePopover(true);
             }
           };
@@ -2280,8 +2294,10 @@ window.__ModuleLoader__.load({
             popover = panel;
             syncPopoverState();
             body.appendChild(panel);
+            const focusTarget = panel.querySelector('[role="radio"][aria-checked="true"]') || panel.querySelector('button');
+            focusTarget?.focus();
             document.addEventListener('pointerdown', onOutsidePointerDown, true);
-            document.addEventListener('keydown', onPopoverKeyDown, true);
+            window.addEventListener('keydown', onPopoverKeyDown, true);
             window.addEventListener('blur', onWindowBlur);
           };
 
@@ -2370,6 +2386,7 @@ window.__ModuleLoader__.load({
           observer.observe(body, { attributes: true, attributeFilter: ['data-ds-dark-theme'] });
 
           return () => {
+            disposed = true;
             closePopover(false);
             unsubPrefs();
             button.removeEventListener('click', onToggle);

@@ -664,3 +664,95 @@ test('caches pointer-light getBoundingClientRect per hovered target and invalida
   env.teardown();
   assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '');
 });
+
+test('defines --dsh-ui-motion-accent and --dsh-ui-motion-ink unconditionally in THEME_CSS for dial-only and reduced-motion', () => {
+  const env = createEnv({ lang: 'en-US', reducedMotion: true });
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  env.document.body.querySelector('[role="radio"][data-preset="dial-only"]').click();
+
+  const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
+  assert.match(css, /--dsh-ui-motion-accent:\s*var\(--dsw-alias-state-business-primary,\s*#4176e6\)/);
+  assert.match(css, /--dsh-ui-motion-ink:\s*var\(--dsw-alias-label-primary,\s*#0f1115\)/);
+  // Ensure the token declaration is outside @media (prefers-reduced-motion: no-preference)
+  const mediaIndex = css.indexOf('@media (prefers-reduced-motion: no-preference)');
+  const tokenIndex = css.indexOf('--dsh-ui-motion-accent:');
+  assert.ok(tokenIndex >= 0 && (mediaIndex === -1 || tokenIndex < mediaIndex), 'theme tokens must sit outside no-preference media query');
+  env.teardown();
+});
+
+test('guards async startViewTransition callback against teardown and superseding non-radial applyMode', async () => {
+  // Case A: teardown before Chromium invokes async startViewTransition callback
+  const pendingCallbacksA = [];
+  const envA = createEnv({
+    dark: false,
+    lang: 'en-US',
+    startViewTransition(cb) {
+      pendingCallbacksA.push(cb);
+      return { ready: Promise.resolve(), finished: Promise.resolve(), skipTransition() {} };
+    },
+  });
+  envA.runPlugin();
+  envA.document.body.querySelector('.dsh-ui-motion-dial').click();
+  envA.teardown();
+  assert.equal(envA.document.body.hasAttribute('data-ds-dark-theme'), false);
+  // Late async callback fires after teardown — must be a no-op
+  for (const cb of pendingCallbacksA) cb();
+  assert.equal(envA.document.body.hasAttribute('data-ds-dark-theme'), false, 'late callback must not mutate body after teardown');
+  assert.equal(envA.rafQueue.size, 0, 'late callback must not restart spring rAF after teardown');
+
+  // Case B: non-radial followSystem applyMode supersedes an in-flight async radial transition
+  const pendingCallbacksB = [];
+  let skippedB = false;
+  const envB = createEnv({
+    dark: false,
+    systemDark: false,
+    lang: 'en-US',
+    startViewTransition(cb) {
+      pendingCallbacksB.push(cb);
+      return {
+        ready: new Promise(() => {}),
+        finished: new Promise(() => {}),
+        skipTransition() { skippedB = true; },
+      };
+    },
+  });
+  envB.runPlugin();
+  const dialB = envB.document.body.querySelector('.dsh-ui-motion-dial');
+  // Click dial to go dark (callback deferred)
+  dialB.click();
+  // Immediately enable followSystem (systemDark=false -> light, non-radial)
+  dialB.dispatchEvent(new envB.Event('contextmenu'));
+  envB.document.body.querySelector('[role="switch"][data-pref="followSystem"]').click();
+  assert.equal(skippedB, true, 'non-radial applyMode must cancel active radial transition');
+  assert.equal(envB.document.documentElement.hasAttribute('data-dsh-ui-motion-radial'), false);
+  // Now the superseded radial callback runs — must NOT flip back to dark
+  for (const cb of pendingCallbacksB) cb();
+  assert.equal(envB.document.body.hasAttribute('data-ds-dark-theme'), false, 'superseded radial callback must not overwrite newer theme');
+  envB.teardown();
+});
+
+test('moves focus into preferences popover on open and stops Escape propagation', () => {
+  const env = createEnv({ lang: 'en-US' });
+  mountMockPages(env);
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+
+  dial.dispatchEvent(new env.Event('keydown', { key: 'F10', shiftKey: true }));
+  const popover = env.document.body.querySelector('.dsh-ui-motion-popover[role="dialog"]');
+  const checkedRadio = popover.querySelector('[role="radio"][aria-checked="true"]');
+  assert.equal(env.document.activeElement, checkedRadio, 'opening popover should move focus to the checked preset radio');
+
+  let windowSawEscape = false;
+  env.window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') windowSawEscape = true;
+  }, false);
+
+  const escEvt = new env.Event('keydown', { key: 'Escape' });
+  checkedRadio.dispatchEvent(escEvt);
+  assert.equal(env.document.body.querySelector('.dsh-ui-motion-popover'), null);
+  assert.equal(env.document.activeElement, dial);
+  assert.equal(windowSawEscape, false, 'Escape closing popover must not propagate to host window handlers');
+  env.teardown();
+});
