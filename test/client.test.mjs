@@ -962,3 +962,66 @@ test('uses DSH ctx.locale service when available even if html[lang] is hardcoded
   assert.equal(tip.textContent, 'Switch to dark');
   env.teardown();
 });
+
+test('plays distinct throttled hover sounds across sidebar/controls and distinct press sounds on click when tactileSound is enabled', () => {
+  const env = createEnv({ lang: 'zh-CN' });
+  const rowA = env.document.createElement('button');
+  rowA.className = 'sidebar_panelRow';
+  const rowB = env.document.createElement('button');
+  rowB.className = 'sidebar_panelRow';
+  const sessionItem = env.document.createElement('div');
+  sessionItem.setAttribute('role', 'treeitem');
+  sessionItem.setAttribute('data-row-key', 'session:1');
+  env.document.body.appendChild(rowA);
+  env.document.body.appendChild(rowB);
+  env.document.body.appendChild(sessionItem);
+
+  env.runPlugin();
+
+  // Off by default: hover & click create 0 AudioContexts
+  rowA.dispatchEvent(new env.Event('pointerover'));
+  rowA.click();
+  assert.equal(env.audioLog.contexts.length, 0);
+
+  // Enable tactileSound
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  env.document.body.querySelector('[role="switch"][data-pref="tactileSound"]').click();
+  const baseCount = env.audioLog.oscillators.length;
+
+  // Hovering rowA plays a soft high hover tone
+  env.advanceTimers(100);
+  rowA.dispatchEvent(new env.Event('pointerover'));
+  assert.equal(env.audioLog.oscillators.length, baseCount + 1, 'hovering sidebar row should play 1 airy hover tick');
+  const hoverOsc1 = env.audioLog.oscillators[baseCount];
+  assert.ok(hoverOsc1.initialFreq >= 1200, `hover tone should be high & airy, got ${hoverOsc1.initialFreq}`);
+
+  // Re-entering same rowA does not replay
+  rowA.dispatchEvent(new env.Event('pointerover'));
+  assert.equal(env.audioLog.oscillators.length, baseCount + 1, 'staying on same row must not replay hover sound');
+
+  // Sweeping to rowB within 15ms of rowA's hover sound is throttled; after 50ms it plays cleanly
+  env.advanceTimers(15);
+  rowB.dispatchEvent(new env.Event('pointerover'));
+  assert.equal(env.audioLog.oscillators.length, baseCount + 1, 'rapid hover within cooldown should be throttled');
+
+  env.advanceTimers(50);
+  sessionItem.dispatchEvent(new env.Event('pointerover'));
+  assert.equal(env.audioLog.oscillators.length, baseCount + 2, 'hovering next item after cooldown plays hover sound');
+
+  // Clicking rowB plays a distinct grounded press sound (deeper primary body than hover)
+  const beforeClick = env.audioLog.oscillators.length;
+  rowB.click();
+  assert.ok(env.audioLog.oscillators.length >= beforeClick + 2, 'click should play layered press sound');
+  const clickBody = env.audioLog.oscillators[beforeClick];
+  assert.ok(clickBody.initialFreq <= 600, `click body should be deeper than hover, got ${clickBody.initialFreq}`);
+  assert.notEqual(clickBody.initialFreq, hoverOsc1.initialFreq);
+
+  // Clicking Pixel Dial still plays only dial's 2 oscillators (not double-fired with press)
+  const beforeDial = env.audioLog.oscillators.length;
+  dial.click();
+  assert.equal(env.audioLog.oscillators.length - beforeDial, 2, 'dial click must not double-fire generic press sound');
+
+  env.teardown();
+  assert.equal(env.windowEmitter._listenerCount(), 0);
+});

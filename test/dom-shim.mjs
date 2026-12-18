@@ -277,9 +277,11 @@ export function createEnv(options = {}) {
     createOscillator() {
       const osc = {
         type: 'sine',
+        initialFreq: null,
+        endFreq: null,
         frequency: {
-          setValueAtTime() {},
-          exponentialRampToValueAtTime() {},
+          setValueAtTime(val) { osc.initialFreq = val; },
+          exponentialRampToValueAtTime(val) { osc.endFreq = val; },
         },
         connect() { return this; },
         start() { this.started = true; },

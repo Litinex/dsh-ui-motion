@@ -1761,6 +1761,23 @@ window.__ModuleLoader__.load({
         osc.stop(now + dur + 0.005);
       };
       return {
+        playHover(step = 0) {
+          const ctx = getCtx();
+          if (!ctx) return;
+          try {
+            const base = 1380 + (step % 5) * 65;
+            tone(ctx, 'sine', base, base * 0.86, 0.015, 0.011);
+          } catch { /* silent fallback */ }
+        },
+        playPress(primary = false) {
+          const ctx = getCtx();
+          if (!ctx) return;
+          try {
+            tone(ctx, 'sine', 440, 240, 0.036, 0.024);
+            tone(ctx, 'triangle', 1850, 820, 0.02, 0.009);
+            if (primary) tone(ctx, 'sine', 540, 760, 0.02, 0.036, 0.008);
+          } catch { /* silent fallback */ }
+        },
         playDial(toLight) {
           const ctx = getCtx();
           if (!ctx) return;
@@ -1840,6 +1857,81 @@ window.__ModuleLoader__.load({
             sound.dispose();
           };
         }, 'ui-motion: preferences');
+
+        /*
+         * Tactile micro-sound interactions (opt-in via popover): airy watch-crown
+         * hover detents across sidebar/menus/controls with 42ms sweep throttling,
+         * paired with a deeper two-layer click sound on press.
+         */
+        ctx.effect(() => {
+          const SOUND_TARGETS = [
+            'button[class*="_panelRow"]',
+            'button[class*="_newSession"]',
+            '[role="treeitem"][data-row-key]',
+            'li[data-files-entry] > div:first-child > button',
+            '[data-conversation-tabs] [role="tab"]',
+            '[data-composer-card] button[class*="_add"]',
+            '[data-composer-card] button[class*="_trigger"]',
+            '[data-composer-card] button[class*="_primary"]',
+            'button[aria-haspopup="menu"]:has(> [class*="_avatar"])',
+            '[role="menuitem"]',
+            'button[data-section-collapse]',
+            TASK_HEADER,
+          ].join(', ');
+          const PRIMARY_TARGETS = '[data-composer-card] button[class*="_primary"], button[class*="_newSession"]';
+          const isDisabledTarget = (el) => Boolean(el.disabled) || el.getAttribute('aria-disabled') === 'true';
+
+          let lastHovered = null;
+          let lastHoverAt = 0;
+          let sweepStep = 0;
+
+          const onPointerOver = (event) => {
+            if (!prefsStore.get().tactileSound || event.pointerType === 'touch') return;
+            if (!(event.target instanceof Element)) {
+              lastHovered = null;
+              return;
+            }
+            const target = event.target.closest(SOUND_TARGETS);
+            if (target === null || isDisabledTarget(target)) {
+              lastHovered = null;
+              return;
+            }
+            if (target === lastHovered) return;
+            lastHovered = target;
+            const now = performance.now();
+            if (now - lastHoverAt < 42) return;
+            sweepStep = now - lastHoverAt > 220 ? 0 : sweepStep + 1;
+            lastHoverAt = now;
+            sound.playHover(sweepStep);
+          };
+
+          const onPointerOut = (event) => {
+            if (!event.relatedTarget) lastHovered = null;
+          };
+
+          const onClick = (event) => {
+            if (!prefsStore.get().tactileSound || !(event.target instanceof Element)) return;
+            if (event.target.closest('.dsh-ui-motion-dial, .dsh-ui-motion-popover')) return;
+            const target = event.target.closest(SOUND_TARGETS);
+            if (target === null || isDisabledTarget(target)) return;
+            if (target.matches(TASK_HEADER) && target.getAttribute('aria-expanded') === 'false') {
+              const prog = target.querySelector('[class*="_progress"]');
+              const m = (prog?.textContent || '').match(/(\d+)\s*\/\s*(\d+)/);
+              if (m && Number(m[2]) > 0 && Number(m[1]) === Number(m[2])) return;
+            }
+            sound.playPress(target.matches(PRIMARY_TARGETS));
+          };
+
+          window.addEventListener('pointerover', onPointerOver, { passive: true });
+          window.addEventListener('pointerout', onPointerOut, { passive: true });
+          window.addEventListener('click', onClick, { capture: true, passive: true });
+          return () => {
+            window.removeEventListener('pointerover', onPointerOver);
+            window.removeEventListener('pointerout', onPointerOut);
+            window.removeEventListener('click', onClick, { capture: true });
+            lastHovered = null;
+          };
+        }, 'ui-motion: tactile sound');
 
         ctx.effect(() => {
           const sheet = document.createElement('style');
@@ -2271,7 +2363,6 @@ window.__ModuleLoader__.load({
             }
             const tab = event.target.closest('[data-conversation-tabs] [role="tab"]');
             if (tab !== null) {
-              if (event.type === 'click') sound.playTick();
               const tablist = tab.closest('[data-conversation-tabs]');
               if (tablist !== null) {
                 const currentSelected = tablist.querySelector('[role="tab"][aria-selected="true"]');
