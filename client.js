@@ -1183,6 +1183,351 @@ window.__ModuleLoader__.load({
       filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 58%, transparent));
     }
   }
+
+  /* 12. Conversation & code craft: code shimmer, disclosures, prose links & tables. */
+  ::selection {
+    background: color-mix(in srgb, var(--dsh-ui-motion-accent) 24%, transparent);
+  }
+  pre {
+    transition:
+      border-color var(--dsh-ui-motion-base) ease,
+      box-shadow var(--dsh-ui-motion-slow) var(--dsh-ui-motion-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    pre:hover {
+      border-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 30%, transparent);
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 22%, transparent),
+        0 14px 32px -20px color-mix(in srgb, var(--dsh-ui-motion-accent) 52%, transparent);
+    }
+  }
+  @keyframes dsh-ui-motion-copy-flash {
+    0% {
+      box-shadow:
+        inset 0 0 0 1.5px color-mix(in srgb, var(--dsh-ui-motion-accent) 85%, #ffffff),
+        0 0 24px -4px color-mix(in srgb, var(--dsh-ui-motion-accent) 72%, transparent);
+    }
+    100% {
+      box-shadow:
+        inset 0 0 0 1px transparent,
+        0 0 0 0 transparent;
+    }
+  }
+  .dsh-ui-motion-copy-flash {
+    animation: dsh-ui-motion-copy-flash 460ms var(--dsh-ui-motion-ease);
+  }
+  details {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    transition:
+      block-size var(--dsh-ui-motion-slow) var(--dsh-ui-motion-settle),
+      opacity var(--dsh-ui-motion-reveal) ease,
+      content-visibility var(--dsh-ui-motion-slow) allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+  details > summary {
+    cursor: pointer;
+  }
+  details > summary svg {
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      rotate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      scale var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    details > summary:hover {
+      color: var(--dsh-ui-motion-accent);
+      translate: 2px 0;
+    }
+    details > summary:hover svg {
+      color: var(--dsh-ui-motion-accent);
+      scale: 1.12;
+    }
+  }
+  details > summary:active {
+    scale: 0.985;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  :where(p, li, td, th, blockquote, dd) a[href]:not([role]) {
+    background-image: linear-gradient(
+      90deg,
+      var(--dsh-ui-motion-accent),
+      color-mix(in srgb, var(--dsh-ui-motion-accent) 45%, transparent)
+    );
+    background-repeat: no-repeat;
+    background-position: left bottom;
+    background-size: 0% 1.5px;
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      background-size var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :where(p, li, td, th, blockquote, dd) a[href]:not([role]):hover {
+      color: var(--dsh-ui-motion-accent);
+      background-size: 100% 1.5px;
+    }
+  }
+  table tbody tr {
+    transition:
+      background-color var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease),
+      box-shadow var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    table tbody tr:hover {
+      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 6%, var(--dsh-ui-motion-hover));
+      box-shadow: inset 2px 0 0 var(--dsh-ui-motion-accent);
+    }
+  }
+  blockquote {
+    transition:
+      border-color var(--dsh-ui-motion-base) ease,
+      box-shadow var(--dsh-ui-motion-slow) var(--dsh-ui-motion-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    blockquote:hover {
+      border-color: var(--dsh-ui-motion-accent);
+      box-shadow: inset 3px 0 14px -8px color-mix(in srgb, var(--dsh-ui-motion-accent) 65%, transparent);
+    }
+  }
+
+  /* 13. Dialogs, toasts, and form controls across settings & plugins. */
+  @keyframes dsh-ui-motion-dialog-in {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+      scale: 0.955;
+      filter: blur(4px);
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+      filter: blur(0);
+    }
+  }
+  @keyframes dsh-ui-motion-backdrop-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes dsh-ui-motion-toast-in {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+      scale: 0.96;
+      filter: blur(3px);
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+      filter: blur(0);
+    }
+  }
+  [role="dialog"],
+  [aria-modal="true"],
+  dialog[open] {
+    animation: dsh-ui-motion-dialog-in var(--dsh-ui-motion-reveal) var(--dsh-ui-motion-settle) backwards;
+  }
+  dialog[open]::backdrop {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    animation: dsh-ui-motion-backdrop-in var(--dsh-ui-motion-base) ease backwards;
+  }
+  [role="alert"],
+  [role="status"]:not(:empty) {
+    animation: dsh-ui-motion-toast-in var(--dsh-ui-motion-reveal) var(--dsh-ui-motion-settle) backwards;
+  }
+  :where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
+    textarea,
+    select
+  ):not(:disabled) {
+    transition:
+      border-color var(--dsh-ui-motion-color) ease,
+      box-shadow var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease),
+      background-color var(--dsh-ui-motion-base) ease;
+  }
+  :where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
+    textarea,
+    select
+  ):not(:disabled):focus-visible {
+    border-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 68%, transparent);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--dsh-ui-motion-accent) 18%, transparent),
+      0 4px 16px -8px color-mix(in srgb, var(--dsh-ui-motion-accent) 42%, transparent);
+  }
+  [data-composer-card] :where(textarea, input):focus-visible {
+    box-shadow: none;
+  }
+  [role="switch"]:not(.dsh-ui-motion-dial):not([aria-disabled="true"]),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    transition:
+      background-color var(--dsh-ui-motion-color) ease,
+      border-color var(--dsh-ui-motion-color) ease,
+      box-shadow var(--dsh-ui-motion-base) ease,
+      scale var(--dsh-ui-motion-fast) var(--dsh-ui-motion-spring);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [role="switch"]:not(.dsh-ui-motion-dial):not([aria-disabled="true"]):hover,
+    input[type="checkbox"]:not(:disabled):hover,
+    input[type="radio"]:not(:disabled):hover {
+      scale: 1.04;
+    }
+    [role="option"]:not([aria-disabled="true"]):hover {
+      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 8%, var(--dsh-ui-motion-hover));
+      translate: 2px 0;
+    }
+  }
+  [role="switch"]:not(.dsh-ui-motion-dial):not([aria-disabled="true"]):active,
+  input[type="checkbox"]:not(:disabled):active,
+  input[type="radio"]:not(:disabled):active {
+    scale: 0.92;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  [role="option"]:not([aria-disabled="true"]):active {
+    scale: 0.985;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  :where(button:not(:disabled):not(.dsh-ui-motion-dial)):active {
+    scale: 0.97;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+
+  /* 14. Desktop chrome: slim floating scrollbars, resize glow, focus ring, click ripple. */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+    background-color: color-mix(in srgb, var(--dsh-ui-motion-ink) 18%, transparent);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--dsh-ui-motion-ink) 34%, transparent);
+  }
+  ::-webkit-scrollbar-thumb:active {
+    background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 56%, transparent);
+  }
+  [role="separator"][aria-orientation="vertical"],
+  [data-resize-handle],
+  [class*="_resizer"],
+  [class*="_splitter"] {
+    transition:
+      background-color var(--dsh-ui-motion-base) ease,
+      box-shadow var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [role="separator"][aria-orientation="vertical"]:hover,
+    [data-resize-handle]:hover,
+    [class*="_resizer"]:hover,
+    [class*="_splitter"]:hover {
+      background: linear-gradient(
+        180deg,
+        transparent 16%,
+        var(--dsh-ui-motion-accent) 50%,
+        transparent 84%
+      ) center / 2px 100% no-repeat;
+      box-shadow: 0 0 12px color-mix(in srgb, var(--dsh-ui-motion-accent) 62%, transparent);
+    }
+  }
+  [role="separator"][aria-orientation="vertical"]:active,
+  [data-resize-handle]:active,
+  [class*="_resizer"]:active,
+  [class*="_splitter"]:active {
+    background: linear-gradient(
+      180deg,
+      transparent 8%,
+      var(--dsh-ui-motion-accent) 50%,
+      transparent 92%
+    ) center / 2.5px 100% no-repeat;
+    box-shadow: 0 0 16px color-mix(in srgb, var(--dsh-ui-motion-accent) 82%, transparent);
+  }
+  :where(
+    button,
+    a[href],
+    summary,
+    [role="button"],
+    [role="menuitem"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [tabindex]:not([tabindex="-1"])
+  ):not(.dsh-ui-motion-dial):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--dsh-ui-motion-accent) 68%, transparent);
+    outline-offset: 2px;
+  }
+  .dsh-ui-motion-ripple {
+    position: fixed;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 2147482999;
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--dsh-ui-motion-accent) 32%, transparent) 0%,
+      color-mix(in srgb, var(--dsh-ui-motion-accent) 14%, transparent) 52%,
+      transparent 72%
+    );
+    will-change: transform, opacity;
+  }
+
+  /* 15. Ambient top-edge aurora glow, breathing gently during AI streaming. */
+  .dsh-ui-motion-ambient {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 54px;
+    pointer-events: none;
+    z-index: 2147482998;
+    opacity: 0.52;
+    background:
+      linear-gradient(
+        90deg,
+        transparent 10%,
+        color-mix(in srgb, var(--dsh-ui-motion-accent) 34%, transparent) 50%,
+        transparent 90%
+      ) top / 100% 1.5px no-repeat,
+      radial-gradient(
+        52% 100% at 50% 0%,
+        color-mix(in srgb, var(--dsh-ui-motion-accent) 11%, transparent) 0%,
+        transparent 100%
+      );
+    transition: opacity 420ms var(--dsh-ui-motion-ease);
+  }
+  body[data-ds-dark-theme] .dsh-ui-motion-ambient {
+    opacity: 0.78;
+  }
+  @keyframes dsh-ui-motion-aurora-breathe {
+    0%, 100% { opacity: 0.68; }
+    50% { opacity: 1; }
+  }
+  body:has(
+    [data-composer-card][data-streaming="true"],
+    [data-composer-card] button[class*="_primary"][data-state="stop"],
+    [data-composer-card] button[class*="_primary"][aria-label*="Stop" i],
+    [data-composer-card] button[class*="_primary"][aria-label*="停止"]
+  ) .dsh-ui-motion-ambient {
+    animation: dsh-ui-motion-aurora-breathe 3.2s ease-in-out infinite;
+  }
 }
 `;
 
@@ -1199,6 +1544,11 @@ window.__ModuleLoader__.load({
   body {
     --dsh-ui-motion-accent: var(--dsw-alias-state-business-primary, #4176e6);
     --dsh-ui-motion-ink: var(--dsw-alias-label-primary, #0f1115);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dsh-ui-motion-ambient {
+      display: none;
+    }
   }
   .dsh-ui-motion-dial {
     --dsh-ui-motion-dial-x: 0px;
@@ -1793,6 +2143,14 @@ window.__ModuleLoader__.load({
             tone(ctx, 'sine', 920, 600, 0.03, 0.015);
           } catch { /* silent fallback */ }
         },
+        playCopy() {
+          const ctx = getCtx();
+          if (!ctx) return;
+          try {
+            tone(ctx, 'sine', 1180, 1240, 0.022, 0.042);
+            tone(ctx, 'sine', 1560, 1620, 0.018, 0.06, 0.032);
+          } catch { /* silent fallback */ }
+        },
         playComplete() {
           const ctx = getCtx();
           if (!ctx) return;
@@ -1859,11 +2217,13 @@ window.__ModuleLoader__.load({
         }, 'ui-motion: preferences');
 
         /*
-         * Tactile micro-sound interactions (opt-in via popover): airy watch-crown
-         * hover detents across sidebar/menus/controls with 42ms sweep throttling,
-         * paired with a deeper two-layer click sound on press.
+         * Tactile micro-sound interactions (opt-in via popover) & copy shimmer:
+         * airy watch-crown hover detents across sidebar/menus/controls/dialogs
+         * with 42ms sweep throttling, a deeper two-layer click sound on press,
+         * and a bright chime + luminous flash on code copy buttons.
          */
         ctx.effect(() => {
+          const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
           const SOUND_TARGETS = [
             'button[class*="_panelRow"]',
             'button[class*="_newSession"]',
@@ -1875,19 +2235,53 @@ window.__ModuleLoader__.load({
             '[data-composer-card] button[class*="_primary"]',
             'button[aria-haspopup="menu"]:has(> [class*="_avatar"])',
             '[role="menuitem"]',
+            '[role="option"]',
+            '[role="switch"]',
+            '[role="checkbox"]',
+            '[role="radio"]',
+            '[role="dialog"] button',
+            'pre button',
+            'summary',
             'button[data-section-collapse]',
             TASK_HEADER,
           ].join(', ');
           const PRIMARY_TARGETS = '[data-composer-card] button[class*="_primary"], button[class*="_newSession"]';
           const isDisabledTarget = (el) => Boolean(el.disabled) || el.getAttribute('aria-disabled') === 'true';
+          const isCopyButton = (el) => {
+            if (!el || el.tagName !== 'BUTTON') return false;
+            if (el.hasAttribute('data-copy')) return true;
+            const meta = `${el.getAttribute('aria-label') || ''} ${el.getAttribute('title') || ''} ${el.className || ''}`;
+            if (/copy|复制/i.test(meta)) return true;
+            const label = (el.textContent || '').trim();
+            return label.length > 0 && label.length <= 12 && /^(copy|copied|复制|已复制)$/i.test(label);
+          };
 
+          const copyTimers = new Map();
           let lastHovered = null;
           let lastHoverAt = 0;
           let sweepStep = 0;
 
+          const flashCopied = (surface) => {
+            if (reducedMotion.matches || !surface) return;
+            const existing = copyTimers.get(surface);
+            if (existing !== undefined) clearTimeout(existing);
+            surface.classList.remove('dsh-ui-motion-copy-flash');
+            void surface.offsetWidth;
+            surface.classList.add('dsh-ui-motion-copy-flash');
+            const tid = setTimeout(() => {
+              copyTimers.delete(surface);
+              surface.classList.remove('dsh-ui-motion-copy-flash');
+            }, Math.round(480 / timeScale()));
+            copyTimers.set(surface, tid);
+          };
+
           const onPointerOver = (event) => {
             if (!prefsStore.get().tactileSound || event.pointerType === 'touch') return;
             if (!(event.target instanceof Element)) {
+              lastHovered = null;
+              return;
+            }
+            if (event.target.closest('.dsh-ui-motion-dial, .dsh-ui-motion-popover')) {
               lastHovered = null;
               return;
             }
@@ -1910,8 +2304,15 @@ window.__ModuleLoader__.load({
           };
 
           const onClick = (event) => {
-            if (!prefsStore.get().tactileSound || !(event.target instanceof Element)) return;
+            if (!(event.target instanceof Element)) return;
             if (event.target.closest('.dsh-ui-motion-dial, .dsh-ui-motion-popover')) return;
+            const clickedBtn = event.target.closest('button');
+            if (clickedBtn !== null && !isDisabledTarget(clickedBtn) && isCopyButton(clickedBtn)) {
+              flashCopied(clickedBtn.closest('pre') || clickedBtn);
+              if (prefsStore.get().tactileSound) sound.playCopy();
+              return;
+            }
+            if (!prefsStore.get().tactileSound) return;
             const target = event.target.closest(SOUND_TARGETS);
             if (target === null || isDisabledTarget(target)) return;
             if (target.matches(TASK_HEADER) && target.getAttribute('aria-expanded') === 'false') {
@@ -1929,9 +2330,91 @@ window.__ModuleLoader__.load({
             window.removeEventListener('pointerover', onPointerOver);
             window.removeEventListener('pointerout', onPointerOut);
             window.removeEventListener('click', onClick, { capture: true });
+            for (const [surface, tid] of copyTimers) {
+              clearTimeout(tid);
+              surface.classList.remove('dsh-ui-motion-copy-flash');
+            }
+            copyTimers.clear();
             lastHovered = null;
           };
         }, 'ui-motion: tactile sound');
+
+        /*
+         * Desktop chrome polish: ambient top-edge aurora glow and restrained
+         * click micro-ripple on interactive targets (never on text or inputs).
+         */
+        ctx.effect(() => {
+          const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+          const RIPPLE_TARGETS = [
+            'button',
+            'a[href]',
+            'summary',
+            '[role="button"]',
+            '[role="tab"]',
+            '[role="menuitem"]',
+            '[role="option"]',
+            '[role="treeitem"]',
+            '[role="switch"]',
+            '[role="checkbox"]',
+            '[role="radio"]',
+          ].join(', ');
+          const activeRipples = new Set();
+
+          const ambient = document.createElement('div');
+          ambient.className = 'dsh-ui-motion-ambient';
+          ambient.setAttribute('aria-hidden', 'true');
+          document.body.appendChild(ambient);
+
+          const removeRipple = (entry) => {
+            if (!activeRipples.delete(entry)) return;
+            try { entry.anim?.cancel(); } catch { /* already finished */ }
+            entry.node.remove();
+          };
+
+          const onPointerDown = (event) => {
+            if (reducedMotion.matches || event.button !== 0) return;
+            if (!(event.target instanceof Element)) return;
+            if (event.target.closest('.dsh-ui-motion-dial')) return;
+            const target = event.target.closest(RIPPLE_TARGETS);
+            if (target === null || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
+
+            if (activeRipples.size >= 6) {
+              removeRipple(activeRipples.values().next().value);
+            }
+            const node = document.createElement('span');
+            node.className = 'dsh-ui-motion-ripple';
+            node.setAttribute('aria-hidden', 'true');
+            node.style.left = `${Math.round(event.clientX)}px`;
+            node.style.top = `${Math.round(event.clientY)}px`;
+            document.body.appendChild(node);
+
+            const entry = { node, anim: null };
+            activeRipples.add(entry);
+            if (typeof node.animate === 'function') {
+              const anim = node.animate(
+                [
+                  { transform: 'scale(0.18)', opacity: 0.55 },
+                  { transform: 'scale(1.15)', opacity: 0 },
+                ],
+                {
+                  duration: Math.round(280 / timeScale()),
+                  easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+                },
+              );
+              entry.anim = anim;
+              anim.finished.then(() => removeRipple(entry), () => removeRipple(entry));
+            } else {
+              removeRipple(entry);
+            }
+          };
+
+          window.addEventListener('pointerdown', onPointerDown, { passive: true });
+          return () => {
+            window.removeEventListener('pointerdown', onPointerDown);
+            for (const entry of [...activeRipples]) removeRipple(entry);
+            ambient.remove();
+          };
+        }, 'ui-motion: chrome polish');
 
         ctx.effect(() => {
           const sheet = document.createElement('style');

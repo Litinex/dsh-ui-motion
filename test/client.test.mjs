@@ -1025,3 +1025,146 @@ test('plays distinct throttled hover sounds across sidebar/controls and distinct
   env.teardown();
   assert.equal(env.windowEmitter._listenerCount(), 0);
 });
+
+test('injects CSS for conversation/code polish, dialogs/toasts/controls, slim scrollbars, resize handles, and ambient glow', () => {
+  const env = createEnv({ lang: 'zh-CN' });
+  env.runPlugin();
+  const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
+
+  // Pack 1: Conversation & Code Craft
+  assert.match(css, /::selection/);
+  assert.match(css, /\.dsh-ui-motion-copy-flash/);
+  assert.match(css, /details::details-content/);
+  assert.match(css, /tbody tr:hover/);
+  assert.match(css, /blockquote:hover/);
+
+  // Pack 2: Dialogs, Toasts & Form Controls
+  assert.match(css, /\[role="dialog"\]/);
+  assert.match(css, /\[role="alert"\]/);
+  assert.match(css, /\[role="option"\]/);
+
+  // Pack 3: Scrollbars, Resize Handle, Ripple
+  assert.match(css, /::-webkit-scrollbar/);
+  assert.match(css, /\[role="separator"\]/);
+  assert.match(css, /\.dsh-ui-motion-ripple/);
+
+  // Pack 4: Ambient Top Glow
+  assert.match(css, /\.dsh-ui-motion-ambient/);
+  const ambient = env.document.body.querySelector('.dsh-ui-motion-ambient');
+  assert.ok(ambient, 'ambient top glow layer should be mounted');
+  assert.equal(ambient.getAttribute('aria-hidden'), 'true');
+
+  env.teardown();
+  assert.equal(env.document.body.querySelector('.dsh-ui-motion-ambient'), null, 'teardown must remove ambient glow layer');
+});
+
+test('triggers copy shimmer flash and distinct copy chime on code copy buttons and cleans up on teardown', () => {
+  const env = createEnv({ lang: 'zh-CN' });
+  const pre = env.document.createElement('pre');
+  const copyBtn = env.document.createElement('button');
+  copyBtn.setAttribute('aria-label', '复制代码');
+  pre.appendChild(copyBtn);
+  env.document.body.appendChild(pre);
+
+  env.runPlugin();
+  // Enable tactile sound
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  env.document.body.querySelector('[role="switch"][data-pref="tactileSound"]').click();
+  const beforeCopy = env.audioLog.oscillators.length;
+
+  copyBtn.click();
+  assert.equal(pre.classList.contains('dsh-ui-motion-copy-flash'), true, 'copy button should flash parent pre block');
+  assert.equal(env.audioLog.oscillators.length - beforeCopy, 2, 'copy click should play 2-note chime without double-firing press sound');
+  assert.ok(env.audioLog.oscillators[beforeCopy].initialFreq >= 1000, 'copy chime should be bright and distinct from press body');
+
+  env.advanceTimers(550);
+  assert.equal(pre.classList.contains('dsh-ui-motion-copy-flash'), false, 'copy flash class should clear after animation');
+
+  // Active flash is stripped cleanly on teardown
+  copyBtn.click();
+  assert.equal(pre.classList.contains('dsh-ui-motion-copy-flash'), true);
+  env.teardown();
+  assert.equal(pre.classList.contains('dsh-ui-motion-copy-flash'), false, 'teardown must remove active copy flash');
+});
+
+test('extends hover and press sounds to summary disclosures, listbox options, switches, and dialog buttons', () => {
+  const env = createEnv({ lang: 'en-US' });
+  const details = env.document.createElement('details');
+  const summary = env.document.createElement('summary');
+  details.appendChild(summary);
+  const opt = env.document.createElement('div');
+  opt.setAttribute('role', 'option');
+  const dialog = env.document.createElement('div');
+  dialog.setAttribute('role', 'dialog');
+  const dialogBtn = env.document.createElement('button');
+  dialog.appendChild(dialogBtn);
+  env.document.body.appendChild(details);
+  env.document.body.appendChild(opt);
+  env.document.body.appendChild(dialog);
+
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  env.document.body.querySelector('[role="switch"][data-pref="tactileSound"]').click();
+
+  env.advanceTimers(100);
+  const beforeHover = env.audioLog.oscillators.length;
+  summary.dispatchEvent(new env.Event('pointerover'));
+  assert.equal(env.audioLog.oscillators.length, beforeHover + 1, 'summary hover should play hover detent');
+
+  env.advanceTimers(100);
+  opt.dispatchEvent(new env.Event('pointerover'));
+  assert.equal(env.audioLog.oscillators.length, beforeHover + 2, 'option hover should play hover detent');
+
+  const beforeClick = env.audioLog.oscillators.length;
+  dialogBtn.click();
+  assert.ok(env.audioLog.oscillators.length >= beforeClick + 2, 'dialog button click should play press sound');
+
+  env.teardown();
+});
+
+test('spawns micro-ripple on interactive pointerdown, ignores text/inputs/dial/reduced-motion, and cleans up on finish & teardown', async () => {
+  const env = createEnv({ lang: 'en-US' });
+  const btn = env.document.createElement('button');
+  const input = env.document.createElement('input');
+  const para = env.document.createElement('p');
+  env.document.body.appendChild(btn);
+  env.document.body.appendChild(input);
+  env.document.body.appendChild(para);
+
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+
+  // Non-interactive text, input, right-click, and dial must NOT spawn ripples
+  para.dispatchEvent(new env.Event('pointerdown', { clientX: 50, clientY: 50, button: 0 }));
+  input.dispatchEvent(new env.Event('pointerdown', { clientX: 60, clientY: 60, button: 0 }));
+  btn.dispatchEvent(new env.Event('pointerdown', { clientX: 70, clientY: 70, button: 2 }));
+  dial.dispatchEvent(new env.Event('pointerdown', { clientX: 80, clientY: 80, button: 0 }));
+  assert.equal(env.document.body.querySelectorAll('.dsh-ui-motion-ripple').length, 0);
+
+  // Interactive button primary pointerdown spawns ripple at pointer coordinates
+  btn.dispatchEvent(new env.Event('pointerdown', { clientX: 120, clientY: 240, button: 0 }));
+  const ripples = env.document.body.querySelectorAll('.dsh-ui-motion-ripple');
+  assert.equal(ripples.length, 1, 'interactive button press should spawn 1 micro-ripple');
+  assert.equal(ripples[0].style.left, '120px');
+  assert.equal(ripples[0].style.top, '240px');
+  assert.equal(ripples[0].animations.length, 1);
+
+  // Finishing animation removes ripple node
+  ripples[0].animations[0].finish();
+  await Promise.resolve();
+  assert.equal(env.document.body.querySelectorAll('.dsh-ui-motion-ripple').length, 0, 'finished ripple must be removed');
+
+  // Reduced motion suppresses ripples
+  env.triggerMedia('(prefers-reduced-motion: reduce)', true);
+  btn.dispatchEvent(new env.Event('pointerdown', { clientX: 100, clientY: 100, button: 0 }));
+  assert.equal(env.document.body.querySelectorAll('.dsh-ui-motion-ripple').length, 0);
+
+  // Unfinished ripple is cleaned up on teardown
+  env.triggerMedia('(prefers-reduced-motion: reduce)', false);
+  btn.dispatchEvent(new env.Event('pointerdown', { clientX: 110, clientY: 110, button: 0 }));
+  assert.equal(env.document.body.querySelectorAll('.dsh-ui-motion-ripple').length, 1);
+  env.teardown();
+  assert.equal(env.document.body.querySelectorAll('.dsh-ui-motion-ripple').length, 0, 'teardown must remove active ripples');
+});
