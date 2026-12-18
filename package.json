@@ -1,8 +1,8 @@
 {
   "name": "dsh-ui-motion",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
-  "description": "Luminous, spring-driven motion for DeepSeek Harness with a persistent titlebar day/night dial whose palette swap is performance-fenced against mass transitions and driven only by composited transforms; includes third-party plugin icons, native-material-safe menus, animated task/detail reveals, cascading rows, avatar halos, and cinematic page transitions.",
+  "description": "Luminous, spring-driven motion for DeepSeek Harness with a persistent titlebar Pixel Dial, radial View Transitions theme reveal, right-click motion presets/preferences popover, follow-system appearance, adaptive placement, and EN/ZH auto-localization.",
   "type": "module",
   "license": "MIT",
   "author": "Litinex",
@@ -35,7 +35,8 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs"

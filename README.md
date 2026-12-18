@@ -18,7 +18,9 @@ It is deliberately small in surface area and deliberately expressive in the mome
 
 ## Highlights
 
-- **Pixel Dial day/night switch** — always available in the native titlebar row, directly left of minimize/maximize. A tactile thumb slides on a damped spring while 21 square SVG pixels rearrange between a crescent moon and a sun along paired curved paths.
+- **Pixel Dial day/night switch + radial reveal** — always available in the native titlebar row. A tactile thumb slides on a damped spring while 21 square SVG pixels rearrange between a crescent moon and a sun along paired curved paths, expanding the new theme outward from the dial center via the Chromium View Transitions API (with automatic fallback to a two-frame transition fence).
+- **Right-click preferences popover** — right-click (or `Alt+Click` / `Shift+F10` / `ContextMenu` key on) the Pixel Dial to pick **Cinematic**, **Snappy**, or **Dial Only** motion presets, toggle pointer light, page transitions, and radial theme reveal independently, or enable **Follow system** appearance.
+- **Adaptive & localized** — titlebar placement adapts to `windowControlsOverlay`, macOS (`16px`), and Windows/Linux (`148px`); tooltips, ARIA labels, and the preferences popover follow the host language (`en` / `zh`).
 - **Light is part of the interaction** — a subtle spotlight follows the pointer across navigation rows, New session, composer controls, and the account button. It exists only while hovered.
 - **Spring-loaded task disclosure** — the task list opens with a true spring-height overshoot while each row de-blurs into place in a staggered cascade. Collapse fades rows away before folding shut. The header stays completely transparent: no painted card, plate, or overlay.
 - **Official and third-party plugin icons** — sidebar entries installed from the plugin market inherit the same spring, glow, and press feedback. Both SVG glyphs and CSS-mask/image glyphs (such as Purge) are supported through their glyph wrapper.
@@ -33,14 +35,14 @@ Requirements: a running **DeepSeek Harness 0.3.x** profile (built and tested on 
 
 ### From the release asset
 
-Download [`dsh-ui-motion-0.11.0.tgz`](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.11.0/dsh-ui-motion-0.11.0.tgz), then extract it — npm tarballs unpack into a `package/` folder containing `package.json`:
+Download [`dsh-ui-motion-0.12.0.tgz`](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.12.0/dsh-ui-motion-0.12.0.tgz), then extract it — npm tarballs unpack into a `package/` folder containing `package.json`:
 
 ```powershell
-mkdir "$HOME\dsh-ui-motion-0.11.0" -Force
-tar -xzf "$HOME\Downloads\dsh-ui-motion-0.11.0.tgz" -C "$HOME\dsh-ui-motion-0.11.0"
+mkdir "$HOME\dsh-ui-motion-0.12.0" -Force
+tar -xzf "$HOME\Downloads\dsh-ui-motion-0.12.0.tgz" -C "$HOME\dsh-ui-motion-0.12.0"
 ```
 
-Open **Plugins → Add plugin** and choose `$HOME\dsh-ui-motion-0.11.0\package`.
+Open **Plugins → Add plugin** and choose `$HOME\dsh-ui-motion-0.12.0\package`.
 
 ### From source
 
@@ -64,9 +66,7 @@ The dial is a self-contained day/night control designed for the native caption r
 
 ### Placement
 
-- Fixed at the top-right, immediately **left of the native window controls**.
-- Built geometry at the tested 1.252× display scale: button `76×38px` at `x=1056, y=1`, right offset `148px`.
-- Physical right edge ≈ `2011px`; Windows' minimize button begins at `2025px`, leaving a clear gap with no overlap.
+- Fixed at the top-right, adapting automatically via `navigator.windowControlsOverlay` when exposed, `right: 16px` on macOS (where native traffic lights sit on the top-left), and `right: 148px` on Windows/Linux (matching the tested 1.252× Windows layout with no overlap against minimize).
 - Uses `-webkit-app-region: no-drag`, so it remains clickable inside the titlebar drag region and never intercepts window dragging elsewhere.
 
 ### Recessed trough, raised thumb
@@ -99,13 +99,13 @@ Inside the thumb, a `9×9` logical lattice generates **21 SVG `<rect>` blocks** 
 - The thumb starts first; the pixels sweep into their new shape along curved trajectories and settle slightly later (~1.2s total).
 - The animation is reversible: switching back sends every pixel along its own paired path to the opposite shape.
 
-### Themes, persistence, and semantics
+### Themes, radial reveal, preferences, and semantics
 
 - **Dark** adds `body[data-ds-dark-theme]`. **Light** removes it. DSH's own body-level tokens drive the entire palette — background, labels, accent, menus, buttons, and inputs.
-- The plugin does **not** write `html[data-ds-theme-source]` or inline `color-scheme`; those triggered costly coordinator work and UA-wide repaints.
-- Preference is stored under the plugin-owned key `dsh-ui-motion.theme` (`light` or `dark`) and restored on the next mount.
-- A body-attribute `MutationObserver` follows theme changes initiated by DSH itself and keeps the saved preference and dial aligned.
-- The control is a real `<button role="switch">` with a localized "light appearance" `aria-label`, `aria-checked`, explanatory `title`, and a small localized hover hint. It is keyboard operable and has a clear `:focus-visible` ring.
+- **Radial View Transition**: clicking the Pixel Dial expands the new theme outward from the dial's center (`clip-path: circle(...)` on `::view-transition-new(root)`), while keeping the transition fence active during the DOM flip so no mass CSS transitions stall the frame. Rapid double-clicks cancel the in-flight transition cleanly; unsupported engines, reduced motion, or disabling the option fall back to the two-frame transition fence.
+- **Preferences popover**: right-click (or `Alt+Click` / `Shift+F10` / `ContextMenu`) the Pixel Dial to switch between **Cinematic**, **Snappy**, and **Dial Only** presets, toggle pointer light, page transitions, and radial reveal, or turn on **Follow system** (`prefers-color-scheme: dark`). Clicking the dial directly switches theme and turns Follow system off.
+- Preferences are stored under `dsh-ui-motion.prefs` and `dsh-ui-motion.theme` in `localStorage` with safe fallback if storage is unavailable or corrupt.
+- The control is a real `<button role="switch">` with auto-localized (`en` / `zh`) `aria-label`, `aria-checked`, explanatory `title`, hover hint, keyboard support, and `:focus-visible` ring.
 
 ## Motion across DeepSeek Harness
 
@@ -164,7 +164,7 @@ A `MutationObserver` starts the opening height spring in the microtask after Rea
 
 ### Page transitions
 
-Page changes are detected by comparing **visible page identity before and after a click**, not by URLs. DSH is a client-state router whose URL remains `dsh-app://app/`; the plugin never intercepts the click or modifies history.
+Page changes are detected by comparing **visible page identity before and after a navigation intent** (click or keyboard navigation such as `Enter`, `Space`, arrows, `Escape`, `Alt+Left`, or `Cmd+[`), not by URLs. An intent-armed `MutationObserver` stays completely disconnected while idle (zero overhead during streaming replies or typing) and arms for up to 700ms after navigation intent, coalescing checks to one animation frame.
 
 - Global panel changes rise from `18px` with `rotateX(2.2deg)`, scale `0.972`, blur `10px`, and desaturation.
 - Drilling into a detail enters from `22px` on the right with `rotateY(−1.6deg)`.
@@ -215,11 +215,16 @@ Every feature is installed through a Cordis `ctx.effect` and returns a disposer.
 - Tested in light and dark themes. Reduced motion, hidden documents, observer cleanup, and preference persistence are implemented explicitly.
 - Only the DSH Web GUI is affected. Native Windows controls outside the injected titlebar button are untouched.
 
+## Verification & interactive preview
+
+- **Automated tests**: run `npm test` (`node --test test/*.test.mjs`, zero npm dependencies). Covers 21-pixel pairing, spring convergence, reduced motion, View Transitions radial reveal & fallback, rapid double-click cancellation, preferences popover & corrupt storage recovery, Follow system sync, EN/ZH localization, adaptive placement, intent-armed page transitions, pointer-light rect caching, and complete Cordis teardown.
+- **Interactive demo & GIF recording**: open `demo/index.html` directly in any Chromium browser to exercise the Pixel Dial, radial reveal, right-click popover, task disclosure, menus, and page transitions outside a live DSH instance. Neither `test/` nor `demo/` is included in the release tarball.
+
 ## Repository layout
 
 ```text
 dsh-ui-motion/
-├─ client.js          # Styles + task controller + pointer light + Pixel Dial + page transitions
+├─ client.js          # Styles + task controller + pointer light + Pixel Dial + popover + radial reveal + page transitions
 ├─ index.js           # Empty host-side plugin entry
 ├─ cordis.patch.yml   # Registers the ui-motion client row
 ├─ package.json       # DSH bundle metadata and exports
@@ -227,6 +232,8 @@ dsh-ui-motion/
 ├─ locale/
 │  ├─ en.json         # English plugin-manager metadata
 │  └─ zh.json         # Chinese plugin-manager metadata
+├─ test/              # Zero-dependency Node smoke tests (excluded from tarball)
+├─ demo/              # Standalone interactive showcase for preview & recording (excluded from tarball)
 ├─ LICENSE            # MIT
 └─ README.md
 ```

@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>dsh-ui-motion v0.12 Interactive Showcase</title>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font: 14px/1.5 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --dsw-alias-bg-layer-1: #f6f7fb;
+      --dsw-alias-bg-layer-2: #ffffff;
+      --dsw-alias-label-primary: #111827;
+      --dsw-alias-label-secondary: #64748b;
+      --dsw-alias-state-business-primary: #4176e6;
+      --dsw-alias-interactive-bg-hover: rgba(38, 49, 72, 0.06);
+      --dsw-alias-interactive-bg-hover-solid: #eef1f6;
+      --dsw-alias-interactive-bg-active: rgba(38, 49, 72, 0.1);
+      --dsw-alias-border-l3: rgba(15, 23, 42, 0.12);
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-primary);
+    }
+    body[data-ds-dark-theme] {
+      --dsw-alias-bg-layer-1: #0b101b;
+      --dsw-alias-bg-layer-2: #121a2b;
+      --dsw-alias-label-primary: #eef2ff;
+      --dsw-alias-label-secondary: #94a3b8;
+      --dsw-alias-state-business-primary: #6c9bff;
+      --dsw-alias-interactive-bg-hover: rgba(148, 163, 184, 0.1);
+      --dsw-alias-interactive-bg-hover-solid: #1b253a;
+      --dsw-alias-interactive-bg-active: rgba(148, 163, 184, 0.18);
+      --dsw-alias-border-l3: rgba(148, 163, 184, 0.18);
+    }
+
+    .titlebar {
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--dsw-alias-border-l3);
+      background: var(--dsw-alias-bg-layer-2);
+    }
+    .titlebar__brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .titlebar__badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      color: var(--dsw-alias-state-business-primary);
+      background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent);
+    }
+    .titlebar__controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-right: 12px;
+      opacity: 0.45;
+      font-size: 12px;
+      letter-spacing: 8px;
+      user-select: none;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr) 264px;
+      height: calc(100vh - 40px);
+    }
+    .sidebar, .details {
+      padding: 12px;
+      background: var(--dsw-alias-bg-layer-2);
+      border-right: 1px solid var(--dsw-alias-border-l3);
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .details {
+      border-right: 0;
+      border-left: 1px solid var(--dsw-alias-border-l3);
+    }
+    .section-label {
+      margin: 10px 6px 2px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--dsw-alias-label-secondary);
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+    }
+    .dsh_newSession {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--dsw-alias-border-l3);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      background: var(--dsw-alias-bg-layer-1);
+    }
+    .dsh_panelRow {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+    }
+    .dsh_panelGlyph {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+    .mask-glyph {
+      width: 16px;
+      height: 16px;
+      background: currentColor;
+      -webkit-mask: radial-gradient(circle at 50% 50%, #000 42%, transparent 45%) center/16px 16px no-repeat;
+      mask: radial-gradient(circle at 50% 50%, #000 42%, transparent 45%) center/16px 16px no-repeat;
+      border-radius: 4px;
+    }
+    .session-row {
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .demo-controls {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--dsw-alias-border-l3);
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .demo-btn {
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--dsw-alias-border-l3);
+      font-size: 12px;
+      background: var(--dsw-alias-bg-layer-1);
+    }
+
+    .app_mainPanel {
+      padding: 20px 28px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .app_titleRow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .app_titleRow h1 {
+      margin: 0;
+      font-size: 18px;
+    }
+    [data-conversation-tabs] {
+      display: flex;
+      gap: 16px;
+      border-bottom: 1px solid var(--dsw-alias-border-l3);
+      padding-bottom: 6px;
+    }
+    [data-conversation-tabs] [role="tab"] {
+      position: relative;
+      padding: 4px 2px 8px;
+      color: var(--dsw-alias-label-secondary);
+      font-weight: 500;
+    }
+    [data-conversation-tabs] [role="tab"][aria-selected="true"] {
+      color: var(--dsw-alias-label-primary);
+    }
+    [data-conversation-tabs] [role="tab"]::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -7px;
+      height: 2px;
+      border-radius: 999px;
+      background: var(--dsw-alias-state-business-primary);
+    }
+
+    .task-box {
+      display: flex;
+      flex-direction: column;
+      row-gap: 8px;
+    }
+    .task_header {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      align-self: flex-start;
+    }
+    .task_progress { color: var(--dsw-alias-label-secondary); font-size: 13px; }
+    .task_list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .task_list li {
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: var(--dsw-alias-bg-layer-2);
+      border: 1px solid var(--dsw-alias-border-l3);
+      font-size: 13px;
+    }
+
+    [data-composer-card] {
+      margin-top: auto;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--dsw-alias-bg-layer-2);
+      border: 1px solid var(--dsw-alias-border-l3);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+    [data-composer-card] textarea {
+      width: 100%;
+      min-height: 54px;
+      resize: none;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+    }
+    .composer-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .composer_add, .composer_trigger, .composer_primary {
+      padding: 6px 10px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .composer_add {
+      width: 32px;
+      height: 32px;
+      justify-content: center;
+      background: var(--dsw-alias-interactive-bg-hover);
+    }
+    .composer_primary {
+      margin-left: auto;
+      background: var(--dsw-alias-state-business-primary);
+      color: #fff;
+      font-weight: 600;
+    }
+    .mock-menu {
+      position: absolute;
+      bottom: 58px;
+      left: 12px;
+      min-width: 176px;
+      padding: 6px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 92%, transparent);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--dsw-alias-border-l3);
+      box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.3);
+      z-index: 20;
+    }
+    .mock-menu [role="menuitem"] {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      text-align: left;
+    }
+    .mock-menu [role="menuitem"]:hover { background: var(--dsw-alias-interactive-bg-hover); }
+
+    .detail-card {
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--dsw-alias-bg-layer-2);
+      border: 1px solid var(--dsw-alias-border-l3);
+    }
+    .plugin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .plugin-card {
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--dsw-alias-bg-layer-2);
+      border: 1px solid var(--dsw-alias-border-l3);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .fold-section {
+      border-bottom: 1px solid var(--dsw-alias-border-l3);
+      padding-bottom: 8px;
+    }
+    .fold_head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .fold_head button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 2px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .fold_body {
+      padding: 4px 2px;
+      color: var(--dsw-alias-label-secondary);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header class="titlebar">
+    <div class="titlebar__brand">
+      <span>DeepSeek Harness Mock</span>
+      <span class="titlebar__badge">dsh-ui-motion v0.12 demo</span>
+      <span style="font-weight:400;color:var(--dsw-alias-label-secondary);font-size:12px;">Click Pixel Dial for radial reveal · Right-click (or Alt+Click) for presets</span>
+    </div>
+    <div class="titlebar__controls" aria-hidden="true">— □ ×</div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <button type="button" class="dsh_newSession" id="btn-new-session">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        <span>New session</span>
+      </button>
+
+      <div class="section-label">Panels</div>
+      <button type="button" class="dsh_panelRow" data-nav="session-a" aria-current="page">
+        <span class="dsh_panelGlyph"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        <span>Conversations</span>
+      </button>
+      <button type="button" class="dsh_panelRow" data-nav="plugins">
+        <span class="dsh_panelGlyph"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
+        <span>Plugins</span>
+      </button>
+      <button type="button" class="dsh_panelRow" data-nav="detail">
+        <span class="dsh_panelGlyph"><span class="mask-glyph" aria-hidden="true"></span></span>
+        <span>Purge (CSS mask icon)</span>
+      </button>
+
+      <div class="section-label">Sessions</div>
+      <div role="treeitem" data-row-key="session:a" aria-selected="true" class="session-row" tabindex="0" data-nav="session-a">Radial View Transitions</div>
+      <div role="treeitem" data-row-key="session:b" aria-selected="false" class="session-row" tabindex="0" data-nav="session-b">Spring Physics Tuning</div>
+
+      <div class="demo-controls">
+        <button type="button" class="demo-btn" id="btn-toggle-plugin">Disable plugin</button>
+        <button type="button" class="demo-btn" id="btn-toggle-lang">EN / 中文</button>
+      </div>
+    </aside>
+
+    <main class="app_mainPanel" id="main-panel">
+      <!-- View: Conversation A -->
+      <div data-conversation-content data-conversation-session="sess-a" id="view-session-a" style="display:flex;flex-direction:column;gap:14px;flex:1;">
+        <div class="app_titleRow">
+          <h1>Radial View Transitions</h1>
+        </div>
+        <div data-conversation-tabs role="tablist">
+          <button type="button" role="tab" aria-selected="true">Chat</button>
+          <button type="button" role="tab" aria-selected="false">Diff</button>
+          <button type="button" role="tab" aria-selected="false">Terminal</button>
+        </div>
+
+        <div class="task-box" id="task-box">
+          <button type="button" class="task_header" id="task-toggle" aria-expanded="false">
+            <span class="task_lead"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+            <span class="task_progress">4 / 4 tasks completed</span>
+            <span class="task_chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span>
+          </button>
+        </div>
+
+        <div data-composer-card>
+          <textarea placeholder="Try hovering composer buttons for pointer spotlight, or click + for material-safe menu..."></textarea>
+          <div class="composer-bar">
+            <button type="button" class="composer_add" id="btn-add" aria-expanded="false" aria-label="Add">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button type="button" class="composer_trigger">
+              <span class="composer_triggerIcon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg></span>
+              <span>Model</span>
+            </button>
+            <button type="button" class="composer_primary">
+              <span>Send</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- View: Conversation B -->
+      <div data-conversation-content data-conversation-session="sess-b" id="view-session-b" hidden style="display:flex;flex-direction:column;gap:14px;flex:1;">
+        <div class="app_titleRow">
+          <h1>Spring Physics Tuning</h1>
+        </div>
+        <div class="detail-card">
+          <p style="margin:0;color:var(--dsw-alias-label-secondary);">Switch back and forth between sessions (by click or keyboard Enter / Alt+Left) to preview directional page transitions in Cinematic vs. Snappy mode.</p>
+        </div>
+      </div>
+
+      <!-- View: Plugins List -->
+      <div data-plugin-panel id="view-plugins" hidden>
+        <div class="app_titleRow">
+          <h1 data-plugin-header-part="title">Plugins</h1>
+        </div>
+        <div class="plugin-grid" style="margin-top:14px;">
+          <button type="button" class="plugin-card" data-nav="detail">
+            <strong>dsh-ui-motion v0.12</strong>
+            <span style="color:var(--dsw-alias-label-secondary);font-size:12px;">Click to drill into detail view →</span>
+          </button>
+          <button type="button" class="plugin-card" data-nav="detail">
+            <strong>dsh-state-rewind</strong>
+            <span style="color:var(--dsw-alias-label-secondary);font-size:12px;">SQLite state checkpoints</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- View: Plugin Detail -->
+      <div data-plugin-detail="dsh-ui-motion" id="view-detail" hidden>
+        <div class="app_titleRow">
+          <button type="button" class="demo-btn" data-nav="plugins">← Back</button>
+          <h1 data-plugin-header-part="title">dsh-ui-motion</h1>
+        </div>
+        <div class="detail-card" style="margin-top:14px;">
+          <p style="margin:0;">Right-click the top-right Pixel Dial to test <strong>Cinematic</strong>, <strong>Snappy</strong>, <strong>Dial Only</strong>, individual toggles, and <strong>Follow system</strong>.</p>
+        </div>
+      </div>
+    </main>
+
+    <aside class="details">
+      <section class="fold-section">
+        <div class="fold_head">
+          <button type="button" data-section-collapse>
+            <span>Environment</span>
+            <span data-section-fold-icon>▾</span>
+          </button>
+        </div>
+        <div class="fold_body">
+          <div>Runtime: Chromium / DSH 0.3.x</div>
+          <div>Dependencies: 0</div>
+        </div>
+      </section>
+      <section class="fold-section" data-section-collapsed>
+        <div class="fold_head">
+          <button type="button" data-section-collapse>
+            <span>Background Tasks</span>
+            <span data-section-fold-icon>▾</span>
+          </button>
+        </div>
+        <div class="fold_body">
+          <div>No active background jobs.</div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <script>
+    // Minimal Cordis + ModuleLoader shim so ../client.js runs verbatim.
+    let loadedPlugin = null;
+    let disposers = [];
+    window.__ModuleLoader__ = {
+      load(mod) {
+        loadedPlugin = mod.factory();
+      },
+    };
+    function mountPlugin() {
+      if (!loadedPlugin || disposers.length > 0) return;
+      loadedPlugin.apply({
+        effect(fn) {
+          const dispose = fn();
+          if (typeof dispose === 'function') disposers.push(dispose);
+        },
+      });
+    }
+    function unmountPlugin() {
+      while (disposers.length > 0) disposers.pop()();
+    }
+  </script>
+  <script src="../client.js"></script>
+  <script>
+    mountPlugin();
+
+    // Navigation wiring
+    const panel = document.getElementById('main-panel');
+    const views = {
+      'session-a': document.getElementById('view-session-a'),
+      'session-b': document.getElementById('view-session-b'),
+      plugins: document.getElementById('view-plugins'),
+      detail: document.getElementById('view-detail'),
+    };
+    function showView(id) {
+      const isGlobal = id === 'plugins' || id === 'detail';
+      panel.toggleAttribute('data-global-panel', isGlobal);
+      for (const [key, node] of Object.entries(views)) {
+        node.hidden = key !== id;
+        node.style.display = key === id ? (key.startsWith('session') ? 'flex' : 'block') : 'none';
+      }
+      document.querySelectorAll('.dsh_panelRow').forEach((btn) => {
+        if (btn.dataset.nav === id) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+      });
+      document.querySelectorAll('[role="treeitem"]').forEach((item) => {
+        item.setAttribute('aria-selected', String(item.dataset.nav === id));
+      });
+    }
+    document.addEventListener('click', (e) => {
+      const nav = e.target.closest('[data-nav]');
+      if (nav) showView(nav.dataset.nav);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.matches('[data-nav]')) showView(e.target.dataset.nav);
+      if (e.altKey && e.key === 'ArrowLeft') showView('plugins');
+    });
+
+    // Tabs
+    document.querySelectorAll('[data-conversation-tabs] [role="tab"]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        tab.parentElement.querySelectorAll('[role="tab"]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      });
+    });
+
+    // Conditional React-like Task Disclosure
+    const taskToggle = document.getElementById('task-toggle');
+    const taskBox = document.getElementById('task-box');
+    const TASKS = [
+      'Implement View Transitions radial theme reveal',
+      'Build right-click preferences popover',
+      'Replace 45-frame click polling with intent-armed observer',
+      'Verify 17/17 zero-dependency tests',
+    ];
+    taskToggle.addEventListener('click', () => {
+      const open = taskToggle.getAttribute('aria-expanded') === 'true';
+      taskToggle.setAttribute('aria-expanded', String(!open));
+      const existing = taskBox.querySelector('ul.task_list');
+      if (open && existing) {
+        existing.remove();
+      } else if (!open && !existing) {
+        const ul = document.createElement('ul');
+        ul.className = 'task_list';
+        ul.innerHTML = TASKS.map((t) => `<li>${t}</li>`).join('');
+        taskBox.appendChild(ul);
+      }
+    });
+
+    // Material-safe mock menu on + button
+    const addBtn = document.getElementById('btn-add');
+    const composer = addBtn.closest('[data-composer-card]');
+    let menuEl = null;
+    addBtn.addEventListener('click', () => {
+      if (menuEl) {
+        menuEl.remove();
+        menuEl = null;
+        addBtn.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      addBtn.setAttribute('aria-expanded', 'true');
+      menuEl = document.createElement('div');
+      menuEl.className = 'mock-menu';
+      menuEl.setAttribute('role', 'menu');
+      menuEl.setAttribute('data-anchor-side', 'top');
+      menuEl.innerHTML = '<div role="presentation"><button role="menuitem">Attach file</button><button role="menuitem">Insert screenshot</button><button role="menuitem">Connect MCP tool</button></div>';
+      composer.appendChild(menuEl);
+    });
+
+    // Collapsible right sections
+    document.querySelectorAll('[data-section-collapse]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        btn.closest('section').toggleAttribute('data-section-collapsed');
+      });
+    });
+
+    // Demo-only plugin mount/unmount & lang switch
+    const togglePluginBtn = document.getElementById('btn-toggle-plugin');
+    togglePluginBtn.addEventListener('click', () => {
+      if (disposers.length > 0) {
+        unmountPlugin();
+        togglePluginBtn.textContent = 'Enable plugin';
+      } else {
+        mountPlugin();
+        togglePluginBtn.textContent = 'Disable plugin';
+      }
+    });
+    document.getElementById('btn-toggle-lang').addEventListener('click', () => {
+      document.documentElement.lang = document.documentElement.lang.startsWith('zh') ? 'en' : 'zh-CN';
+      unmountPlugin();
+      mountPlugin();
+    });
+  </script>
+</body>
+</html>
