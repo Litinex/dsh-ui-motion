@@ -3,7 +3,7 @@ window.__ModuleLoader__.load({
   factory() {
     const CSS = `
 /*
- * DSH UI Motion 0.6 — Luminous Kinetics.
+ * DSH UI Motion 0.12 — Luminous Kinetics.
  * Rest is quiet. Interaction is alive: light follows the pointer, springs
  * settle with intent, and new content materialises instead of merely fading.
  * Every rule sits inside no-preference, so reduced-motion users see native DSH.
@@ -349,13 +349,6 @@ window.__ModuleLoader__.load({
     box-shadow:
       inset 2px 0 0 var(--dsh-ui-motion-accent),
       0 0 18px -10px color-mix(in srgb, var(--dsh-ui-motion-accent) 70%, transparent);
-  }
-  li[data-files-entry] > div:first-child:has(> button[aria-current]):hover {
-    background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 16%, var(--dsh-ui-motion-active));
-    box-shadow:
-      inset 2px 0 0 var(--dsh-ui-motion-accent),
-      inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 24%, transparent),
-      0 0 22px -8px color-mix(in srgb, var(--dsh-ui-motion-accent) 80%, transparent);
   }
   @media (hover: hover) and (pointer: fine) {
     li[data-files-entry] > div:first-child:has(> button[aria-current]):hover {
@@ -947,7 +940,7 @@ window.__ModuleLoader__.load({
     --dsh-ui-motion-menu-x: -10px;
     --dsh-ui-motion-menu-y: 0px;
   }
-  [role="menu"][data-anchor-side="right"][data-anchor-align="center"] { --dsh-ui-motion-menu-origin: left top; }
+  [role="menu"][data-anchor-side="right"][data-anchor-align="center"] { --dsh-ui-motion-menu-origin: left center; }
   [role="menu"][data-anchor-side="right"][data-anchor-align="end"] { --dsh-ui-motion-menu-origin: left bottom; }
   @keyframes dsh-ui-motion-menu-in {
     0% {
@@ -1100,13 +1093,12 @@ window.__ModuleLoader__.load({
      */
     const THEME_CSS = `
   .dsh-ui-motion-dial {
-    --dsh-ui-motion-dial-position: 0;
     --dsh-ui-motion-dial-x: 0px;
     appearance: none;
     -webkit-appearance: none;
     position: fixed;
     top: 1px;
-    right: 148px;
+    right: var(--dsh-ui-motion-dial-right, 148px);
     z-index: 2147483000;
     display: inline-flex;
     align-items: center;
@@ -1304,6 +1296,65 @@ window.__ModuleLoader__.load({
 
     const TASK_HEADER = 'button[class*="_header"]:has(> [class*="_progress"])';
     const TASK_LIST = 'ul[class*="_list"]';
+
+    const STRINGS = {
+      zh: {
+        dialAriaLabel: '浅色外观',
+        dialTitleLight: '当前是白昼外观，点击滑入黑夜（右键打开偏好）',
+        dialTitleDark: '当前是黑夜外观，点击滑回白昼（右键打开偏好）',
+        dialTipLight: '滑入黑夜',
+        dialTipDark: '滑回白昼',
+        popoverTitle: '界面动效',
+        popoverAriaLabel: '界面动效偏好设置',
+        presetGroupLabel: '动效档位',
+        presetCinematic: '电影感',
+        presetSnappy: '利落',
+        presetDialOnly: '仅拨钮',
+        togglePointerLight: '光标聚光',
+        togglePageTransitions: '页面转场',
+        toggleRadialReveal: '径向换肤',
+        toggleFollowSystem: '跟随系统外观',
+      },
+      en: {
+        dialAriaLabel: 'Light appearance',
+        dialTitleLight: 'Light appearance — click for dark (right-click for options)',
+        dialTitleDark: 'Dark appearance — click for light (right-click for options)',
+        dialTipLight: 'Switch to dark',
+        dialTipDark: 'Switch to light',
+        popoverTitle: 'UI Motion',
+        popoverAriaLabel: 'UI Motion preferences',
+        presetGroupLabel: 'Motion preset',
+        presetCinematic: 'Cinematic',
+        presetSnappy: 'Snappy',
+        presetDialOnly: 'Dial Only',
+        togglePointerLight: 'Pointer light',
+        togglePageTransitions: 'Page transitions',
+        toggleRadialReveal: 'Radial theme reveal',
+        toggleFollowSystem: 'Follow system',
+      },
+    };
+
+    function detectIsZh() {
+      const lang = (document.documentElement.lang || navigator.language || '').trim();
+      return /^zh\b/i.test(lang);
+    }
+
+    function computeDialRight() {
+      const wco = navigator.windowControlsOverlay;
+      if (wco && wco.visible && typeof wco.getTitlebarAreaRect === 'function') {
+        try {
+          const rect = wco.getTitlebarAreaRect();
+          if (rect && rect.width > 0) {
+            const rightInset = Math.max(0, window.innerWidth - (rect.x + rect.width));
+            return rightInset >= 40 ? `${Math.round(rightInset + 12)}px` : '16px';
+          }
+        } catch {
+          // Fall through to platform heuristic.
+        }
+      }
+      const platform = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '';
+      return /mac/i.test(platform) ? '16px' : '148px';
+    }
 
     function motionMs(name, fallback) {
       try {
@@ -1713,11 +1764,12 @@ window.__ModuleLoader__.load({
             }
           };
 
+          const strings = detectIsZh() ? STRINGS.zh : STRINGS.en;
           button = document.createElement('button');
           button.type = 'button';
           button.className = 'dsh-ui-motion-dial';
           button.setAttribute('role', 'switch');
-          button.setAttribute('aria-label', '浅色外观');
+          button.setAttribute('aria-label', strings.dialAriaLabel);
           button.setAttribute('data-mode', mode);
           button.innerHTML = [
             '<span class="dsh-ui-motion-dial__track" aria-hidden="true">',
@@ -1757,8 +1809,8 @@ window.__ModuleLoader__.load({
             }
             button.dataset.mode = normalized;
             button.setAttribute('aria-checked', String(isLight));
-            button.title = isLight ? '当前是白昼外观，点击滑入黑夜' : '当前是黑夜外观，点击滑回白昼';
-            tip.textContent = isLight ? '滑入黑夜' : '滑回白昼';
+            button.title = isLight ? strings.dialTitleLight : strings.dialTitleDark;
+            tip.textContent = isLight ? strings.dialTipLight : strings.dialTipDark;
             motion.target = isLight ? 1 : 0;
             pixelMotion.target = motion.target;
             if (save) persist(normalized);
@@ -1780,6 +1832,18 @@ window.__ModuleLoader__.load({
             if (document.hidden) settleMotion();
           };
 
+          let placementFrame = 0;
+          const syncPlacement = () => {
+            placementFrame = 0;
+            if (button === null) return;
+            button.style.setProperty('--dsh-ui-motion-dial-right', computeDialRight());
+          };
+          const schedulePlacement = () => {
+            if (placementFrame === 0) placementFrame = requestAnimationFrame(syncPlacement);
+          };
+          const wco = navigator.windowControlsOverlay;
+
+          syncPlacement();
           renderMotion();
           body.appendChild(button);
           applyMode(mode, { animate: false });
@@ -1787,6 +1851,10 @@ window.__ModuleLoader__.load({
           reducedMotion.addEventListener('change', onReducedMotionChange);
           document.addEventListener('visibilitychange', onVisibilityChange);
           window.addEventListener('pagehide', settleMotion);
+          window.addEventListener('resize', schedulePlacement, { passive: true });
+          if (wco && typeof wco.addEventListener === 'function') {
+            wco.addEventListener('geometrychange', schedulePlacement);
+          }
 
           // Follow a theme change initiated by DSH itself, and keep our stored
           // preference aligned so the next mount opens in the actual mode.
@@ -1803,6 +1871,12 @@ window.__ModuleLoader__.load({
             reducedMotion.removeEventListener('change', onReducedMotionChange);
             document.removeEventListener('visibilitychange', onVisibilityChange);
             window.removeEventListener('pagehide', settleMotion);
+            window.removeEventListener('resize', schedulePlacement);
+            if (wco && typeof wco.removeEventListener === 'function') {
+              wco.removeEventListener('geometrychange', schedulePlacement);
+            }
+            if (placementFrame !== 0) cancelAnimationFrame(placementFrame);
+            placementFrame = 0;
             if (motion.frameId) cancelAnimationFrame(motion.frameId);
             motion.frameId = 0;
             transitionRelease += 1;
