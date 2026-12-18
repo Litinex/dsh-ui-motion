@@ -123,14 +123,6 @@ window.__ModuleLoader__.load({
       opacity: 1;
     }
   }
-  html[data-dsh-ui-motion-pointer-light="off"] button[class*="_panelRow"]::before,
-  html[data-dsh-ui-motion-pointer-light="off"] button[class*="_newSession"]::before,
-  html[data-dsh-ui-motion-pointer-light="off"] [data-composer-card] button[class*="_add"]::before,
-  html[data-dsh-ui-motion-pointer-light="off"] [data-composer-card] button[class*="_trigger"]::before,
-  html[data-dsh-ui-motion-pointer-light="off"] [data-composer-card] button[class*="_primary"]::before,
-  html[data-dsh-ui-motion-pointer-light="off"] button[aria-haspopup="menu"]:has(> [class*="_avatar"])::before {
-    display: none;
-  }
 
   /* 2. Tabs: the conversation underline now carries a trace of light. */
   [data-conversation-tabs] {
@@ -1630,9 +1622,6 @@ window.__ModuleLoader__.load({
         presetCinematic: '电影感',
         presetSnappy: '利落',
         presetDialOnly: '仅拨钮',
-        togglePointerLight: '光标聚光',
-        togglePageTransitions: '页面转场',
-        toggleRadialReveal: '径向换肤',
         toggleTactileSound: '轻触音效',
         toggleFollowSystem: '跟随系统外观',
       },
@@ -1648,9 +1637,6 @@ window.__ModuleLoader__.load({
         presetCinematic: 'Cinematic',
         presetSnappy: 'Snappy',
         presetDialOnly: 'Dial Only',
-        togglePointerLight: 'Pointer light',
-        togglePageTransitions: 'Page transitions',
-        toggleRadialReveal: 'Radial theme reveal',
         toggleTactileSound: 'Tactile sound',
         toggleFollowSystem: 'Follow system',
       },
@@ -1791,9 +1777,6 @@ window.__ModuleLoader__.load({
     const PREFS_KEY = 'dsh-ui-motion.prefs';
     const DEFAULT_PREFS = Object.freeze({
       preset: 'cinematic',
-      pointerLight: true,
-      pageTransitions: true,
-      radialReveal: true,
       tactileSound: false,
       followSystem: false,
     });
@@ -1803,9 +1786,6 @@ window.__ModuleLoader__.load({
       const obj = raw && typeof raw === 'object' ? raw : {};
       return {
         preset: VALID_PRESETS.has(obj.preset) ? obj.preset : DEFAULT_PREFS.preset,
-        pointerLight: typeof obj.pointerLight === 'boolean' ? obj.pointerLight : DEFAULT_PREFS.pointerLight,
-        pageTransitions: typeof obj.pageTransitions === 'boolean' ? obj.pageTransitions : DEFAULT_PREFS.pageTransitions,
-        radialReveal: typeof obj.radialReveal === 'boolean' ? obj.radialReveal : DEFAULT_PREFS.radialReveal,
         tactileSound: typeof obj.tactileSound === 'boolean' ? obj.tactileSound : DEFAULT_PREFS.tactileSound,
         followSystem: typeof obj.followSystem === 'boolean' ? obj.followSystem : DEFAULT_PREFS.followSystem,
       };
@@ -1893,12 +1873,7 @@ window.__ModuleLoader__.load({
       }
       const listeners = new Set();
       const applyAttributes = () => {
-        const html = document.documentElement;
-        html.setAttribute('data-dsh-ui-motion-preset', current.preset);
-        if (current.pointerLight) html.removeAttribute('data-dsh-ui-motion-pointer-light');
-        else html.setAttribute('data-dsh-ui-motion-pointer-light', 'off');
-        if (current.pageTransitions) html.removeAttribute('data-dsh-ui-motion-page-transitions');
-        else html.setAttribute('data-dsh-ui-motion-page-transitions', 'off');
+        document.documentElement.setAttribute('data-dsh-ui-motion-preset', current.preset);
       };
       const save = () => {
         try {
@@ -1922,10 +1897,7 @@ window.__ModuleLoader__.load({
           return () => listeners.delete(fn);
         },
         clearAttributes() {
-          const html = document.documentElement;
-          html.removeAttribute('data-dsh-ui-motion-preset');
-          html.removeAttribute('data-dsh-ui-motion-pointer-light');
-          html.removeAttribute('data-dsh-ui-motion-page-transitions');
+          document.documentElement.removeAttribute('data-dsh-ui-motion-preset');
         },
       };
     }
@@ -2203,7 +2175,7 @@ window.__ModuleLoader__.load({
               return;
             }
             const isDial = active.matches('.dsh-ui-motion-dial');
-            if (!isDial && (!isGlobalMotionEnabled() || !prefsStore.get().pointerLight)) return;
+            if (!isDial && !isGlobalMotionEnabled()) return;
             if (activeBounds === null) activeBounds = active.getBoundingClientRect();
             if (!isDial) {
               active.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - activeBounds.left)}px`);
@@ -2225,7 +2197,7 @@ window.__ModuleLoader__.load({
             const target = event.target.closest(targets);
             if (target === null) return;
             const isDial = target.matches('.dsh-ui-motion-dial');
-            if (!isDial && (!isGlobalMotionEnabled() || !prefsStore.get().pointerLight)) return;
+            if (!isDial && (!isGlobalMotionEnabled())) return;
             if (target !== active) {
               active = target;
               activeBounds = null;
@@ -2735,7 +2707,6 @@ window.__ModuleLoader__.load({
 
             const canRadial = radial
               && animate
-              && prefsStore.get().radialReveal
               && typeof document.startViewTransition === 'function'
               && !reducedMotion.matches
               && !document.hidden;
@@ -2814,7 +2785,6 @@ window.__ModuleLoader__.load({
           const syncPopoverState = (animateIndicator = false) => {
             if (popover === null) return;
             const prefs = prefsStore.get();
-            const dialOnly = prefs.preset === 'dial-only';
             let activeRadio = null;
             for (const radio of popover.querySelectorAll('[role="radio"][data-preset]')) {
               const checked = radio.dataset.preset === prefs.preset;
@@ -2848,9 +2818,6 @@ window.__ModuleLoader__.load({
             for (const sw of popover.querySelectorAll('[role="switch"][data-pref]')) {
               const key = sw.dataset.pref;
               sw.setAttribute('aria-checked', String(Boolean(prefs[key])));
-              const isDisabled = dialOnly && (key === 'pointerLight' || key === 'pageTransitions');
-              sw.disabled = isDisabled;
-              sw.setAttribute('aria-disabled', String(isDisabled));
             }
           };
 
@@ -2900,11 +2867,8 @@ window.__ModuleLoader__.load({
               `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="snappy">${i18n.t('presetSnappy')}</button>`,
               `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="dial-only">${i18n.t('presetDialOnly')}</button>`,
               '</div>',
-              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="pointerLight"><span>${i18n.t('togglePointerLight')}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
-              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="pageTransitions"><span>${i18n.t('togglePageTransitions')}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
-              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="radialReveal"><span>${i18n.t('toggleRadialReveal')}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
-              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="tactileSound"><span>${i18n.t('toggleTactileSound')}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
               '<div class="dsh-ui-motion-popover__divider" role="separator"></div>',
+              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="tactileSound"><span>${i18n.t('toggleTactileSound')}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
               `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="followSystem"><span>${i18n.t('toggleFollowSystem')}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
             ].join('');
 
@@ -3261,9 +3225,7 @@ window.__ModuleLoader__.load({
             pendingFrame = requestAnimationFrame(checkSignature);
           });
 
-          const canRun = () => !reducedMotion.matches
-            && isGlobalMotionEnabled()
-            && prefsStore.get().pageTransitions;
+          const canRun = () => !reducedMotion.matches && isGlobalMotionEnabled();
 
           const arm = (goingBack) => {
             if (!canRun()) return;

@@ -140,12 +140,13 @@ test('loads/persists prefs safely and recovers from corrupt or throwing localSto
   assert.equal(env1.document.documentElement.hasAttribute('data-dsh-ui-motion-page-transitions'), false);
   env1.teardown();
 
-  // Unknown preset value gets clamped to cinematic
-  const invalidPreset = new Map([['dsh-ui-motion.prefs', JSON.stringify({ preset: 'turbo', pointerLight: false })]]);
+  // Unknown preset value gets clamped to cinematic; legacy feature-off keys are ignored (always forced on)
+  const invalidPreset = new Map([['dsh-ui-motion.prefs', JSON.stringify({ preset: 'turbo', pointerLight: false, pageTransitions: false, radialReveal: false, tactileSound: true })]]);
   const env2 = createEnv({ storage: invalidPreset, lang: 'en-US' });
   env2.runPlugin();
   assert.equal(env2.document.documentElement.getAttribute('data-dsh-ui-motion-preset'), 'cinematic');
-  assert.equal(env2.document.documentElement.getAttribute('data-dsh-ui-motion-pointer-light'), 'off');
+  assert.equal(env2.document.documentElement.hasAttribute('data-dsh-ui-motion-pointer-light'), false);
+  assert.equal(env2.document.documentElement.hasAttribute('data-dsh-ui-motion-page-transitions'), false);
   env2.teardown();
 
   // Throwing localStorage does not crash mount or toggling
@@ -196,7 +197,7 @@ test('opens/closes preferences popover via contextmenu, Alt+Click, ContextMenu k
   env.teardown();
 });
 
-test('switches presets (cinematic / snappy / dial-only) and disables feature switches in dial-only mode', () => {
+test('switches presets (cinematic / snappy / dial-only) and exposes only tactileSound and followSystem switches', () => {
   const env = createEnv({ lang: 'en-US' });
   // Add a mock task disclosure to verify dial-only short-circuits click interception
   const wrapper = env.document.createElement('div');
@@ -219,25 +220,18 @@ test('switches presets (cinematic / snappy / dial-only) and disables feature swi
 
   const snappyBtn = popover.querySelector('[role="radio"][data-preset="snappy"]');
   const dialOnlyBtn = popover.querySelector('[role="radio"][data-preset="dial-only"]');
-  const pointerSwitch = popover.querySelector('[role="switch"][data-pref="pointerLight"]');
-  const pageSwitch = popover.querySelector('[role="switch"][data-pref="pageTransitions"]');
-  assert.ok(snappyBtn && dialOnlyBtn && pointerSwitch && pageSwitch);
+  const switches = popover.querySelectorAll('[role="switch"][data-pref]');
+  assert.deepEqual(switches.map((s) => s.dataset.pref), ['tactileSound', 'followSystem'], 'popover should only keep tactileSound and followSystem switches');
+  assert.ok(snappyBtn && dialOnlyBtn);
 
   snappyBtn.click();
   assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-preset'), 'snappy');
   assert.equal(snappyBtn.getAttribute('aria-checked'), 'true');
   assert.equal(JSON.parse(env.storageMap.get('dsh-ui-motion.prefs')).preset, 'snappy');
 
-  // Toggle pointerLight off
-  pointerSwitch.click();
-  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-pointer-light'), 'off');
-  assert.equal(pointerSwitch.getAttribute('aria-checked'), 'false');
-
-  // Switch to dial-only: feature switches become disabled & task click is not intercepted
+  // Switch to dial-only: task click is not intercepted
   dialOnlyBtn.click();
   assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-preset'), 'dial-only');
-  assert.equal(pointerSwitch.disabled, true);
-  assert.equal(pageSwitch.disabled, true);
 
   const taskClick = header.click();
   assert.equal(taskClick.defaultPrevented, false, 'dial-only must not intercept task collapse clicks');
@@ -298,14 +292,11 @@ test('teardown removes open popover and all data-dsh-ui-motion-* attributes on h
   const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
   dial.dispatchEvent(new env.Event('contextmenu'));
   const popover = env.document.body.querySelector('.dsh-ui-motion-popover');
-  popover.querySelector('[role="switch"][data-pref="pointerLight"]').click();
-  popover.querySelector('[role="switch"][data-pref="pageTransitions"]').click();
+  popover.querySelector('[role="radio"][data-preset="snappy"]').click();
 
   env.teardown();
   assert.equal(env.document.body.querySelector('.dsh-ui-motion-popover'), null);
   assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-preset'), false);
-  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-pointer-light'), false);
-  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-page-transitions'), false);
   assert.equal(env.windowEmitter._listenerCount(), 0);
   assert.equal(env.documentEmitter._listenerCount(), 0);
 });
@@ -373,7 +364,7 @@ test('uses View Transitions radial clip-path centered on Pixel Dial when enabled
   env.teardown();
 });
 
-test('falls back cleanly when startViewTransition is unavailable, disabled, or throws', async () => {
+test('falls back cleanly when startViewTransition is unavailable or throws, and keeps radial reveal forced on', async () => {
   // Missing startViewTransition
   const env1 = createEnv({ dark: false, lang: 'en-US' });
   env1.runPlugin();
@@ -384,19 +375,18 @@ test('falls back cleanly when startViewTransition is unavailable, disabled, or t
   assert.equal(env1.document.documentElement.hasAttribute('data-dsh-ui-motion-theme-switching'), false);
   env1.teardown();
 
-  // Disabled via radialReveal=false
+  // Even with legacy radialReveal: false in storage, radial reveal stays forced on
   let called = 0;
+  const legacyStorage = new Map([['dsh-ui-motion.prefs', JSON.stringify({ radialReveal: false })]]);
   const env2 = createEnv({
     dark: false,
     lang: 'en-US',
+    storage: legacyStorage,
     startViewTransition(cb) { called += 1; cb(); return { ready: Promise.resolve(), finished: Promise.resolve(), skipTransition() {} }; },
   });
   env2.runPlugin();
-  const dial2 = env2.document.body.querySelector('.dsh-ui-motion-dial');
-  dial2.dispatchEvent(new env2.Event('contextmenu'));
-  env2.document.body.querySelector('[role="switch"][data-pref="radialReveal"]').click();
-  dial2.click();
-  assert.equal(called, 0);
+  env2.document.body.querySelector('.dsh-ui-motion-dial').click();
+  assert.equal(called, 1, 'radial reveal must stay forced on regardless of legacy storage');
   assert.equal(env2.document.body.hasAttribute('data-ds-dark-theme'), true);
   env2.teardown();
 
@@ -584,7 +574,7 @@ test('animates page transitions on click, keyboard navigation, cached-page attri
   env.teardown();
 });
 
-test('respects dial-only, pageTransitions=off, and snappy preset scaling on page transitions', async () => {
+test('respects dial-only and snappy preset scaling on page transitions', async () => {
   const env = createEnv({ lang: 'en-US' });
   const { panel, convA, convB } = mountMockPages(env);
   const navBtn = env.document.createElement('button');
@@ -606,21 +596,11 @@ test('respects dial-only, pageTransitions=off, and snappy preset scaling on page
   assert.match(panel.animations[0].keyframes[0].filter, /blur\(4px\)/);
   assert.match(panel.animations[0].keyframes[0].transform, /translate3d\(14px/);
 
-  // Turning pageTransitions OFF suppresses animation
-  env.document.body.querySelector('[role="switch"][data-pref="pageTransitions"]').click();
+  // Switching to dial-only suppresses page transitions
+  env.document.body.querySelector('[role="radio"][data-preset="dial-only"]').click();
   navBtn.click();
   convB.hidden = true;
   convA.hidden = false;
-  await Promise.resolve();
-  env.flushRaf(2, 16);
-  assert.equal(panel.animations.length, 1);
-
-  // Re-enable pageTransitions, switch to dial-only -> also suppresses animation
-  env.document.body.querySelector('[role="switch"][data-pref="pageTransitions"]').click();
-  env.document.body.querySelector('[role="radio"][data-preset="dial-only"]').click();
-  navBtn.click();
-  convA.hidden = true;
-  convB.hidden = false;
   await Promise.resolve();
   env.flushRaf(2, 16);
   assert.equal(panel.animations.length, 1);
@@ -653,10 +633,10 @@ test('caches pointer-light getBoundingClientRect per hovered target and invalida
   assert.equal(row._rectCalls, 2);
   assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-y'), '12px');
 
-  // Disabling pointerLight stops writing coordinates
+  // Switching to dial-only stops updating pointer light coordinates
   const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
   dial.dispatchEvent(new env.Event('contextmenu'));
-  env.document.body.querySelector('[role="switch"][data-pref="pointerLight"]').click();
+  env.document.body.querySelector('[role="radio"][data-preset="dial-only"]').click();
   row.dispatchEvent(new env.Event('pointermove', { clientX: 99, clientY: 120 }));
   env.flushRaf(1, 16);
   assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '40px');
