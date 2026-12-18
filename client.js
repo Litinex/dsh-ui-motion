@@ -128,6 +128,41 @@ window.__ModuleLoader__.load({
   }
 
   /* 2. Tabs: the conversation underline now carries a trace of light. */
+  [data-conversation-tabs] {
+    position: relative;
+  }
+  [data-conversation-tabs][data-dsh-ui-motion-ink-active] [role="tab"][aria-selected="true"]::after {
+    opacity: 0;
+  }
+  .dsh-ui-motion-tab-ink {
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    border-radius: 999px;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--dsh-ui-motion-accent), color-mix(in srgb, var(--dsh-ui-motion-accent) 60%, #ffffff));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--dsh-ui-motion-accent) 68%, transparent);
+    transform-origin: left center;
+    will-change: transform;
+  }
+  .dsh-ui-motion-sidebar-pill {
+    position: absolute;
+    left: 2px;
+    top: 0;
+    width: 3px;
+    border-radius: 999px;
+    pointer-events: none;
+    background: var(--dsh-ui-motion-accent);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--dsh-ui-motion-accent) 76%, transparent);
+    transform-origin: center top;
+    will-change: transform;
+  }
+  /* Subtle magnetic pull composes orthogonally with CSS translate/scale. */
+  button[class*="_newSession"],
+  [data-composer-card] button[class*="_primary"] {
+    transform: translate3d(var(--dsh-ui-motion-mag-x, 0px), var(--dsh-ui-motion-mag-y, 0px), 0);
+  }
   [data-conversation-tabs] [role="tab"]::after {
     transform-origin: left center;
     transition:
@@ -1145,6 +1180,7 @@ window.__ModuleLoader__.load({
     overflow: visible;
     font: inherit;
     line-height: 1;
+    transform: translate3d(var(--dsh-ui-motion-mag-x, 0px), var(--dsh-ui-motion-mag-y, 0px), 0);
   }
   .dsh-ui-motion-dial:focus-visible {
     outline: 2px solid var(--dsh-ui-motion-accent);
@@ -1338,6 +1374,7 @@ window.__ModuleLoader__.load({
     opacity: 0.66;
   }
   .dsh-ui-motion-popover__presets {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
@@ -1346,7 +1383,23 @@ window.__ModuleLoader__.load({
     border-radius: 9px;
     background: color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 6%, transparent);
   }
+  .dsh-ui-motion-popover__indicator {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: calc((100% - 14px) / 3);
+    height: calc(100% - 6px);
+    border-radius: 7px;
+    background: var(--dsw-alias-bg-layer-2, #ffffff);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+    pointer-events: none;
+    z-index: 0;
+    transform-origin: left center;
+    will-change: transform;
+  }
   .dsh-ui-motion-popover__preset {
+    position: relative;
+    z-index: 1;
     appearance: none;
     border: 0;
     border-radius: 7px;
@@ -1359,10 +1412,8 @@ window.__ModuleLoader__.load({
     opacity: 0.78;
   }
   .dsh-ui-motion-popover__preset[aria-checked="true"] {
-    background: var(--dsw-alias-bg-layer-2, #ffffff);
     color: var(--dsh-ui-motion-accent, #4176e6);
     opacity: 1;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
   }
   .dsh-ui-motion-popover__divider {
     height: 1px;
@@ -1398,7 +1449,6 @@ window.__ModuleLoader__.load({
     height: 16px;
     border-radius: 999px;
     background: color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 20%, transparent);
-    transition: background-color 160ms ease;
   }
   .dsh-ui-motion-popover__pill::after {
     content: "";
@@ -1410,7 +1460,17 @@ window.__ModuleLoader__.load({
     border-radius: 50%;
     background: #ffffff;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
-    transition: transform 180ms cubic-bezier(0.22, 1.28, 0.36, 1);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dsh-ui-motion-dial {
+      transition: transform 240ms cubic-bezier(0.22, 1.28, 0.36, 1);
+    }
+    .dsh-ui-motion-popover__pill {
+      transition: background-color 160ms ease;
+    }
+    .dsh-ui-motion-popover__pill::after {
+      transition: transform 180ms cubic-bezier(0.22, 1.28, 0.36, 1);
+    }
   }
   .dsh-ui-motion-popover__row[aria-checked="true"] .dsh-ui-motion-popover__pill {
     background: var(--dsh-ui-motion-accent, #4176e6);
@@ -1505,6 +1565,45 @@ window.__ModuleLoader__.load({
       }
       const platform = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '';
       return /mac/i.test(platform) ? '16px' : '148px';
+    }
+
+    function animateMorphBar(bar, from, to, axis, duration, reduced) {
+      if (!bar || !to) return;
+      if (axis === 'x') {
+        bar.style.left = `${to.left}px`;
+        bar.style.width = `${to.width}px`;
+        if (typeof to.top === 'number') bar.style.top = `${to.top}px`;
+        if (typeof to.height === 'number') bar.style.height = `${to.height}px`;
+      } else {
+        bar.style.top = `${to.top}px`;
+        bar.style.height = `${to.height}px`;
+      }
+      if (reduced || !from || typeof bar.animate !== 'function') return;
+      if (axis === 'x') {
+        const dx = from.left - to.left;
+        const sx = to.width > 0 ? Math.max(0.2, from.width / to.width) : 1;
+        if (Math.abs(dx) < 0.5 && Math.abs(sx - 1) < 0.02) return;
+        bar.animate([
+          { transform: `translate3d(${dx.toFixed(2)}px, 0, 0) scaleX(${sx.toFixed(3)})` },
+          { transform: `translate3d(${(dx * 0.14).toFixed(2)}px, 0, 0) scaleX(${(1 + Math.min(0.14, Math.abs(dx) / 900)).toFixed(3)})`, offset: 0.58 },
+          { transform: 'translate3d(0, 0, 0) scaleX(1)' },
+        ], {
+          duration,
+          easing: 'cubic-bezier(0.22, 1.28, 0.36, 1)',
+        });
+      } else {
+        const dy = from.top - to.top;
+        const sy = to.height > 0 ? Math.max(0.2, from.height / to.height) : 1;
+        if (Math.abs(dy) < 0.5 && Math.abs(sy - 1) < 0.02) return;
+        bar.animate([
+          { transform: `translate3d(0, ${dy.toFixed(2)}px, 0) scaleY(${sy.toFixed(3)})` },
+          { transform: `translate3d(0, ${(dy * 0.14).toFixed(2)}px, 0) scaleY(${(1 + Math.min(0.18, Math.abs(dy) / 600)).toFixed(3)})`, offset: 0.58 },
+          { transform: 'translate3d(0, 0, 0) scaleY(1)' },
+        ], {
+          duration,
+          easing: 'cubic-bezier(0.22, 1.28, 0.36, 1)',
+        });
+      }
     }
 
     function motionMs(name, fallback) {
@@ -1795,8 +1894,15 @@ window.__ModuleLoader__.load({
             '[data-composer-card] button[class*="_trigger"]',
             '[data-composer-card] button[class*="_primary"]',
             'button[aria-haspopup="menu"]:has(> [class*="_avatar"])',
+            '.dsh-ui-motion-dial',
           ].join(', ');
+          const magneticMaxFor = (el) => {
+            if (el.matches('[data-composer-card] button[class*="_primary"]')) return 3;
+            if (el.matches('button[class*="_newSession"], .dsh-ui-motion-dial')) return 2.5;
+            return 0;
+          };
           const touched = new Set();
+          const magTouched = new Set();
           let frame = 0;
           let active = null;
           let activeBounds = null;
@@ -1813,22 +1919,30 @@ window.__ModuleLoader__.load({
               activeBounds = null;
               return;
             }
-            if (!isGlobalMotionEnabled() || !prefsStore.get().pointerLight) return;
+            const isDial = active.matches('.dsh-ui-motion-dial');
+            if (!isDial && (!isGlobalMotionEnabled() || !prefsStore.get().pointerLight)) return;
             if (activeBounds === null) activeBounds = active.getBoundingClientRect();
-            active.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - activeBounds.left)}px`);
-            active.style.setProperty('--dsh-ui-motion-pointer-y', `${Math.round(pointerY - activeBounds.top)}px`);
+            if (!isDial) {
+              active.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - activeBounds.left)}px`);
+              active.style.setProperty('--dsh-ui-motion-pointer-y', `${Math.round(pointerY - activeBounds.top)}px`);
+            }
+            const maxPull = magneticMaxFor(active);
+            if (maxPull > 0 && activeBounds.width > 0 && activeBounds.height > 0) {
+              const cx = activeBounds.left + activeBounds.width / 2;
+              const cy = activeBounds.top + activeBounds.height / 2;
+              const nx = Math.max(-1, Math.min(1, (pointerX - cx) / (activeBounds.width / 2)));
+              const ny = Math.max(-1, Math.min(1, (pointerY - cy) / (activeBounds.height / 2)));
+              active.style.setProperty('--dsh-ui-motion-mag-x', `${(nx * maxPull).toFixed(2)}px`);
+              active.style.setProperty('--dsh-ui-motion-mag-y', `${(ny * maxPull).toFixed(2)}px`);
+              magTouched.add(active);
+            }
           };
           const onPointerMove = (event) => {
-            if (
-              reducedMotion.matches
-              || !isGlobalMotionEnabled()
-              || !prefsStore.get().pointerLight
-              || !(event.target instanceof Element)
-            ) {
-              return;
-            }
+            if (reducedMotion.matches || !(event.target instanceof Element)) return;
             const target = event.target.closest(targets);
             if (target === null) return;
+            const isDial = target.matches('.dsh-ui-motion-dial');
+            if (!isDial && (!isGlobalMotionEnabled() || !prefsStore.get().pointerLight)) return;
             if (target !== active) {
               active = target;
               activeBounds = null;
@@ -1838,12 +1952,25 @@ window.__ModuleLoader__.load({
             pointerY = event.clientY;
             if (frame === 0) frame = requestAnimationFrame(paint);
           };
+          const onPointerLeave = (event) => {
+            if (!(event.target instanceof Element)) return;
+            if (magTouched.has(event.target)) {
+              event.target.style.setProperty('--dsh-ui-motion-mag-x', '0px');
+              event.target.style.setProperty('--dsh-ui-motion-mag-y', '0px');
+              if (active === event.target) {
+                active = null;
+                activeBounds = null;
+              }
+            }
+          };
 
           window.addEventListener('pointermove', onPointerMove, { passive: true });
+          window.addEventListener('pointerleave', onPointerLeave, { capture: true, passive: true });
           window.addEventListener('scroll', invalidateBounds, { capture: true, passive: true });
           window.addEventListener('resize', invalidateBounds, { passive: true });
           return () => {
             window.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('pointerleave', onPointerLeave, { capture: true });
             window.removeEventListener('scroll', invalidateBounds, { capture: true });
             window.removeEventListener('resize', invalidateBounds);
             if (frame !== 0) cancelAnimationFrame(frame);
@@ -1853,9 +1980,130 @@ window.__ModuleLoader__.load({
               element.style.removeProperty('--dsh-ui-motion-pointer-x');
               element.style.removeProperty('--dsh-ui-motion-pointer-y');
             }
+            for (const element of magTouched) {
+              element.style.removeProperty('--dsh-ui-motion-mag-x');
+              element.style.removeProperty('--dsh-ui-motion-mag-y');
+            }
             touched.clear();
+            magTouched.clear();
           };
         }, 'ui-motion: pointer light');
+
+        /*
+         * Shared-element morphing indicators for conversation tabs and sidebar
+         * active selections. Mounted lazily on user navigation and removed on
+         * dial-only or teardown so idle DOM stays untouched.
+         */
+        ctx.effect(() => {
+          const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+          const injectedBars = new Set();
+          const taggedHosts = new Set();
+          const lastRects = new WeakMap();
+          const pendingFrames = new Set();
+
+          const relativeRect = (host, item) => {
+            const hr = host.getBoundingClientRect();
+            const ir = item.getBoundingClientRect();
+            return {
+              left: ir.left - hr.left,
+              top: ir.top - hr.top,
+              width: ir.width,
+              height: ir.height,
+            };
+          };
+
+          const cleanupIndicators = () => {
+            for (const id of pendingFrames) cancelAnimationFrame(id);
+            pendingFrames.clear();
+            for (const bar of injectedBars) bar.remove();
+            injectedBars.clear();
+            for (const host of taggedHosts) host.removeAttribute('data-dsh-ui-motion-ink-active');
+            taggedHosts.clear();
+          };
+
+          const syncTabInk = (tablist, prevRect) => {
+            if (!tablist.isConnected || !isGlobalMotionEnabled()) return;
+            const selected = tablist.querySelector('[role="tab"][aria-selected="true"]');
+            if (!(selected instanceof HTMLElement)) return;
+            let bar = tablist.querySelector('.dsh-ui-motion-tab-ink');
+            if (bar === null) {
+              bar = document.createElement('span');
+              bar.className = 'dsh-ui-motion-tab-ink';
+              bar.setAttribute('aria-hidden', 'true');
+              tablist.appendChild(bar);
+              injectedBars.add(bar);
+              tablist.setAttribute('data-dsh-ui-motion-ink-active', '');
+              taggedHosts.add(tablist);
+            }
+            const to = relativeRect(tablist, selected);
+            const from = prevRect || lastRects.get(tablist) || null;
+            lastRects.set(tablist, to);
+            const dur = prefsStore.get().preset === 'snappy' ? 220 : 360;
+            animateMorphBar(bar, from, to, 'x', dur, reducedMotion.matches);
+          };
+
+          const syncSidebarPill = (container, selector, prevRect) => {
+            if (!container.isConnected || !isGlobalMotionEnabled()) return;
+            const selected = container.querySelector(selector);
+            if (!(selected instanceof HTMLElement)) return;
+            let bar = container.querySelector(':scope > .dsh-ui-motion-sidebar-pill');
+            if (bar === null) {
+              if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
+              bar = document.createElement('span');
+              bar.className = 'dsh-ui-motion-sidebar-pill';
+              bar.setAttribute('aria-hidden', 'true');
+              container.appendChild(bar);
+              injectedBars.add(bar);
+            }
+            const raw = relativeRect(container, selected);
+            const to = { left: 2, top: raw.top + 6, width: 3, height: Math.max(12, raw.height - 12) };
+            const from = prevRect || lastRects.get(container) || null;
+            lastRects.set(container, to);
+            const dur = prefsStore.get().preset === 'snappy' ? 220 : 340;
+            animateMorphBar(bar, from, to, 'y', dur, reducedMotion.matches);
+          };
+
+          const onNavigate = (event) => {
+            if (!isGlobalMotionEnabled() || !(event.target instanceof Element)) return;
+            const tab = event.target.closest('[data-conversation-tabs] [role="tab"]');
+            if (tab !== null) {
+              const tablist = tab.closest('[data-conversation-tabs]');
+              if (tablist !== null) {
+                const currentSelected = tablist.querySelector('[role="tab"][aria-selected="true"]');
+                const prev = currentSelected instanceof HTMLElement ? relativeRect(tablist, currentSelected) : lastRects.get(tablist);
+                const id = requestAnimationFrame(() => {
+                  pendingFrames.delete(id);
+                  syncTabInk(tablist, prev);
+                });
+                pendingFrames.add(id);
+              }
+              return;
+            }
+            const sessionRow = event.target.closest('[role="treeitem"][data-row-key^="session:"]');
+            if (sessionRow !== null && sessionRow.parentElement) {
+              const host = sessionRow.parentElement;
+              const current = host.querySelector('[role="treeitem"][data-row-key^="session:"][aria-selected="true"]');
+              const prev = current instanceof HTMLElement
+                ? (() => { const r = relativeRect(host, current); return { left: 2, top: r.top + 6, width: 3, height: Math.max(12, r.height - 12) }; })()
+                : lastRects.get(host);
+              const id = requestAnimationFrame(() => {
+                pendingFrames.delete(id);
+                syncSidebarPill(host, '[role="treeitem"][data-row-key^="session:"][aria-selected="true"]', prev);
+              });
+              pendingFrames.add(id);
+            }
+          };
+
+          const unsub = prefsStore.subscribe((next) => {
+            if (next.preset === 'dial-only') cleanupIndicators();
+          });
+          window.addEventListener('click', onNavigate, true);
+          return () => {
+            unsub();
+            window.removeEventListener('click', onNavigate, true);
+            cleanupIndicators();
+          };
+        }, 'ui-motion: morphing indicators');
 
         /*
          * Pixel Dial theme switch. DSH's palette is selected by
@@ -2206,12 +2454,40 @@ window.__ModuleLoader__.load({
             }
             commitThemeDom();
           };
-          const syncPopoverState = () => {
+          let lastPresetIndicatorRect = null;
+          const syncPopoverState = (animateIndicator = false) => {
             if (popover === null) return;
             const prefs = prefsStore.get();
             const dialOnly = prefs.preset === 'dial-only';
+            let activeRadio = null;
             for (const radio of popover.querySelectorAll('[role="radio"][data-preset]')) {
-              radio.setAttribute('aria-checked', String(radio.dataset.preset === prefs.preset));
+              const checked = radio.dataset.preset === prefs.preset;
+              radio.setAttribute('aria-checked', String(checked));
+              if (checked) activeRadio = radio;
+            }
+            const bar = popover.querySelector('.dsh-ui-motion-popover__indicator');
+            const group = popover.querySelector('.dsh-ui-motion-popover__presets');
+            if (bar && group && activeRadio) {
+              const gr = group.getBoundingClientRect();
+              const rr = activeRadio.getBoundingClientRect();
+              if (rr.width > 0 && gr.width > 0) {
+                const to = {
+                  left: rr.left - gr.left,
+                  top: rr.top - gr.top,
+                  width: rr.width,
+                  height: rr.height,
+                };
+                const dur = prefs.preset === 'snappy' ? 200 : 320;
+                animateMorphBar(
+                  bar,
+                  animateIndicator ? lastPresetIndicatorRect : null,
+                  to,
+                  'x',
+                  dur,
+                  reducedMotion.matches,
+                );
+                lastPresetIndicatorRect = to;
+              }
             }
             for (const sw of popover.querySelectorAll('[role="switch"][data-pref]')) {
               const key = sw.dataset.pref;
@@ -2226,6 +2502,7 @@ window.__ModuleLoader__.load({
             if (popover === null) return;
             popover.remove();
             popover = null;
+            lastPresetIndicatorRect = null;
             document.removeEventListener('pointerdown', onOutsidePointerDown, true);
             window.removeEventListener('keydown', onPopoverKeyDown, true);
             window.removeEventListener('blur', onWindowBlur);
@@ -2262,6 +2539,7 @@ window.__ModuleLoader__.load({
             panel.innerHTML = [
               `<div class="dsh-ui-motion-popover__title">${strings.popoverTitle}</div>`,
               `<div class="dsh-ui-motion-popover__presets" role="radiogroup" aria-label="${strings.presetGroupLabel}">`,
+              '<span class="dsh-ui-motion-popover__indicator" aria-hidden="true"></span>',
               `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="cinematic">${strings.presetCinematic}</button>`,
               `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="snappy">${strings.presetSnappy}</button>`,
               `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="dial-only">${strings.presetDialOnly}</button>`,
@@ -2272,6 +2550,20 @@ window.__ModuleLoader__.load({
               '<div class="dsh-ui-motion-popover__divider" role="separator"></div>',
               `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="followSystem"><span>${strings.toggleFollowSystem}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
             ].join('');
+
+            panel.addEventListener('keydown', (event) => {
+              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+              if (!(event.target instanceof Element)) return;
+              const radios = [...panel.querySelectorAll('[role="radio"][data-preset]')];
+              const idx = radios.indexOf(event.target.closest('[role="radio"][data-preset]'));
+              if (idx === -1) return;
+              event.preventDefault();
+              event.stopPropagation();
+              const nextIdx = (idx + (event.key === 'ArrowRight' ? 1 : -1) + radios.length) % radios.length;
+              const targetRadio = radios[nextIdx];
+              prefsStore.update({ preset: targetRadio.dataset.preset });
+              targetRadio.focus();
+            });
 
             panel.addEventListener('click', (event) => {
               if (!(event.target instanceof Element)) return;
@@ -2357,7 +2649,9 @@ window.__ModuleLoader__.load({
             if (placementFrame === 0) placementFrame = requestAnimationFrame(syncPlacement);
           };
           const wco = navigator.windowControlsOverlay;
-          const unsubPrefs = prefsStore.subscribe(syncPopoverState);
+          const unsubPrefs = prefsStore.subscribe((next, prev) => {
+            syncPopoverState(next.preset !== prev.preset);
+          });
 
           syncPlacement();
           renderMotion();
@@ -2427,7 +2721,7 @@ window.__ModuleLoader__.load({
           const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
           const NAV_KEYS = new Set(['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape']);
           const INTERACTIVE_SELECTOR = 'button, a, [role="button"], [role="tab"], [role="menuitem"], [role="treeitem"]';
-          const TEXT_INPUT_SELECTOR = 'input, textarea, [contenteditable="true"]';
+          const TEXT_INPUT_SELECTOR = 'input, textarea, [contenteditable]:not([contenteditable="false"])';
           const OBSERVE_OPTIONS = {
             childList: true,
             subtree: true,

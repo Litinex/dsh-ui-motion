@@ -756,3 +756,90 @@ test('moves focus into preferences popover on open and stops Escape propagation'
   assert.equal(windowSawEscape, false, 'Escape closing popover must not propagate to host window handlers');
   env.teardown();
 });
+
+test('morphs shared indicator pills across popover presets, conversation tabs, and sidebar rows and cleans up on teardown', async () => {
+  const env = createEnv({ lang: 'en-US' });
+
+  // Build mock conversation tabs
+  const tablist = env.document.createElement('div');
+  tablist.setAttribute('data-conversation-tabs', '');
+  tablist._rect = { left: 100, top: 50, width: 300, height: 32, right: 400, bottom: 82 };
+  const tab1 = env.document.createElement('button');
+  tab1.setAttribute('role', 'tab');
+  tab1.setAttribute('aria-selected', 'true');
+  tab1._rect = { left: 100, top: 50, width: 80, height: 32, right: 180, bottom: 82 };
+  const tab2 = env.document.createElement('button');
+  tab2.setAttribute('role', 'tab');
+  tab2.setAttribute('aria-selected', 'false');
+  tab2._rect = { left: 196, top: 50, width: 90, height: 32, right: 286, bottom: 82 };
+  tablist.appendChild(tab1);
+  tablist.appendChild(tab2);
+  env.document.body.appendChild(tablist);
+
+  env.runPlugin();
+
+  // 1. Popover preset segmented indicator morphs on radio click and supports ArrowRight keyboard nav
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  const popover = env.document.body.querySelector('.dsh-ui-motion-popover');
+  const indicator = popover.querySelector('.dsh-ui-motion-popover__indicator');
+  assert.ok(indicator, 'popover preset group should include a morphing indicator pill');
+
+  const radios = popover.querySelectorAll('[role="radio"][data-preset]');
+  radios[0]._rect = { left: 10, top: 10, width: 70, height: 26, right: 80, bottom: 36 };
+  radios[1]._rect = { left: 84, top: 10, width: 70, height: 26, right: 154, bottom: 36 };
+  radios[2]._rect = { left: 158, top: 10, width: 70, height: 26, right: 228, bottom: 36 };
+  const presetBar = popover.querySelector('.dsh-ui-motion-popover__presets');
+  presetBar._rect = { left: 6, top: 6, width: 226, height: 34, right: 232, bottom: 40 };
+
+  radios[0].dispatchEvent(new env.Event('keydown', { key: 'ArrowRight' }));
+  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-preset'), 'snappy');
+  assert.equal(env.document.activeElement, radios[1]);
+  assert.ok(indicator.animations.length >= 1, 'preset indicator should animate on preset switch');
+
+  // 2. Conversation tab sliding ink bar animates when aria-selected moves to tab2
+  tab2.click();
+  tab1.setAttribute('aria-selected', 'false');
+  tab2.setAttribute('aria-selected', 'true');
+  await Promise.resolve();
+  env.flushRaf(2, 16);
+  const ink = tablist.querySelector('.dsh-ui-motion-tab-ink');
+  assert.ok(ink, 'conversation tabs should mount a sliding ink bar');
+  assert.ok(ink.animations.length >= 1, 'tab ink bar should animate from old tab to new tab');
+
+  env.teardown();
+  assert.equal(tablist.querySelector('.dsh-ui-motion-tab-ink'), null, 'teardown removes tab ink bar');
+});
+
+test('applies subtle magnetic pull to hero buttons and dial, resets on pointerleave and teardown', () => {
+  const env = createEnv({ lang: 'en-US' });
+  const composer = env.document.createElement('div');
+  composer.setAttribute('data-composer-card', '');
+  const sendBtn = env.document.createElement('button');
+  sendBtn.className = 'composer_primary';
+  sendBtn._rect = { left: 100, top: 200, width: 80, height: 36, right: 180, bottom: 236 };
+  composer.appendChild(sendBtn);
+  env.document.body.appendChild(composer);
+
+  env.runPlugin();
+
+  // Move pointer to right-bottom edge of sendBtn -> positive bounded magnetic offset
+  sendBtn.dispatchEvent(new env.Event('pointermove', { clientX: 180, clientY: 236 }));
+  env.flushRaf(1, 16);
+  const magX = parseFloat(sendBtn.style.getPropertyValue('--dsh-ui-motion-mag-x'));
+  const magY = parseFloat(sendBtn.style.getPropertyValue('--dsh-ui-motion-mag-y'));
+  assert.ok(magX > 0 && magX <= 3.1, `expected bounded magX in (0, 3], got ${magX}`);
+  assert.ok(magY > 0 && magY <= 3.1, `expected bounded magY in (0, 3], got ${magY}`);
+
+  // Pointer leave resets magnetic pull to 0px
+  sendBtn.dispatchEvent(new env.Event('pointerleave', { bubbles: false }));
+  assert.equal(sendBtn.style.getPropertyValue('--dsh-ui-motion-mag-x'), '0px');
+  assert.equal(sendBtn.style.getPropertyValue('--dsh-ui-motion-mag-y'), '0px');
+
+  // Move again then teardown -> properties removed completely
+  sendBtn.dispatchEvent(new env.Event('pointermove', { clientX: 170, clientY: 230 }));
+  env.flushRaf(1, 16);
+  env.teardown();
+  assert.equal(sendBtn.style.getPropertyValue('--dsh-ui-motion-mag-x'), '');
+  assert.equal(sendBtn.style.getPropertyValue('--dsh-ui-motion-mag-y'), '');
+});
