@@ -1530,52 +1530,209 @@ window.__ModuleLoader__.load({
   }
 
   /*
-   * 16. Immersive Light Sense (additive optical theme).
+   * 16. Immersive Light Sense — The Art of Light (additive optical theme).
    * Strictly scoped under html[data-dsh-ui-motion-theme="immersive"] so
    * Classic mode preserves 100% of v0.13 behavior unchanged.
    */
   html[data-dsh-ui-motion-theme="immersive"],
   html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="balanced"] {
-    --dsh-ui-motion-light-radius: 152px;
-    --dsh-ui-motion-rim-radius: 120px;
-    --dsh-ui-motion-surface-opacity: 0.74;
-    --dsh-ui-motion-rim-opacity: 0.78;
-    --dsh-ui-motion-prox-opacity: 0.58;
+    --dsh-ui-motion-light-radius: 196px;
+    --dsh-ui-motion-rim-radius: 164px;
+    --dsh-ui-motion-rim-width: 1.5px;
+    --dsh-ui-motion-surface-opacity: 0.88;
+    --dsh-ui-motion-rim-opacity: 0.92;
+    --dsh-ui-motion-prox-opacity: 0.78;
+    --dsh-ui-motion-orb-opacity: 0.52;
   }
   html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="weak"] {
-    --dsh-ui-motion-light-radius: 112px;
-    --dsh-ui-motion-rim-radius: 86px;
-    --dsh-ui-motion-surface-opacity: 0.42;
-    --dsh-ui-motion-rim-opacity: 0.46;
+    --dsh-ui-motion-light-radius: 136px;
+    --dsh-ui-motion-rim-radius: 108px;
+    --dsh-ui-motion-rim-width: 1px;
+    --dsh-ui-motion-surface-opacity: 0.56;
+    --dsh-ui-motion-rim-opacity: 0.62;
     --dsh-ui-motion-prox-opacity: 0;
+    --dsh-ui-motion-orb-opacity: 0.22;
   }
   html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="strong"] {
-    --dsh-ui-motion-light-radius: 204px;
-    --dsh-ui-motion-rim-radius: 164px;
+    --dsh-ui-motion-light-radius: 268px;
+    --dsh-ui-motion-rim-radius: 228px;
+    --dsh-ui-motion-rim-width: 2px;
     --dsh-ui-motion-surface-opacity: 1;
     --dsh-ui-motion-rim-opacity: 1;
-    --dsh-ui-motion-prox-opacity: 0.9;
+    --dsh-ui-motion-prox-opacity: 1;
+    --dsh-ui-motion-orb-opacity: 0.82;
   }
   html[data-dsh-ui-motion-theme="immersive"] body {
-    --dsh-ui-motion-specular-core: rgba(255, 255, 255, 0.94);
-    --dsh-ui-motion-specular-mid: color-mix(in srgb, var(--dsh-ui-motion-accent) 68%, transparent);
-    --dsh-ui-motion-diffuse-core: rgba(255, 255, 255, 0.4);
-    --dsh-ui-motion-diffuse-tint: color-mix(in srgb, var(--dsh-ui-motion-accent) 20%, transparent);
+    --dsh-ui-motion-specular-core: #ffffff;
+    --dsh-ui-motion-prism-cyan: #0ea5e9;
+    --dsh-ui-motion-prism-violet: #7c3aed;
+    --dsh-ui-motion-prism-rose: #ec4899;
+    --dsh-ui-motion-specular-mid: color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 52%, var(--dsh-ui-motion-accent));
+    --dsh-ui-motion-diffuse-core: rgba(255, 255, 255, 0.76);
+    --dsh-ui-motion-diffuse-tint: color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 32%, color-mix(in srgb, var(--dsh-ui-motion-accent) 28%, transparent));
   }
   html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] {
-    --dsh-ui-motion-specular-core: rgba(255, 255, 255, 0.86);
-    --dsh-ui-motion-specular-mid: color-mix(in srgb, var(--dsh-ui-motion-accent) 78%, #ffffff);
-    --dsh-ui-motion-diffuse-core: rgba(255, 255, 255, 0.14);
-    --dsh-ui-motion-diffuse-tint: color-mix(in srgb, var(--dsh-ui-motion-accent) 28%, transparent);
+    --dsh-ui-motion-specular-core: #ffffff;
+    --dsh-ui-motion-prism-cyan: #5ce1ff;
+    --dsh-ui-motion-prism-violet: #a78bfa;
+    --dsh-ui-motion-prism-rose: #f472b6;
+    --dsh-ui-motion-specular-mid: color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 56%, var(--dsh-ui-motion-accent));
+    --dsh-ui-motion-diffuse-core: rgba(255, 255, 255, 0.24);
+    --dsh-ui-motion-diffuse-tint: color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 34%, color-mix(in srgb, var(--dsh-ui-motion-accent) 36%, transparent));
   }
   html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="strong"] body {
-    --dsh-ui-motion-specular-mid: color-mix(in srgb, var(--dsh-ui-motion-accent) 84%, #ffffff);
-    --dsh-ui-motion-diffuse-tint: color-mix(in srgb, var(--dsh-ui-motion-accent) 26%, transparent);
+    --dsh-ui-motion-specular-mid: color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 64%, var(--dsh-ui-motion-accent));
+    --dsh-ui-motion-diffuse-tint: color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 42%, color-mix(in srgb, var(--dsh-ui-motion-accent) 36%, transparent));
   }
   html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="strong"] body[data-ds-dark-theme] {
-    --dsh-ui-motion-specular-core: rgba(255, 255, 255, 0.96);
-    --dsh-ui-motion-specular-mid: color-mix(in srgb, var(--dsh-ui-motion-accent) 88%, #ffffff);
-    --dsh-ui-motion-diffuse-tint: color-mix(in srgb, var(--dsh-ui-motion-accent) 34%, transparent);
+    --dsh-ui-motion-diffuse-core: rgba(255, 255, 255, 0.32);
+    --dsh-ui-motion-diffuse-tint: color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 44%, color-mix(in srgb, var(--dsh-ui-motion-accent) 44%, transparent));
+  }
+
+  /* GPU-composited floating volumetric prism light orb (zero full-screen repaint). */
+  .dsh-ui-motion-light-field {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 2147482997;
+    opacity: 0;
+    transition: opacity 380ms var(--dsh-ui-motion-ease);
+  }
+  html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-light-field[data-active="1"] {
+    opacity: var(--dsh-ui-motion-orb-opacity, 0.52);
+  }
+  .dsh-ui-motion-light-field__orb {
+    position: absolute;
+    top: -290px;
+    left: -290px;
+    width: 580px;
+    height: 580px;
+    border-radius: 50%;
+    pointer-events: none;
+    will-change: transform;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-cyan, #0ea5e9) 14%, transparent) 0%,
+      color-mix(in srgb, var(--dsh-ui-motion-accent) 10%, transparent) 24%,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-violet, #7c3aed) 7%, transparent) 50%,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-rose, #ec4899) 3%, transparent) 72%,
+      transparent 100%
+    );
+  }
+  html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] .dsh-ui-motion-light-field {
+    mix-blend-mode: screen;
+  }
+  html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] .dsh-ui-motion-light-field__orb {
+    background: radial-gradient(
+      closest-side,
+      rgba(255, 255, 255, 0.06) 0%,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 22%, transparent) 18%,
+      color-mix(in srgb, var(--dsh-ui-motion-accent) 16%, transparent) 40%,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 11%, transparent) 64%,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-rose) 4%, transparent) 82%,
+      transparent 100%
+    );
+  }
+
+  /* Interactive overhead prismatic sky aurora that glides with pointer X. */
+  html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-ambient {
+    height: 96px;
+    opacity: 0.78;
+    background:
+      linear-gradient(
+        90deg,
+        transparent 4%,
+        color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 62%, transparent) calc(var(--dsh-ui-motion-ambient-x, 50%) - 18%),
+        color-mix(in srgb, #ffffff 82%, var(--dsh-ui-motion-prism-cyan)) var(--dsh-ui-motion-ambient-x, 50%),
+        color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 58%, transparent) calc(var(--dsh-ui-motion-ambient-x, 50%) + 18%),
+        transparent 96%
+      ) top / 100% 2px no-repeat,
+      radial-gradient(
+        46% 100% at var(--dsh-ui-motion-ambient-x, 50%) 0%,
+        color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 20%, transparent) 0%,
+        color-mix(in srgb, var(--dsh-ui-motion-accent) 14%, transparent) 38%,
+        color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 10%, transparent) 66%,
+        transparent 100%
+      );
+  }
+  html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] .dsh-ui-motion-ambient {
+    opacity: 0.94;
+  }
+  html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="weak"] .dsh-ui-motion-ambient {
+    height: 68px;
+    opacity: 0.56;
+  }
+  html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="strong"] .dsh-ui-motion-ambient {
+    height: 124px;
+    opacity: 1;
+  }
+
+  /* Optical glass catch-lights & chromatic atmosphere on hero floating surfaces. */
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card],
+  html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-popover,
+  html[data-dsh-ui-motion-theme="immersive"] pre,
+  html[data-dsh-ui-motion-theme="immersive"] [role="dialog"] {
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #ffffff 48%, transparent),
+      0 10px 30px -16px color-mix(in srgb, var(--dsh-ui-motion-accent) 32%, transparent),
+      0 4px 14px -8px color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 22%, transparent);
+  }
+  html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] [data-composer-card],
+  html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] .dsh-ui-motion-popover,
+  html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] pre,
+  html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] [role="dialog"] {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      inset 0 -1px 0 color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 10%, transparent),
+      0 14px 38px -16px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 28%, rgba(0, 0, 0, 0.52)),
+      0 6px 20px -10px color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 26%, transparent);
+  }
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]:focus-within {
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #ffffff 60%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 36%, transparent),
+      0 16px 40px -14px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 44%, transparent),
+      0 8px 26px -12px color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 38%, transparent);
+  }
+  /* Full-spectrum prismatic AI streaming conic border in Immersive Light mode. */
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]::after {
+    z-index: 2;
+    padding: 2px;
+    background: conic-gradient(
+      from var(--dsh-ui-motion-angle),
+      transparent 0deg,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 42%, transparent) 72deg,
+      var(--dsh-ui-motion-prism-cyan) 130deg,
+      #ffffff 166deg,
+      var(--dsh-ui-motion-accent) 202deg,
+      var(--dsh-ui-motion-prism-violet) 244deg,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-rose) 82%, transparent) 286deg,
+      transparent 338deg
+    );
+  }
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]:focus-within::after {
+    opacity: 0.68;
+  }
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card][data-streaming="true"]::after,
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]:has(button[class*="_primary"][data-state="stop"])::after,
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]:has(button[class*="_primary"][aria-label*="Stop" i])::after,
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]:has(button[class*="_primary"][aria-label*="停止"])::after {
+    opacity: 1;
+    filter: drop-shadow(0 0 10px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 58%, transparent));
+  }
+  html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-dial__track {
+    box-shadow:
+      inset 0 1px 2px rgba(15, 23, 42, 0.14),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.92),
+      0 0 18px -6px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 48%, transparent);
+  }
+  html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-dial[data-mode="dark"] .dsh-ui-motion-dial__track {
+    box-shadow:
+      inset 0 1px 3px rgba(0, 0, 0, 0.66),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.14),
+      0 0 22px -5px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 56%, transparent),
+      0 0 14px -4px color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 48%, transparent);
   }
 
   /* Optical stacking contexts (popover retains position: fixed). */
@@ -1591,11 +1748,8 @@ window.__ModuleLoader__.load({
   html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-popover {
     isolation: isolate;
   }
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]::after {
-    z-index: 2;
-  }
 
-  /* Layer 1: Upgraded diffuse surface spotlight with pearlescent core. */
+  /* Layer 1: Dual-lobe pearlescent + prismatic caustic surface sheen. */
   html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"]::before,
   html[data-dsh-ui-motion-theme="immersive"] button[class*="_newSession"]::before,
   html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"]::before,
@@ -1614,20 +1768,25 @@ window.__ModuleLoader__.load({
     pointer-events: none;
     opacity: 0;
     background: radial-gradient(
-      var(--dsh-ui-motion-light-radius, 152px) circle at var(--dsh-ui-motion-pointer-x, -999px) var(--dsh-ui-motion-pointer-y, -999px),
+      var(--dsh-ui-motion-light-radius, 196px) circle at var(--dsh-ui-motion-pointer-x, -999px) var(--dsh-ui-motion-pointer-y, -999px),
       var(--dsh-ui-motion-diffuse-core) 0%,
-      var(--dsh-ui-motion-diffuse-tint) 34%,
-      transparent 72%
+      var(--dsh-ui-motion-diffuse-tint) 28%,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 16%, transparent) 54%,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-rose) 8%, transparent) 68%,
+      transparent 80%
     );
     transition: opacity var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease);
   }
   html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"]::before {
     background: radial-gradient(
-      var(--dsh-ui-motion-light-radius, 152px) circle at var(--dsh-ui-motion-pointer-x, -999px) var(--dsh-ui-motion-pointer-y, -999px),
-      rgba(255, 255, 255, 0.56) 0%,
-      rgba(255, 255, 255, 0.16) 40%,
+      96px circle at var(--dsh-ui-motion-pointer-x, -999px) var(--dsh-ui-motion-pointer-y, -999px),
+      rgba(255, 255, 255, 0.18) 0%,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 14%, transparent) 42%,
       transparent 72%
     );
+  }
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"]:not(:disabled):hover {
+    text-shadow: 0 1px 3px rgba(9, 14, 25, 0.42);
   }
   html[data-dsh-ui-motion-theme="immersive"] [data-conversation-tabs] [role="tab"]::before {
     content: "";
@@ -1639,20 +1798,22 @@ window.__ModuleLoader__.load({
     opacity: 0;
     background:
       radial-gradient(
-        var(--dsh-ui-motion-rim-radius, 120px) circle at var(--dsh-ui-motion-pointer-x, -999px) var(--dsh-ui-motion-pointer-y, -999px),
+        var(--dsh-ui-motion-rim-radius, 164px) circle at var(--dsh-ui-motion-pointer-x, -999px) var(--dsh-ui-motion-pointer-y, -999px),
         var(--dsh-ui-motion-specular-core) 0%,
-        var(--dsh-ui-motion-specular-mid) 34%,
-        transparent 72%
-      ) top / 100% 1px no-repeat,
+        var(--dsh-ui-motion-prism-cyan) 24%,
+        var(--dsh-ui-motion-prism-violet) 52%,
+        transparent 78%
+      ) top / 100% var(--dsh-ui-motion-rim-width, 1.5px) no-repeat,
       radial-gradient(
-        var(--dsh-ui-motion-light-radius, 152px) circle at var(--dsh-ui-motion-pointer-x, -999px) var(--dsh-ui-motion-pointer-y, -999px),
+        var(--dsh-ui-motion-light-radius, 196px) circle at var(--dsh-ui-motion-pointer-x, -999px) var(--dsh-ui-motion-pointer-y, -999px),
         var(--dsh-ui-motion-diffuse-tint) 0%,
-        transparent 70%
+        color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 14%, transparent) 48%,
+        transparent 76%
       );
     transition: opacity var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease);
   }
 
-  /* Layer 2: 1px masked specular border refraction (zero extra DOM nodes). */
+  /* Layer 2: Multi-spectrum prismatic 1px–2px masked refraction rim (zero extra DOM nodes). */
   html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"]::after,
   html[data-dsh-ui-motion-theme="immersive"] button[class*="_newSession"]::after,
   html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"]::after,
@@ -1667,16 +1828,19 @@ window.__ModuleLoader__.load({
     content: "";
     position: absolute;
     inset: 0;
-    padding: 1px;
+    padding: var(--dsh-ui-motion-rim-width, 1.5px);
     z-index: 1;
     border-radius: inherit;
     pointer-events: none;
     opacity: 0;
     background: radial-gradient(
-      var(--dsh-ui-motion-rim-radius, 120px) circle at var(--dsh-ui-motion-pointer-x, -999px) var(--dsh-ui-motion-pointer-y, -999px),
+      var(--dsh-ui-motion-rim-radius, 164px) circle at var(--dsh-ui-motion-pointer-x, -999px) var(--dsh-ui-motion-pointer-y, -999px),
       var(--dsh-ui-motion-specular-core) 0%,
-      var(--dsh-ui-motion-specular-mid) 34%,
-      transparent 72%
+      var(--dsh-ui-motion-prism-cyan) 18%,
+      var(--dsh-ui-motion-specular-mid) 36%,
+      var(--dsh-ui-motion-prism-violet) 54%,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-rose) 66%, transparent) 68%,
+      transparent 84%
     );
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
@@ -1686,10 +1850,11 @@ window.__ModuleLoader__.load({
   }
   html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"]::after {
     background: radial-gradient(
-      var(--dsh-ui-motion-rim-radius, 120px) circle at var(--dsh-ui-motion-pointer-x, -999px) var(--dsh-ui-motion-pointer-y, -999px),
-      rgba(255, 255, 255, 0.96) 0%,
-      rgba(255, 255, 255, 0.42) 40%,
-      transparent 74%
+      var(--dsh-ui-motion-rim-radius, 164px) circle at var(--dsh-ui-motion-pointer-x, -999px) var(--dsh-ui-motion-pointer-y, -999px),
+      #ffffff 0%,
+      var(--dsh-ui-motion-prism-cyan) 28%,
+      rgba(255, 255, 255, 0.58) 54%,
+      transparent 82%
     );
   }
 
@@ -1706,7 +1871,7 @@ window.__ModuleLoader__.load({
     html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-popover:hover::before,
     html[data-dsh-ui-motion-theme="immersive"] [data-conversation-tabs] [role="tab"]:hover::before,
     html[data-dsh-ui-motion-theme="immersive"] [role="menuitem"]:not([aria-disabled="true"]):not(:disabled):hover::before {
-      opacity: var(--dsh-ui-motion-surface-opacity, 0.74);
+      opacity: var(--dsh-ui-motion-surface-opacity, 0.88);
     }
     html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"]:hover::after,
     html[data-dsh-ui-motion-theme="immersive"] button[class*="_newSession"]:hover::after,
@@ -1719,18 +1884,31 @@ window.__ModuleLoader__.load({
     html[data-dsh-ui-motion-theme="immersive"] pre:hover::after,
     html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-popover:hover::after,
     html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]:hover::before {
-      opacity: var(--dsh-ui-motion-rim-opacity, 0.78);
+      opacity: var(--dsh-ui-motion-rim-opacity, 0.92);
     }
-    html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="strong"] button[class*="_panelRow"]:hover,
-    html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="strong"] button[class*="_newSession"]:hover,
+    html[data-dsh-ui-motion-theme="immersive"] button[class*="_newSession"]:hover,
+    html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"]:not(:disabled):hover {
+      box-shadow:
+        0 14px 36px -10px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 72%, transparent),
+        0 6px 22px -8px color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 64%, transparent),
+        inset 0 1px 0 rgba(255, 255, 255, 0.42);
+    }
+    html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="strong"] button[class*="_panelRow"]:not([aria-current]:not([aria-current="false"])):hover,
     html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="strong"] [role="treeitem"][data-row-key]:hover {
       box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 34%, transparent),
-        0 10px 26px -12px color-mix(in srgb, var(--dsh-ui-motion-accent) 82%, transparent);
+        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 42%, transparent),
+        0 10px 28px -10px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 68%, transparent),
+        0 4px 16px -8px color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 58%, transparent);
+    }
+    html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="strong"] button[class*="_panelRow"][aria-current]:not([aria-current="false"]):hover {
+      box-shadow:
+        inset 2px 0 0 var(--dsh-ui-motion-accent),
+        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 38%, transparent),
+        0 10px 28px -10px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 68%, transparent);
     }
   }
 
-  /* Spatial proximity rim illumination on nearby group neighbors. */
+  /* Optical constellation proximity: prismatic rim + subtle surface spill light on neighbors. */
   html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
   html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
   html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_trigger"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
@@ -1738,10 +1916,18 @@ window.__ModuleLoader__.load({
   html[data-dsh-ui-motion-theme="immersive"] [role="treeitem"][data-row-key][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
   html[data-dsh-ui-motion-theme="immersive"] li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
   html[data-dsh-ui-motion-theme="immersive"] [data-conversation-tabs] [role="tab"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before {
-    opacity: calc(var(--dsh-ui-motion-prox-opacity, 0.58) * var(--dsh-ui-motion-prox-strength, 0));
+    opacity: calc(var(--dsh-ui-motion-prox-opacity, 0.78) * var(--dsh-ui-motion-prox-strength, 0));
+  }
+  html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_trigger"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
+  html[data-dsh-ui-motion-theme="immersive"] [role="treeitem"][data-row-key][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
+  html[data-dsh-ui-motion-theme="immersive"] li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before {
+    opacity: calc(var(--dsh-ui-motion-prox-opacity, 0.78) * var(--dsh-ui-motion-prox-strength, 0) * 0.42);
   }
 
-  /* Contact-point specular rim flare on press (scoped to outrank :hover and avoid tab ::after). */
+  /* Contact-point prismatic rim burst on press (scoped to outrank :hover and avoid tab ::after). */
   html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"][data-dsh-ui-motion-press-flash="1"]::after,
   html[data-dsh-ui-motion-theme="immersive"] button[class*="_newSession"][data-dsh-ui-motion-press-flash="1"]::after,
   html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
@@ -1753,38 +1939,51 @@ window.__ModuleLoader__.load({
   html[data-dsh-ui-motion-theme="immersive"] [data-conversation-tabs] [role="tab"][data-dsh-ui-motion-press-flash="1"]::before,
   html[data-dsh-ui-motion-theme="immersive"] [role="menuitem"]:not([aria-disabled="true"]):not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before {
     opacity: 1;
-    filter: brightness(1.18);
-    transition-duration: 70ms;
+    filter: brightness(1.42) saturate(1.38);
+    transition-duration: 60ms;
   }
 
-  /* Dual-layer physical press light burst (outer optical diffusion + bright core). */
+  /* 3-layer liquid-crystal press shockwave (chromatic nebula + refraction ring + incandescent core). */
   html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-ripple {
-    width: 64px;
-    height: 64px;
-    margin: -32px 0 0 -32px;
+    width: 132px;
+    height: 132px;
+    margin: -66px 0 0 -66px;
     background: radial-gradient(
       circle,
-      rgba(255, 255, 255, 0.42) 0%,
-      color-mix(in srgb, var(--dsh-ui-motion-accent) 34%, transparent) 34%,
-      color-mix(in srgb, var(--dsh-ui-motion-accent) 12%, transparent) 62%,
-      transparent 76%
+      rgba(255, 255, 255, 0.58) 0%,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 48%, transparent) 24%,
+      color-mix(in srgb, var(--dsh-ui-motion-accent) 32%, transparent) 44%,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 22%, transparent) 62%,
+      transparent 78%
     );
+  }
+  html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-ripple::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    pointer-events: none;
+    border: 1.5px solid color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 82%, #ffffff);
+    box-shadow:
+      0 0 16px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 72%, transparent),
+      inset 0 0 12px color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 54%, transparent);
   }
   html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-ripple::after {
     content: "";
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 28px;
-    height: 28px;
-    margin: -14px 0 0 -14px;
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
     border-radius: 50%;
     pointer-events: none;
     background: radial-gradient(
       circle,
-      rgba(255, 255, 255, 0.92) 0%,
-      color-mix(in srgb, var(--dsh-ui-motion-accent) 55%, #ffffff) 46%,
-      transparent 78%
+      #ffffff 0%,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 74%, #ffffff) 36%,
+      color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 46%, transparent) 66%,
+      transparent 82%
     );
   }
 }
@@ -1805,7 +2004,8 @@ window.__ModuleLoader__.load({
     --dsh-ui-motion-ink: var(--dsw-alias-label-primary, #0f1115);
   }
   @media (prefers-reduced-motion: reduce) {
-    .dsh-ui-motion-ambient {
+    .dsh-ui-motion-ambient,
+    .dsh-ui-motion-light-field {
       display: none;
     }
   }
@@ -2730,6 +2930,70 @@ window.__ModuleLoader__.load({
           ambient.setAttribute('aria-hidden', 'true');
           document.body.appendChild(ambient);
 
+          const lightField = document.createElement('div');
+          lightField.className = 'dsh-ui-motion-light-field';
+          lightField.setAttribute('aria-hidden', 'true');
+          const lightOrb = document.createElement('div');
+          lightOrb.className = 'dsh-ui-motion-light-field__orb';
+          lightField.appendChild(lightOrb);
+          document.body.appendChild(lightField);
+
+          let orbRaf = 0;
+          let orbInitialized = false;
+          let orbCurX = 0;
+          let orbCurY = 0;
+          let orbTargetX = 0;
+          let orbTargetY = 0;
+
+          const stopOrb = (hide = true) => {
+            if (orbRaf !== 0) {
+              cancelAnimationFrame(orbRaf);
+              orbRaf = 0;
+            }
+            if (hide) {
+              lightField.removeAttribute('data-active');
+              orbInitialized = false;
+            }
+          };
+          const stepOrb = () => {
+            orbRaf = 0;
+            if (reducedMotion.matches || prefsStore.get().motionTheme !== 'immersive') {
+              stopOrb(true);
+              return;
+            }
+            const factor = Math.min(0.42, Math.max(0.08, 0.18 * timeScale()));
+            orbCurX += (orbTargetX - orbCurX) * factor;
+            orbCurY += (orbTargetY - orbCurY) * factor;
+            const settled = Math.hypot(orbTargetX - orbCurX, orbTargetY - orbCurY) < 0.5;
+            if (settled) {
+              orbCurX = orbTargetX;
+              orbCurY = orbTargetY;
+            }
+            lightOrb.style.transform = `translate3d(${orbCurX.toFixed(1)}px, ${orbCurY.toFixed(1)}px, 0)`;
+            if (!settled) orbRaf = requestAnimationFrame(stepOrb);
+          };
+          const onAmbientMove = (event) => {
+            if (reducedMotion.matches || prefsStore.get().motionTheme !== 'immersive') return;
+            orbTargetX = event.clientX;
+            orbTargetY = event.clientY;
+            if (!orbInitialized) {
+              orbCurX = orbTargetX;
+              orbCurY = orbTargetY;
+              orbInitialized = true;
+            }
+            lightField.setAttribute('data-active', '1');
+            const vw = Math.max(1, Number(window.innerWidth) || 1280);
+            const pct = Math.min(92, Math.max(8, (orbTargetX / vw) * 100));
+            ambient.style.setProperty('--dsh-ui-motion-ambient-x', `${pct.toFixed(1)}%`);
+            if (orbRaf === 0) orbRaf = requestAnimationFrame(stepOrb);
+          };
+          const onAmbientLeave = (event) => {
+            if (event.target === document.documentElement || event.target === document.body) {
+              stopOrb(true);
+            }
+          };
+          const onAmbientBlur = () => stopOrb(true);
+
           const removeRipple = (entry) => {
             if (!activeRipples.delete(entry)) return;
             try { entry.anim?.cancel(); } catch { /* already finished */ }
@@ -2755,7 +3019,7 @@ window.__ModuleLoader__.load({
             const tid = setTimeout(() => {
               pressFlashTimers.delete(el);
               el.removeAttribute('data-dsh-ui-motion-press-flash');
-            }, Math.round(240 / timeScale()));
+            }, Math.round(300 / timeScale()));
             pressFlashTimers.set(el, tid);
           };
 
@@ -2785,20 +3049,26 @@ window.__ModuleLoader__.load({
 
             const peakOpacity = !immersive
               ? 0.55
-              : (prefs.lightLevel === 'weak' ? 0.45 : (prefs.lightLevel === 'strong' ? 0.94 : 0.72));
-            const duration = Math.round((immersive ? 360 : 280) / timeScale());
+              : (prefs.lightLevel === 'weak' ? 0.62 : (prefs.lightLevel === 'strong' ? 1 : 0.88));
+            const duration = Math.round((immersive ? 460 : 280) / timeScale());
+            const keyframes = immersive
+              ? [
+                  { transform: 'scale(0.14)', opacity: peakOpacity },
+                  { transform: 'scale(1.38)', opacity: 0 },
+                ]
+              : [
+                  { transform: 'scale(0.18)', opacity: peakOpacity },
+                  { transform: 'scale(1.15)', opacity: 0 },
+                ];
 
             const entry = { node, anim: null };
             activeRipples.add(entry);
             if (typeof node.animate === 'function') {
               const anim = node.animate(
-                [
-                  { transform: 'scale(0.18)', opacity: peakOpacity },
-                  { transform: 'scale(1.15)', opacity: 0 },
-                ],
+                keyframes,
                 {
                   duration,
-                  easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+                  easing: immersive ? 'cubic-bezier(0.12, 0.92, 0.24, 1)' : 'cubic-bezier(0.16, 1, 0.3, 1)',
                 },
               );
               entry.anim = anim;
@@ -2809,21 +3079,32 @@ window.__ModuleLoader__.load({
           };
 
           const unsubPrefs = prefsStore.subscribe((next) => {
-            if (next.motionTheme !== 'immersive') clearAllPressFlashes();
+            if (next.motionTheme !== 'immersive') {
+              clearAllPressFlashes();
+              stopOrb(true);
+            }
           });
           const onReducedMotionChange = () => {
             if (reducedMotion.matches) {
               clearAllPressFlashes();
+              stopOrb(true);
               for (const entry of [...activeRipples]) removeRipple(entry);
             }
           };
 
           reducedMotion.addEventListener('change', onReducedMotionChange);
           window.addEventListener('pointerdown', onPointerDown, { passive: true });
+          window.addEventListener('pointermove', onAmbientMove, { passive: true });
+          window.addEventListener('pointerleave', onAmbientLeave, { capture: true, passive: true });
+          window.addEventListener('blur', onAmbientBlur);
           return () => {
             unsubPrefs();
             reducedMotion.removeEventListener('change', onReducedMotionChange);
             window.removeEventListener('pointerdown', onPointerDown);
+            window.removeEventListener('pointermove', onAmbientMove);
+            window.removeEventListener('pointerleave', onAmbientLeave, { capture: true });
+            window.removeEventListener('blur', onAmbientBlur);
+            stopOrb(true);
             clearAllPressFlashes();
             for (const el of pressTouched) {
               el.style.removeProperty('--dsh-ui-motion-pointer-x');
@@ -2831,6 +3112,7 @@ window.__ModuleLoader__.load({
             }
             pressTouched.clear();
             for (const entry of [...activeRipples]) removeRipple(entry);
+            lightField.remove();
             ambient.remove();
           };
         }, 'ui-motion: chrome polish');
@@ -3246,7 +3528,7 @@ window.__ModuleLoader__.load({
             lastGroupContainer = group.container;
             if (group.anchorIdx >= 0) lastGroupAnchorIdx = group.anchorIdx;
 
-            const proxRadius = prefs.lightLevel === 'strong' ? 168 : 124;
+            const proxRadius = prefs.lightLevel === 'strong' ? 240 : 164;
             const nextLit = new Set();
             for (const candidate of group.items) {
               if (!candidate.isConnected) continue;
@@ -3303,6 +3585,10 @@ window.__ModuleLoader__.load({
             if (frame === 0) frame = requestAnimationFrame(paint);
           };
           const resetAllMagnetic = () => {
+            if (frame !== 0) {
+              cancelAnimationFrame(frame);
+              frame = 0;
+            }
             for (const element of magTouched) {
               element.style.setProperty('--dsh-ui-motion-mag-x', '0px');
               element.style.setProperty('--dsh-ui-motion-mag-y', '0px');
@@ -3329,7 +3615,16 @@ window.__ModuleLoader__.load({
           };
 
           const unsubPrefs = prefsStore.subscribe((next) => {
-            if (next.motionTheme !== 'immersive' || next.lightLevel === 'weak') {
+            if (next.motionTheme !== 'immersive') {
+              if (frame !== 0) {
+                cancelAnimationFrame(frame);
+                frame = 0;
+              }
+              active = null;
+              activeAncestor = null;
+              proxHit = null;
+              clearProximity();
+            } else if (next.lightLevel === 'weak') {
               clearProximity();
             }
           });
