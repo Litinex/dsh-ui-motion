@@ -22,6 +22,16 @@ window.__ModuleLoader__.load({
     --dsh-ui-motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     --dsh-ui-motion-settle: cubic-bezier(0.22, 1.28, 0.36, 1);
   }
+  html[data-dsh-ui-motion-preset="snappy"] {
+    --dsh-ui-motion-press: 60ms;
+    --dsh-ui-motion-fast: 100ms;
+    --dsh-ui-motion-color: 120ms;
+    --dsh-ui-motion-base: 150ms;
+    --dsh-ui-motion-reveal: 190ms;
+    --dsh-ui-motion-slow: 260ms;
+    --dsh-ui-motion-expand: 300ms;
+    --dsh-ui-motion-cinematic: 330ms;
+  }
 
   /* DSH publishes theme tokens on <body>; derive all light from those values. */
   body {
@@ -107,6 +117,14 @@ window.__ModuleLoader__.load({
     button[aria-haspopup="menu"]:has(> [class*="_avatar"]):hover::before {
       opacity: 1;
     }
+  }
+  html[data-dsh-ui-motion-pointer-light="off"] button[class*="_panelRow"]::before,
+  html[data-dsh-ui-motion-pointer-light="off"] button[class*="_newSession"]::before,
+  html[data-dsh-ui-motion-pointer-light="off"] [data-composer-card] button[class*="_add"]::before,
+  html[data-dsh-ui-motion-pointer-light="off"] [data-composer-card] button[class*="_trigger"]::before,
+  html[data-dsh-ui-motion-pointer-light="off"] [data-composer-card] button[class*="_primary"]::before,
+  html[data-dsh-ui-motion-pointer-light="off"] button[aria-haspopup="menu"]:has(> [class*="_avatar"])::before {
+    display: none;
   }
 
   /* 2. Tabs: the conversation underline now carries a trace of light. */
@@ -1284,6 +1302,122 @@ window.__ModuleLoader__.load({
       transition-delay: 0s;
     }
   }
+  /* Preferences popover anchored beneath the Pixel Dial. */
+  .dsh-ui-motion-popover {
+    position: fixed;
+    top: 44px;
+    right: var(--dsh-ui-motion-dial-right, 148px);
+    z-index: 2147483001;
+    width: 236px;
+    padding: 10px;
+    border: 1px solid color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 13%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--dsw-alias-bg-layer-2, #ffffff) 94%, transparent);
+    backdrop-filter: blur(18px) saturate(1.2);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    box-shadow:
+      0 14px 36px -12px rgba(0, 0, 0, 0.36),
+      0 2px 8px -2px rgba(0, 0, 0, 0.14);
+    color: var(--dsh-ui-motion-ink, var(--dsw-alias-label-primary, #0f1115));
+    font: 500 12px/1.35 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-app-region: no-drag;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .dsh-ui-motion-popover__title {
+    margin: 0 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.66;
+  }
+  .dsh-ui-motion-popover__presets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 3px;
+    margin-bottom: 8px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 6%, transparent);
+  }
+  .dsh-ui-motion-popover__preset {
+    appearance: none;
+    border: 0;
+    border-radius: 7px;
+    padding: 5px 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    opacity: 0.78;
+  }
+  .dsh-ui-motion-popover__preset[aria-checked="true"] {
+    background: var(--dsw-alias-bg-layer-2, #ffffff);
+    color: var(--dsh-ui-motion-accent, #4176e6);
+    opacity: 1;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+  }
+  .dsh-ui-motion-popover__divider {
+    height: 1px;
+    margin: 6px 0;
+    background: color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 10%, transparent);
+  }
+  .dsh-ui-motion-popover__row {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 6px 6px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .dsh-ui-motion-popover__row:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 6%, transparent);
+  }
+  .dsh-ui-motion-popover__row:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+  .dsh-ui-motion-popover__pill {
+    position: relative;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 16px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 20%, transparent);
+    transition: background-color 160ms ease;
+  }
+  .dsh-ui-motion-popover__pill::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+    transition: transform 180ms cubic-bezier(0.22, 1.28, 0.36, 1);
+  }
+  .dsh-ui-motion-popover__row[aria-checked="true"] .dsh-ui-motion-popover__pill {
+    background: var(--dsh-ui-motion-accent, #4176e6);
+  }
+  .dsh-ui-motion-popover__row[aria-checked="true"] .dsh-ui-motion-popover__pill::after {
+    transform: translate3d(12px, 0, 0);
+  }
+  .dsh-ui-motion-popover__preset:focus-visible,
+  .dsh-ui-motion-popover__row:focus-visible {
+    outline: 2px solid var(--dsh-ui-motion-accent, #4176e6);
+    outline-offset: -1px;
+  }
   /* One-paint palette swap fence: no mass color transitions on the whole app. */
   html[data-dsh-ui-motion-theme-switching] *,
   html[data-dsh-ui-motion-theme-switching] *::before,
@@ -1367,14 +1501,101 @@ window.__ModuleLoader__.load({
       }
     }
 
+    const PREFS_KEY = 'dsh-ui-motion.prefs';
+    const DEFAULT_PREFS = Object.freeze({
+      preset: 'cinematic',
+      pointerLight: true,
+      pageTransitions: true,
+      radialReveal: true,
+      followSystem: false,
+    });
+    const VALID_PRESETS = new Set(['cinematic', 'snappy', 'dial-only']);
+
+    function sanitizePrefs(raw) {
+      const obj = raw && typeof raw === 'object' ? raw : {};
+      return {
+        preset: VALID_PRESETS.has(obj.preset) ? obj.preset : DEFAULT_PREFS.preset,
+        pointerLight: typeof obj.pointerLight === 'boolean' ? obj.pointerLight : DEFAULT_PREFS.pointerLight,
+        pageTransitions: typeof obj.pageTransitions === 'boolean' ? obj.pageTransitions : DEFAULT_PREFS.pageTransitions,
+        radialReveal: typeof obj.radialReveal === 'boolean' ? obj.radialReveal : DEFAULT_PREFS.radialReveal,
+        followSystem: typeof obj.followSystem === 'boolean' ? obj.followSystem : DEFAULT_PREFS.followSystem,
+      };
+    }
+
+    function createPrefsStore() {
+      let current = { ...DEFAULT_PREFS };
+      try {
+        const stored = window.localStorage.getItem(PREFS_KEY);
+        if (stored) current = sanitizePrefs(JSON.parse(stored));
+      } catch {
+        current = { ...DEFAULT_PREFS };
+      }
+      const listeners = new Set();
+      const applyAttributes = () => {
+        const html = document.documentElement;
+        html.setAttribute('data-dsh-ui-motion-preset', current.preset);
+        if (current.pointerLight) html.removeAttribute('data-dsh-ui-motion-pointer-light');
+        else html.setAttribute('data-dsh-ui-motion-pointer-light', 'off');
+        if (current.pageTransitions) html.removeAttribute('data-dsh-ui-motion-page-transitions');
+        else html.setAttribute('data-dsh-ui-motion-page-transitions', 'off');
+      };
+      const save = () => {
+        try {
+          window.localStorage.setItem(PREFS_KEY, JSON.stringify(current));
+        } catch {
+          // Session-only prefs when storage is unavailable.
+        }
+      };
+      return {
+        get() { return current; },
+        applyAttributes,
+        update(patch) {
+          const prev = current;
+          current = sanitizePrefs({ ...current, ...patch });
+          applyAttributes();
+          save();
+          for (const listener of [...listeners]) listener(current, prev);
+        },
+        subscribe(fn) {
+          listeners.add(fn);
+          return () => listeners.delete(fn);
+        },
+        clearAttributes() {
+          const html = document.documentElement;
+          html.removeAttribute('data-dsh-ui-motion-preset');
+          html.removeAttribute('data-dsh-ui-motion-pointer-light');
+          html.removeAttribute('data-dsh-ui-motion-page-transitions');
+        },
+      };
+    }
+
     return {
       apply(ctx) {
+        const prefsStore = createPrefsStore();
+        const isGlobalMotionEnabled = () => prefsStore.get().preset !== 'dial-only';
+
+        ctx.effect(() => {
+          prefsStore.applyAttributes();
+          return () => prefsStore.clearAttributes();
+        }, 'ui-motion: preferences');
+
         ctx.effect(() => {
           const sheet = document.createElement('style');
           sheet.setAttribute('data-dsh-ui-motion', '');
-          sheet.textContent = CSS + THEME_CSS;
+          const syncSheet = () => {
+            sheet.textContent = (isGlobalMotionEnabled() ? CSS : '') + THEME_CSS;
+          };
+          syncSheet();
           document.head.appendChild(sheet);
-          return () => sheet.remove();
+          const unsub = prefsStore.subscribe((next, prev) => {
+            if ((next.preset === 'dial-only') !== (prev.preset === 'dial-only')) {
+              syncSheet();
+            }
+          });
+          return () => {
+            unsub();
+            sheet.remove();
+          };
         }, 'ui-motion: stylesheet');
 
         /*
@@ -1503,7 +1724,7 @@ window.__ModuleLoader__.load({
               resuming.delete(trigger);
               return;
             }
-            if (reducedMotion.matches) return;
+            if (reducedMotion.matches || !isGlobalMotionEnabled()) return;
 
             const expanded = trigger.getAttribute('aria-expanded');
             if (expanded === 'false') {
@@ -1613,6 +1834,7 @@ window.__ModuleLoader__.load({
           const html = document.documentElement;
           const body = document.body;
           const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+          const systemDarkMedia = window.matchMedia('(prefers-color-scheme: dark)');
           const originalDark = body.hasAttribute('data-ds-dark-theme');
           const originalDarkValue = body.getAttribute('data-ds-dark-theme');
           const namespace = 'http://www.w3.org/2000/svg';
@@ -1623,15 +1845,18 @@ window.__ModuleLoader__.load({
           } catch {
             // Storage can be unavailable on locked-down hosts; toggling still works.
           }
-          let mode = stored === 'dark' || stored === 'light'
-            ? stored
-            : (originalDark ? 'dark' : 'light');
+          let mode = prefsStore.get().followSystem
+            ? (systemDarkMedia.matches ? 'dark' : 'light')
+            : (stored === 'dark' || stored === 'light'
+                ? stored
+                : (originalDark ? 'dark' : 'light'));
 
           const initialPosition = mode === 'light' ? 1 : 0;
           const motion = { position: initialPosition, velocity: 0, target: initialPosition, frameId: 0, lastTime: 0 };
           const pixelMotion = { position: initialPosition, velocity: 0, target: initialPosition };
           let button = null;
           let thumb = null;
+          let popover = null;
           let pixels = [];
           let transitionRelease = 0;
 
@@ -1821,9 +2046,124 @@ window.__ModuleLoader__.load({
               motion.frameId = requestAnimationFrame(animateMotion);
             }
           };
-          const onToggle = () => {
+          const syncPopoverState = () => {
+            if (popover === null) return;
+            const prefs = prefsStore.get();
+            const dialOnly = prefs.preset === 'dial-only';
+            for (const radio of popover.querySelectorAll('[role="radio"][data-preset]')) {
+              radio.setAttribute('aria-checked', String(radio.dataset.preset === prefs.preset));
+            }
+            for (const sw of popover.querySelectorAll('[role="switch"][data-pref]')) {
+              const key = sw.dataset.pref;
+              sw.setAttribute('aria-checked', String(Boolean(prefs[key])));
+              const isDisabled = dialOnly && (key === 'pointerLight' || key === 'pageTransitions');
+              sw.disabled = isDisabled;
+              sw.setAttribute('aria-disabled', String(isDisabled));
+            }
+          };
+
+          const closePopover = (restoreFocus = false) => {
+            if (popover === null) return;
+            popover.remove();
+            popover = null;
+            document.removeEventListener('pointerdown', onOutsidePointerDown, true);
+            document.removeEventListener('keydown', onPopoverKeyDown, true);
+            window.removeEventListener('blur', onWindowBlur);
+            if (restoreFocus && button !== null) button.focus();
+          };
+
+          const onOutsidePointerDown = (event) => {
+            if (popover === null) return;
+            const target = event.target;
+            if (target instanceof Element && (popover.contains(target) || button.contains(target))) return;
+            closePopover(false);
+          };
+
+          const onPopoverKeyDown = (event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              closePopover(true);
+            }
+          };
+
+          const onWindowBlur = () => closePopover(false);
+
+          const openPopover = () => {
+            if (popover !== null) {
+              closePopover(false);
+              return;
+            }
+            const panel = document.createElement('div');
+            panel.className = 'dsh-ui-motion-popover';
+            panel.setAttribute('role', 'dialog');
+            panel.setAttribute('aria-label', strings.popoverAriaLabel);
+            panel.style.setProperty('--dsh-ui-motion-dial-right', computeDialRight());
+            panel.innerHTML = [
+              `<div class="dsh-ui-motion-popover__title">${strings.popoverTitle}</div>`,
+              `<div class="dsh-ui-motion-popover__presets" role="radiogroup" aria-label="${strings.presetGroupLabel}">`,
+              `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="cinematic">${strings.presetCinematic}</button>`,
+              `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="snappy">${strings.presetSnappy}</button>`,
+              `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="dial-only">${strings.presetDialOnly}</button>`,
+              '</div>',
+              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="pointerLight"><span>${strings.togglePointerLight}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
+              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="pageTransitions"><span>${strings.togglePageTransitions}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
+              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="radialReveal"><span>${strings.toggleRadialReveal}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
+              '<div class="dsh-ui-motion-popover__divider" role="separator"></div>',
+              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="followSystem"><span>${strings.toggleFollowSystem}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
+            ].join('');
+
+            panel.addEventListener('click', (event) => {
+              if (!(event.target instanceof Element)) return;
+              const radio = event.target.closest('[role="radio"][data-preset]');
+              if (radio !== null) {
+                prefsStore.update({ preset: radio.dataset.preset });
+                return;
+              }
+              const sw = event.target.closest('[role="switch"][data-pref]');
+              if (sw !== null && !sw.disabled) {
+                const key = sw.dataset.pref;
+                const nextVal = !prefsStore.get()[key];
+                prefsStore.update({ [key]: nextVal });
+                if (key === 'followSystem' && nextVal) {
+                  applyMode(systemDarkMedia.matches ? 'dark' : 'light', { animate: true, save: false, radial: false });
+                }
+              }
+            });
+
+            popover = panel;
+            syncPopoverState();
+            body.appendChild(panel);
+            document.addEventListener('pointerdown', onOutsidePointerDown, true);
+            document.addEventListener('keydown', onPopoverKeyDown, true);
+            window.addEventListener('blur', onWindowBlur);
+          };
+
+          const onToggle = (event) => {
+            if (event && event.altKey) {
+              event.preventDefault();
+              openPopover();
+              return;
+            }
+            if (prefsStore.get().followSystem) {
+              prefsStore.update({ followSystem: false });
+            }
             const next = mode === 'light' ? 'dark' : 'light';
-            applyMode(next, { animate: true, save: true });
+            applyMode(next, { animate: true, save: true, radial: true });
+          };
+          const onDialContextMenu = (event) => {
+            event.preventDefault();
+            openPopover();
+          };
+          const onDialKeyDown = (event) => {
+            if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+              event.preventDefault();
+              openPopover();
+            }
+          };
+          const onSystemDarkChange = () => {
+            if (!prefsStore.get().followSystem) return;
+            const next = systemDarkMedia.matches ? 'dark' : 'light';
+            if (next !== mode) applyMode(next, { animate: true, save: false, radial: false });
           };
           const onReducedMotionChange = () => {
             if (reducedMotion.matches) settleMotion();
@@ -1836,18 +2176,24 @@ window.__ModuleLoader__.load({
           const syncPlacement = () => {
             placementFrame = 0;
             if (button === null) return;
-            button.style.setProperty('--dsh-ui-motion-dial-right', computeDialRight());
+            const right = computeDialRight();
+            button.style.setProperty('--dsh-ui-motion-dial-right', right);
+            if (popover !== null) popover.style.setProperty('--dsh-ui-motion-dial-right', right);
           };
           const schedulePlacement = () => {
             if (placementFrame === 0) placementFrame = requestAnimationFrame(syncPlacement);
           };
           const wco = navigator.windowControlsOverlay;
+          const unsubPrefs = prefsStore.subscribe(syncPopoverState);
 
           syncPlacement();
           renderMotion();
           body.appendChild(button);
-          applyMode(mode, { animate: false });
+          applyMode(mode, { animate: false, save: false, radial: false });
           button.addEventListener('click', onToggle);
+          button.addEventListener('contextmenu', onDialContextMenu);
+          button.addEventListener('keydown', onDialKeyDown);
+          systemDarkMedia.addEventListener('change', onSystemDarkChange);
           reducedMotion.addEventListener('change', onReducedMotionChange);
           document.addEventListener('visibilitychange', onVisibilityChange);
           window.addEventListener('pagehide', settleMotion);
@@ -1856,18 +2202,24 @@ window.__ModuleLoader__.load({
             wco.addEventListener('geometrychange', schedulePlacement);
           }
 
-          // Follow a theme change initiated by DSH itself, and keep our stored
-          // preference aligned so the next mount opens in the actual mode.
+          // Follow a theme change initiated by DSH itself. When followSystem is
+          // active, sync the dial visually without disabling followSystem or
+          // writing a conflicting manual preference.
           const observer = new MutationObserver(() => {
             const actual = body.hasAttribute('data-ds-dark-theme') ? 'dark' : 'light';
             if (actual === mode) return;
-            applyMode(actual, { animate: true, save: true });
+            applyMode(actual, { animate: true, save: !prefsStore.get().followSystem, radial: false });
           });
           observer.observe(body, { attributes: true, attributeFilter: ['data-ds-dark-theme'] });
 
           return () => {
+            closePopover(false);
+            unsubPrefs();
             button.removeEventListener('click', onToggle);
+            button.removeEventListener('contextmenu', onDialContextMenu);
+            button.removeEventListener('keydown', onDialKeyDown);
             observer.disconnect();
+            systemDarkMedia.removeEventListener('change', onSystemDarkChange);
             reducedMotion.removeEventListener('change', onReducedMotionChange);
             document.removeEventListener('visibilitychange', onVisibilityChange);
             window.removeEventListener('pagehide', settleMotion);

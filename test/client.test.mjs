@@ -129,3 +129,183 @@ test('adapts dial right offset for Windows (148px), macOS (16px), and windowCont
   wcoRight.teardown();
   assert.equal(wcoRight.navigator.windowControlsOverlay._listenerCount(), 0, 'WCO listener removed on teardown');
 });
+
+test('loads/persists prefs safely and recovers from corrupt or throwing localStorage', () => {
+  // Corrupt JSON
+  const corruptStorage = new Map([['dsh-ui-motion.prefs', '{not-valid-json']]);
+  const env1 = createEnv({ storage: corruptStorage, lang: 'en-US' });
+  env1.runPlugin();
+  assert.equal(env1.document.documentElement.getAttribute('data-dsh-ui-motion-preset'), 'cinematic');
+  assert.equal(env1.document.documentElement.hasAttribute('data-dsh-ui-motion-pointer-light'), false);
+  assert.equal(env1.document.documentElement.hasAttribute('data-dsh-ui-motion-page-transitions'), false);
+  env1.teardown();
+
+  // Unknown preset value gets clamped to cinematic
+  const invalidPreset = new Map([['dsh-ui-motion.prefs', JSON.stringify({ preset: 'turbo', pointerLight: false })]]);
+  const env2 = createEnv({ storage: invalidPreset, lang: 'en-US' });
+  env2.runPlugin();
+  assert.equal(env2.document.documentElement.getAttribute('data-dsh-ui-motion-preset'), 'cinematic');
+  assert.equal(env2.document.documentElement.getAttribute('data-dsh-ui-motion-pointer-light'), 'off');
+  env2.teardown();
+
+  // Throwing localStorage does not crash mount or toggling
+  const env3 = createEnv({ storage: 'throw', dark: false, lang: 'en-US' });
+  env3.runPlugin();
+  const dial = env3.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.click();
+  assert.equal(env3.document.body.hasAttribute('data-ds-dark-theme'), true);
+  env3.teardown();
+});
+
+test('opens/closes preferences popover via contextmenu, Alt+Click, ContextMenu key, Escape, and outside click', () => {
+  const env = createEnv({ dark: false, lang: 'en-US' });
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+
+  // Right-click opens popover and prevents native menu
+  const ctxEvt = new env.Event('contextmenu');
+  dial.dispatchEvent(ctxEvt);
+  assert.equal(ctxEvt.defaultPrevented, true);
+  let popover = env.document.body.querySelector('.dsh-ui-motion-popover[role="dialog"]');
+  assert.ok(popover, 'popover should open on contextmenu');
+
+  // Escape closes popover and returns focus to dial
+  const escEvt = new env.Event('keydown', { key: 'Escape' });
+  env.document.body.dispatchEvent(escEvt);
+  assert.equal(env.document.body.querySelector('.dsh-ui-motion-popover'), null);
+  assert.equal(env.document.activeElement, dial);
+
+  // Alt+Click opens popover without toggling theme
+  dial.click({ altKey: true });
+  assert.equal(env.document.body.hasAttribute('data-ds-dark-theme'), false, 'Alt+Click must not toggle theme');
+  popover = env.document.body.querySelector('.dsh-ui-motion-popover[role="dialog"]');
+  assert.ok(popover, 'popover should open on Alt+Click');
+
+  // Outside click closes popover
+  const outside = env.document.createElement('div');
+  env.document.body.appendChild(outside);
+  outside.dispatchEvent(new env.Event('pointerdown'));
+  assert.equal(env.document.body.querySelector('.dsh-ui-motion-popover'), null);
+
+  // Shift+F10 opens popover, window blur closes it
+  dial.dispatchEvent(new env.Event('keydown', { key: 'F10', shiftKey: true }));
+  assert.ok(env.document.body.querySelector('.dsh-ui-motion-popover[role="dialog"]'));
+  env.window.dispatchEvent(new env.Event('blur', { bubbles: false }));
+  assert.equal(env.document.body.querySelector('.dsh-ui-motion-popover'), null);
+
+  env.teardown();
+});
+
+test('switches presets (cinematic / snappy / dial-only) and disables feature switches in dial-only mode', () => {
+  const env = createEnv({ lang: 'en-US' });
+  // Add a mock task disclosure to verify dial-only short-circuits click interception
+  const wrapper = env.document.createElement('div');
+  const header = env.document.createElement('button');
+  header.className = 'task_header';
+  header.setAttribute('aria-expanded', 'true');
+  const progress = env.document.createElement('span');
+  progress.className = 'task_progress';
+  header.appendChild(progress);
+  const list = env.document.createElement('ul');
+  list.className = 'task_list';
+  wrapper.appendChild(header);
+  wrapper.appendChild(list);
+  env.document.body.appendChild(wrapper);
+
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  const popover = env.document.body.querySelector('.dsh-ui-motion-popover');
+
+  const snappyBtn = popover.querySelector('[role="radio"][data-preset="snappy"]');
+  const dialOnlyBtn = popover.querySelector('[role="radio"][data-preset="dial-only"]');
+  const pointerSwitch = popover.querySelector('[role="switch"][data-pref="pointerLight"]');
+  const pageSwitch = popover.querySelector('[role="switch"][data-pref="pageTransitions"]');
+  assert.ok(snappyBtn && dialOnlyBtn && pointerSwitch && pageSwitch);
+
+  snappyBtn.click();
+  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-preset'), 'snappy');
+  assert.equal(snappyBtn.getAttribute('aria-checked'), 'true');
+  assert.equal(JSON.parse(env.storageMap.get('dsh-ui-motion.prefs')).preset, 'snappy');
+
+  // Toggle pointerLight off
+  pointerSwitch.click();
+  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-pointer-light'), 'off');
+  assert.equal(pointerSwitch.getAttribute('aria-checked'), 'false');
+
+  // Switch to dial-only: feature switches become disabled & task click is not intercepted
+  dialOnlyBtn.click();
+  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-preset'), 'dial-only');
+  assert.equal(pointerSwitch.disabled, true);
+  assert.equal(pageSwitch.disabled, true);
+
+  const taskClick = header.click();
+  assert.equal(taskClick.defaultPrevented, false, 'dial-only must not intercept task collapse clicks');
+  assert.equal(list.animations.length, 0);
+
+  env.teardown();
+});
+
+test('followSystem syncs with prefers-color-scheme, manual dial click turns it off, and external DSH mutations preserve followSystem', async () => {
+  let viewTransitionCalls = 0;
+  const env = createEnv({
+    dark: false,
+    systemDark: true,
+    lang: 'en-US',
+    startViewTransition(cb) {
+      viewTransitionCalls += 1;
+      cb();
+      return { ready: Promise.resolve(), finished: Promise.resolve(), skipTransition() {} };
+    },
+  });
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  const followSwitch = env.document.body.querySelector('[role="switch"][data-pref="followSystem"]');
+  assert.ok(followSwitch);
+
+  // Turning followSystem ON syncs immediately to systemDark=true WITHOUT radial View Transition
+  followSwitch.click();
+  assert.equal(followSwitch.getAttribute('aria-checked'), 'true');
+  assert.equal(env.document.body.hasAttribute('data-ds-dark-theme'), true);
+  assert.equal(viewTransitionCalls, 0, 'followSystem toggle must not fire radial View Transition');
+
+  // OS switches to light -> plugin follows
+  env.triggerMedia('(prefers-color-scheme: dark)', false);
+  assert.equal(env.document.body.hasAttribute('data-ds-dark-theme'), false);
+  assert.equal(dial.dataset.mode, 'light');
+
+  // External DSH mutation while followSystem is ON syncs dial visually but keeps followSystem=true and does not write manual theme key
+  env.storageMap.delete('dsh-ui-motion.theme');
+  env.document.body.setAttribute('data-ds-dark-theme', '');
+  await Promise.resolve();
+  assert.equal(dial.dataset.mode, 'dark');
+  assert.equal(JSON.parse(env.storageMap.get('dsh-ui-motion.prefs')).followSystem, true);
+  assert.equal(env.storageMap.has('dsh-ui-motion.theme'), false);
+
+  // Clicking the Pixel Dial directly turns followSystem OFF and persists manual choice
+  dial.click();
+  assert.equal(env.document.body.hasAttribute('data-ds-dark-theme'), false);
+  assert.equal(JSON.parse(env.storageMap.get('dsh-ui-motion.prefs')).followSystem, false);
+  assert.equal(env.storageMap.get('dsh-ui-motion.theme'), 'light');
+
+  env.teardown();
+});
+
+test('teardown removes open popover and all data-dsh-ui-motion-* attributes on html', () => {
+  const env = createEnv({ lang: 'zh-CN' });
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  const popover = env.document.body.querySelector('.dsh-ui-motion-popover');
+  popover.querySelector('[role="switch"][data-pref="pointerLight"]').click();
+  popover.querySelector('[role="switch"][data-pref="pageTransitions"]').click();
+
+  env.teardown();
+  assert.equal(env.document.body.querySelector('.dsh-ui-motion-popover'), null);
+  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-preset'), false);
+  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-pointer-light'), false);
+  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-page-transitions'), false);
+  assert.equal(env.windowEmitter._listenerCount(), 0);
+  assert.equal(env.documentEmitter._listenerCount(), 0);
+});
