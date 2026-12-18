@@ -28,8 +28,9 @@
 
 ## 核心亮点
 
+- **沉浸光感（增量双主题模式）** — 借鉴鸿蒙空间化光学交互，右键拨盘可在**原版**（100% 完整保留 v0.13 全部交互）与**沉浸光感**（支持**弱 / 均衡 / 强**三档光感强度，切回原版自动收起）间无缝切换：在静止克制的前提下，交互时呈现**面漫反射 + 1px 镜面边缘折射追光**（明暗双主题独立光感色板）、同组邻近控件跨缝隙**空间邻近光场**（有界 12 近邻 + `WeakMap` 矩形缓存）、双层按压触点光斑扩散与直接交互控件边缘瞬闪。
 - **星光像素拨盘 + 径向换肤** — 常驻标题栏右上角。玻璃滑块采用真实阻尼弹簧积分驱动，21 颗 SVG 像素点沿成对弧线在新月与太阳间重排；黑夜凹槽中浮现 4 颗微闪烁像素星光；点击切换主题时，通过 Chromium View Transitions API 从拨盘圆心向外扩散完成全屏换肤（不支持时自动平滑降级为两帧过渡围栏）。
-- **极简右键偏好浮层 & 宿主语言自动跟随** — 通过 DSH 原生 `ctx.locale` 服务自动识别中/英文环境；电影感全套动效默认强制开启（同时严格尊重 `prefers-reduced-motion`），右键点击像素拨盘（或 `Alt+Click` / `Shift+F10` / `ContextMenu` 键）仅保留最常用的两个开关：**轻触音效**与**跟随系统外观**。
+- **右键偏好浮层 & 宿主语言自动跟随** — 通过 DSH 原生 `ctx.locale` 服务自动识别中/英文环境；右键点击像素拨盘（或 `Alt+Click` / `Shift+F10` / `ContextMenu` 键）可切换**动效主题（原版 / 沉浸光感）**与**光感强度（弱 / 均衡 / 强）**（支持方向键切换），以及开关**轻触音效**与**跟随系统外观**。
 - **零依赖 Web Audio 轻触微音效** — 默认关闭；开启后无需任何音频文件，实时合成 5 套层次分明的微音效：侧栏/菜单划过时的轻盈表冠步进声、按压时的双层机械轻触声、像素拨盘切换声、复制代码清脆双音提示、以及 `N / N` 任务全部完成时的和声提示。
 - **共享元素形变指示条 & 磁吸手感** — 会话标签底线与左侧选中会话光条以单元素弹簧拉伸滑移替代生硬淡入淡出；核心操作按钮（新建会话、发送按钮、像素拨盘）带 2.5–3px 克制磁吸跟随。
 - **AI 流光边框 & 顶部微极光氛围带** — 输入框卡片在聚焦或 AI 流式生成回复时点亮 1.5px 旋转 `@property` 圆锥高光边框；窗口顶缘一层极克制的主题色环境微光在 AI 流式输出时与之同步呼吸。
@@ -43,14 +44,14 @@
 
 ### 方式一：通过 Release 压缩包安装（推荐）
 
-下载 [`dsh-ui-motion-0.13.0.tgz`](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.13.0/dsh-ui-motion-0.13.0.tgz) 并解压（npm 压缩包解压后会得到包含 `package.json` 的 `package/` 目录）：
+下载 [`dsh-ui-motion-0.14.0.tgz`](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.14.0/dsh-ui-motion-0.14.0.tgz) 并解压（npm 压缩包解压后会得到包含 `package.json` 的 `package/` 目录）：
 
 ```powershell
-mkdir "$HOME\dsh-ui-motion-0.13.0" -Force
-tar -xzf "$HOME\Downloads\dsh-ui-motion-0.13.0.tgz" -C "$HOME\dsh-ui-motion-0.13.0"
+mkdir "$HOME\dsh-ui-motion-0.14.0" -Force
+tar -xzf "$HOME\Downloads\dsh-ui-motion-0.14.0.tgz" -C "$HOME\dsh-ui-motion-0.14.0"
 ```
 
-在 DSH 中打开 **插件 → 添加插件（Plugins → Add plugin）**，选择 `$HOME\dsh-ui-motion-0.13.0\package` 并启用 **界面动效（UI motion）**。
+在 DSH 中打开 **插件 → 添加插件（Plugins → Add plugin）**，选择 `$HOME\dsh-ui-motion-0.14.0\package` 并启用 **界面动效（UI motion）**。
 
 ### 方式二：通过源码安装
 
@@ -88,7 +89,7 @@ git clone https://github.com/Litinex/dsh-ui-motion.git
 
 ## 自动化测试与本地预览
 
-- **自动化测试**：运行 `npm test`（`node --test test/*.test.mjs`，零依赖），共 **34 项测试**覆盖像素配对、4 颗暗色星光、双弹簧收敛、`0.25×` 慢放倍率、减弱动效、径向 View Transitions 换肤与异常处理、共享形变指示条、磁吸跟随、Web Audio 5 类微音效及卸载关闭、复制闪光、点击微涟漪、顶部微极光、宿主中英文 `ctx.locale` 联动与完整资源清理。
+- **自动化测试**：运行 `npm test`（`node --test test/*.test.mjs`，零依赖），共 **40 项测试**覆盖原版/沉浸光感双主题持久化与可折叠三档强度切换、双层 1px 镜面边缘折射 CSS 约束、跨缝隙容器级邻近光场（12 近邻限界 + `WeakMap` 矩形缓存）、嵌套输入框追光同步、按压边缘瞬闪与容器隔离、像素配对、4 颗暗色星光、双弹簧收敛、`0.25×` 慢放倍率、减弱动效即时清理与恢复、径向 View Transitions 换肤与异常处理、共享形变指示条、磁吸跟随、Web Audio 5 类微音效及卸载关闭、复制闪光、点击微涟漪、顶部微极光、宿主中英文 `ctx.locale` 联动与完整资源清理。
 - **交互式预览页**：直接用任意 Chromium 浏览器打开 [`demo/index.html`](./demo/index.html)，即可免安装体验全部动效、`0.25× Slow-Mo` 慢动作观察以及右侧实时双弹簧示波器 HUD。
 
 ## 目录结构
