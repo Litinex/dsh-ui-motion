@@ -1058,3 +1058,22 @@ test('guards malformed startViewTransition return value and honors optional __DS
 
   env.teardown();
 });
+
+test('uses DSH ctx.locale service when available even if html[lang] is hardcoded to en', () => {
+  const env = createEnv({ lang: 'en', dshLocale: 'zh', dark: false });
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  const tip = dial.querySelector('.dsh-ui-motion-dial__tip');
+  assert.equal(dial.getAttribute('aria-label'), '浅色外观');
+  assert.equal(tip.textContent, '滑入黑夜');
+
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  const title = env.document.body.querySelector('.dsh-ui-motion-popover__title');
+  assert.equal(title.textContent, '界面动效');
+
+  // Switching DSH locale dynamically updates labels
+  env.setDshLocale('en');
+  assert.equal(dial.getAttribute('aria-label'), 'Light appearance');
+  assert.equal(tip.textContent, 'Switch to dark');
+  env.teardown();
+});

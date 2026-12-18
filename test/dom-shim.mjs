@@ -828,6 +828,30 @@ export function createEnv(options = {}) {
   win.globalThis = win;
 
   const disposers = [];
+  let currentDshLocale = options.dshLocale ?? null;
+  const localeDicts = new Map();
+  const localeChangeListeners = new Set();
+
+  const dshLocaleService = currentDshLocale === null ? null : {
+    register(ns, dict) {
+      localeDicts.set(ns, dict);
+      return () => localeDicts.delete(ns);
+    },
+    bind(ns) {
+      return (key) => {
+        const dict = localeDicts.get(ns);
+        const langKey = /^zh\b/i.test(currentDshLocale || '') ? 'zh' : 'en';
+        return dict?.[langKey]?.[key] ?? key;
+      };
+    },
+    get current() { return currentDshLocale; },
+  };
+
+  function setDshLocale(nextLocale) {
+    currentDshLocale = nextLocale;
+    for (const fn of [...localeChangeListeners]) fn(nextLocale);
+  }
+
   function runPlugin() {
     const source = fs.readFileSync(CLIENT_PATH, 'utf8');
     vm.runInNewContext(source, {
@@ -865,6 +889,27 @@ export function createEnv(options = {}) {
       effect(fn) {
         const dispose = fn();
         if (typeof dispose === 'function') disposers.push(dispose);
+      },
+      get(key) {
+        return key === 'locale' ? dshLocaleService : undefined;
+      },
+      inject(deps, fn) {
+        if (dshLocaleService && Array.isArray(deps) && deps.includes('locale')) {
+          fn({
+            locale: dshLocaleService,
+            get(key) { return key === 'locale' ? dshLocaleService : undefined; },
+            effect: ctx.effect,
+            on(event, cb) {
+              if (event === 'locale/change' || event === 'locale') {
+                localeChangeListeners.add(cb);
+                const dispose = () => localeChangeListeners.delete(cb);
+                disposers.push(dispose);
+                return dispose;
+              }
+              return () => {};
+            },
+          });
+        }
       },
     };
     plugin.apply(ctx);
@@ -929,6 +974,7 @@ export function createEnv(options = {}) {
     get rafScheduledTotal() { return rafScheduledTotal; },
     resetRafTotal() { rafScheduledTotal = 0; },
     runPlugin,
+    setDshLocale,
     flushRaf,
     advanceTimers,
     triggerMedia,

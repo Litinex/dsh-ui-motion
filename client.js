@@ -1657,8 +1657,60 @@ window.__ModuleLoader__.load({
     };
 
     function detectIsZh() {
-      const lang = (document.documentElement.lang || navigator.language || '').trim();
-      return /^zh\b/i.test(lang);
+      const htmlLang = (document.documentElement.lang || '').trim();
+      if (htmlLang) return /^zh\b/i.test(htmlLang);
+      const navLang = (navigator.language || navigator.languages?.[0] || '').trim();
+      return /^zh\b/i.test(navLang);
+    }
+
+    function createTranslator(ctx) {
+      let hostTranslate = null;
+      const listeners = new Set();
+      const notify = () => {
+        for (const fn of [...listeners]) fn();
+      };
+      const attachLocale = (host, locale) => {
+        if (!locale || typeof locale.register !== 'function' || typeof locale.bind !== 'function') return;
+        const runEffect = typeof host?.effect === 'function' ? host.effect.bind(host) : ctx.effect.bind(ctx);
+        runEffect(() => locale.register('dsh-ui-motion', { zh: STRINGS.zh, en: STRINGS.en }), 'ui-motion: locale');
+        hostTranslate = locale.bind('dsh-ui-motion');
+        if (typeof host?.on === 'function') {
+          host.on('locale/change', notify);
+          host.on('locale', notify);
+        }
+        notify();
+      };
+
+      if (typeof ctx.inject === 'function') {
+        ctx.inject(['locale'], (host) => {
+          const locale = host?.get?.('locale') ?? host?.locale;
+          attachLocale(host, locale);
+        });
+      } else {
+        const direct = ctx.get?.('locale') ?? ctx.locale;
+        if (direct) attachLocale(ctx, direct);
+      }
+
+      const t = (key) => {
+        if (typeof hostTranslate === 'function') {
+          try {
+            const hit = hostTranslate(key);
+            if (typeof hit === 'string' && hit && hit !== key && hit !== `dsh-ui-motion.${key}`) {
+              return hit;
+            }
+          } catch {
+            // Fall through to browser/DOM heuristic.
+          }
+        }
+        return (detectIsZh() ? STRINGS.zh : STRINGS.en)[key] ?? key;
+      };
+      return {
+        t,
+        subscribe(fn) {
+          listeners.add(fn);
+          return () => listeners.delete(fn);
+        },
+      };
     }
 
     function computeDialRight() {
@@ -1882,6 +1934,7 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         const prefsStore = createPrefsStore();
         const sound = createSoundEngine(prefsStore);
+        const i18n = createTranslator(ctx);
         const isGlobalMotionEnabled = () => prefsStore.get().preset !== 'dial-only';
 
         ctx.effect(() => {
@@ -2569,12 +2622,11 @@ window.__ModuleLoader__.load({
             }
           };
 
-          const strings = detectIsZh() ? STRINGS.zh : STRINGS.en;
           button = document.createElement('button');
           button.type = 'button';
           button.className = 'dsh-ui-motion-dial';
           button.setAttribute('role', 'switch');
-          button.setAttribute('aria-label', strings.dialAriaLabel);
+          button.setAttribute('aria-label', i18n.t('dialAriaLabel'));
           button.setAttribute('data-mode', mode);
           button.innerHTML = [
             '<span class="dsh-ui-motion-dial__track" aria-hidden="true">',
@@ -2645,6 +2697,14 @@ window.__ModuleLoader__.load({
             return { cx, cy, endRadius };
           };
 
+          const syncDialLabels = () => {
+            if (button === null) return;
+            const light = mode === 'light';
+            button.setAttribute('aria-label', i18n.t('dialAriaLabel'));
+            button.title = light ? i18n.t('dialTitleLight') : i18n.t('dialTitleDark');
+            tip.textContent = light ? i18n.t('dialTipLight') : i18n.t('dialTipDark');
+          };
+
           const applyMode = (next, options = {}) => {
             const myModeTicket = ++modeTicket;
             const animate = options.animate === true;
@@ -2661,8 +2721,7 @@ window.__ModuleLoader__.load({
               }
               button.dataset.mode = normalized;
               button.setAttribute('aria-checked', String(isLight));
-              button.title = isLight ? strings.dialTitleLight : strings.dialTitleDark;
-              tip.textContent = isLight ? strings.dialTipLight : strings.dialTipDark;
+              syncDialLabels();
               motion.target = isLight ? 1 : 0;
               pixelMotion.target = motion.target;
               if (save) persist(normalized);
@@ -2831,22 +2890,22 @@ window.__ModuleLoader__.load({
             const panel = document.createElement('div');
             panel.className = 'dsh-ui-motion-popover';
             panel.setAttribute('role', 'dialog');
-            panel.setAttribute('aria-label', strings.popoverAriaLabel);
+            panel.setAttribute('aria-label', i18n.t('popoverAriaLabel'));
             panel.style.setProperty('--dsh-ui-motion-dial-right', computeDialRight());
             panel.innerHTML = [
-              `<div class="dsh-ui-motion-popover__title">${strings.popoverTitle}</div>`,
-              `<div class="dsh-ui-motion-popover__presets" role="radiogroup" aria-label="${strings.presetGroupLabel}">`,
+              `<div class="dsh-ui-motion-popover__title">${i18n.t('popoverTitle')}</div>`,
+              `<div class="dsh-ui-motion-popover__presets" role="radiogroup" aria-label="${i18n.t('presetGroupLabel')}">`,
               '<span class="dsh-ui-motion-popover__indicator" aria-hidden="true"></span>',
-              `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="cinematic">${strings.presetCinematic}</button>`,
-              `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="snappy">${strings.presetSnappy}</button>`,
-              `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="dial-only">${strings.presetDialOnly}</button>`,
+              `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="cinematic">${i18n.t('presetCinematic')}</button>`,
+              `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="snappy">${i18n.t('presetSnappy')}</button>`,
+              `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="dial-only">${i18n.t('presetDialOnly')}</button>`,
               '</div>',
-              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="pointerLight"><span>${strings.togglePointerLight}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
-              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="pageTransitions"><span>${strings.togglePageTransitions}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
-              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="radialReveal"><span>${strings.toggleRadialReveal}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
-              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="tactileSound"><span>${strings.toggleTactileSound}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
+              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="pointerLight"><span>${i18n.t('togglePointerLight')}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
+              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="pageTransitions"><span>${i18n.t('togglePageTransitions')}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
+              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="radialReveal"><span>${i18n.t('toggleRadialReveal')}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
+              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="tactileSound"><span>${i18n.t('toggleTactileSound')}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
               '<div class="dsh-ui-motion-popover__divider" role="separator"></div>',
-              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="followSystem"><span>${strings.toggleFollowSystem}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
+              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="followSystem"><span>${i18n.t('toggleFollowSystem')}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
             ].join('');
 
             panel.addEventListener('keydown', (event) => {
@@ -2954,6 +3013,14 @@ window.__ModuleLoader__.load({
           const unsubPrefs = prefsStore.subscribe((next, prev) => {
             syncPopoverState(next.preset !== prev.preset);
           });
+          const refreshLocaleUi = () => {
+            syncDialLabels();
+            if (popover !== null) {
+              closePopover(false);
+              openPopover();
+            }
+          };
+          const unsubLocale = i18n.subscribe(refreshLocaleUi);
 
           syncPlacement();
           renderMotion();
@@ -2962,6 +3029,8 @@ window.__ModuleLoader__.load({
           button.addEventListener('click', onToggle);
           button.addEventListener('contextmenu', onDialContextMenu);
           button.addEventListener('keydown', onDialKeyDown);
+          button.addEventListener('pointerenter', syncDialLabels);
+          button.addEventListener('focus', syncDialLabels);
           systemDarkMedia.addEventListener('change', onSystemDarkChange);
           reducedMotion.addEventListener('change', onReducedMotionChange);
           document.addEventListener('visibilitychange', onVisibilityChange);
@@ -2984,10 +3053,13 @@ window.__ModuleLoader__.load({
           return () => {
             disposed = true;
             closePopover(false);
+            unsubLocale();
             unsubPrefs();
             button.removeEventListener('click', onToggle);
             button.removeEventListener('contextmenu', onDialContextMenu);
             button.removeEventListener('keydown', onDialKeyDown);
+            button.removeEventListener('pointerenter', syncDialLabels);
+            button.removeEventListener('focus', syncDialLabels);
             observer.disconnect();
             systemDarkMedia.removeEventListener('change', onSystemDarkChange);
             reducedMotion.removeEventListener('change', onReducedMotionChange);
