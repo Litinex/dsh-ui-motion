@@ -1258,27 +1258,27 @@ test('persists and sanitizes motionTheme/lightLevel from legacy or corrupt stora
   assert.equal(envZh.document.documentElement.hasAttribute('data-dsh-ui-motion-light'), false);
 });
 
-test('scopes Immersive Light Sense dual-layer specular rim CSS under immersive theme without breaking classic, composer, tabs, or menus', () => {
+test('scopes Immersive Light Sense pure-white frosted crystal CSS under immersive theme without breaking classic, composer, tabs, or menus', () => {
   const env = createEnv({ lang: 'en-US' });
   env.runPlugin();
   const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
 
-  // Intensity tokens strictly in [0, 1] with distinct weak / balanced / strong values & rim widths
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\[data-dsh-ui-motion-light="weak"\][\s\S]{0,420}--dsh-ui-motion-rim-opacity:\s*0\.62/);
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\[data-dsh-ui-motion-light="balanced"\][\s\S]{0,420}--dsh-ui-motion-rim-opacity:\s*0\.92/);
+  // Intensity tokens strictly in [0, 1] with distinct weak / balanced / strong values & bevel rim widths
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\[data-dsh-ui-motion-light="weak"\][\s\S]{0,420}--dsh-ui-motion-rim-opacity:\s*0\.56/);
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\[data-dsh-ui-motion-light="balanced"\][\s\S]{0,420}--dsh-ui-motion-rim-opacity:\s*0\.88/);
   assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\[data-dsh-ui-motion-light="strong"\][\s\S]{0,420}--dsh-ui-motion-rim-opacity:\s*1\b/);
+  assert.match(css, /--dsh-ui-motion-rim-width:\s*1px/);
   assert.match(css, /--dsh-ui-motion-rim-width:\s*1\.5px/);
-  assert.match(css, /--dsh-ui-motion-rim-width:\s*2px/);
 
-  // Light and dark prismatic optical palettes (cyan / sapphire / violet / rose caustic dispersion)
-  assert.match(css, /--dsh-ui-motion-specular-core:/);
-  assert.match(css, /--dsh-ui-motion-specular-mid:/);
-  assert.match(css, /--dsh-ui-motion-prism-cyan:/);
-  assert.match(css, /--dsh-ui-motion-prism-violet:/);
-  assert.match(css, /--dsh-ui-motion-prism-rose:/);
+  // Achromatic pure-white frosted crystal palettes (no screen-wide neon orb or cyberpunk rainbow)
+  assert.match(css, /--dsh-ui-motion-specular-core:\s*#ffffff/);
+  assert.match(css, /--dsh-ui-motion-press-core:/);
+  assert.match(css, /--dsh-ui-motion-glass-bg:/);
   assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+body\[data-ds-dark-theme\]/);
+  assert.doesNotMatch(css, /\.dsh-ui-motion-light-field/);
+  assert.doesNotMatch(css, /--dsh-ui-motion-prism-rose/);
 
-  // 1px-2px masked prismatic rim on dual-layer targets + non-conflicting composer ::before, tab ::before, menuitem ::before
+  // 1px–1.5px masked pure-white bevel rim on dual-layer targets + non-conflicting composer ::before, tab ::before, menuitem ::before
   assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[role="treeitem"\]\[data-row-key\]::after/);
   assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+pre::after/);
   assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\.dsh-ui-motion-popover::after/);
@@ -1287,12 +1287,10 @@ test('scopes Immersive Light Sense dual-layer specular rim CSS under immersive t
   assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[role="menuitem"\]:not\(\[aria-disabled="true"\]\):not\(:disabled\)::before/);
   assert.match(css, /mask-composite:\s*exclude/);
 
-  // Proximity rim + surface spill, press-flash, 3-layer shockwave ripple, and floating light field orb
+  // Proximity rim + surface spill, hold-aware press internal bloom + bevel surge, and frosted crystal ripple
   assert.match(css, /\[data-dsh-ui-motion-prox="1"\]:not\(:hover\)/);
   assert.match(css, /\[data-dsh-ui-motion-press-flash="1"\]/);
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\.dsh-ui-motion-ripple::before/);
   assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\.dsh-ui-motion-ripple::after/);
-  assert.match(css, /\.dsh-ui-motion-light-field__orb/);
   assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[data-composer-card\]\[data-streaming="true"\]::after/);
 
   // Safety invariants: popover stays position: fixed; [role="menu"] itself never gets opacity/filter
@@ -1463,18 +1461,22 @@ test('applies press rim flare only to direct interactive optical controls (exclu
 
   env.runPlugin();
 
-  // Immersive balanced: row press spawns 460ms 3-layer shockwave (opacity 0.88) and stamps 300ms press-flash + coords
+  // Immersive balanced: row press spawns 380ms crystal wave (opacity 0.72), stays lit while held, and decays 260ms after pointerup
   row.dispatchEvent(new env.Event('pointerdown', { clientX: 65, clientY: 58, button: 0 }));
   const rip1 = env.document.body.querySelector('.dsh-ui-motion-ripple');
   assert.ok(rip1);
-  assert.equal(rip1.animations[0].options.duration, 460);
-  assert.equal(rip1.animations[0].keyframes[0].opacity, 0.88);
+  assert.equal(rip1.animations[0].options.duration, 380);
+  assert.equal(rip1.animations[0].keyframes[0].opacity, 0.72);
   assert.equal(row.getAttribute('data-dsh-ui-motion-press-flash'), '1');
   assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '45px');
   assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-y'), '18px');
 
-  env.advanceTimers(320);
-  assert.equal(row.hasAttribute('data-dsh-ui-motion-press-flash'), false, 'press-flash must clear after 300ms');
+  // Holding pointerdown keeps press-flash lit until pointerup
+  env.advanceTimers(400);
+  assert.equal(row.getAttribute('data-dsh-ui-motion-press-flash'), '1', 'press-flash must stay lit while pointer is held');
+  env.window.dispatchEvent(new env.Event('pointerup', { bubbles: false }));
+  env.advanceTimers(280);
+  assert.equal(row.hasAttribute('data-dsh-ui-motion-press-flash'), false, 'press-flash must decay after pointerup');
 
   // Excluded container surfaces must NEVER get press-flash when child controls are pressed
   copyBtn.dispatchEvent(new env.Event('pointerdown', { clientX: 100, clientY: 140, button: 0 }));
@@ -1687,69 +1689,26 @@ test('invalidates cached pointer-light rects on layout-shifting click and input 
   env.teardown();
 });
 
-test('tracks pointer with GPU-composited floating volumetric light orb and overhead aurora, settles to 0 rAFs, and hides in classic/reduced-motion/teardown', () => {
-  const env = createEnv({ lang: 'en-US', innerWidth: 1000, innerHeight: 800 });
-  env.runPlugin();
-
-  const field = env.document.body.querySelector('.dsh-ui-motion-light-field');
-  const orb = env.document.body.querySelector('.dsh-ui-motion-light-field__orb');
-  const ambient = env.document.body.querySelector('.dsh-ui-motion-ambient');
-  assert.ok(field && orb, 'floating light field and GPU orb should mount');
-  assert.equal(field.getAttribute('aria-hidden'), 'true');
-  assert.equal(field.hasAttribute('data-active'), false, 'orb stays hidden before first pointer move');
-
-  // Pointer move activates orb, shifts overhead aurora X%, and smoothly settles with 0 idle rAFs
-  env.document.body.dispatchEvent(new env.Event('pointermove', { clientX: 600, clientY: 320 }));
-  assert.equal(field.getAttribute('data-active'), '1');
-  env.flushRaf(1, 16);
-  assert.match(orb.style.transform, /^translate3d\(/, 'orb must use GPU translate3d');
-  assert.equal(ambient.style.getPropertyValue('--dsh-ui-motion-ambient-x'), '60.0%');
-
-  env.flushRaf(120, 16);
-  assert.equal(env.rafQueue.size, 0, 'orb inertia loop must stop completely once settled');
-  assert.equal(orb.style.transform, 'translate3d(600.0px, 320.0px, 0)');
-
-  // Switching to classic immediately hides orb and stops tracking
-  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
-  dial.dispatchEvent(new env.Event('contextmenu'));
-  env.document.body.querySelector('[role="radio"][data-motion-theme="classic"]').click();
-  assert.equal(field.hasAttribute('data-active'), false);
-  env.document.body.dispatchEvent(new env.Event('pointermove', { clientX: 200, clientY: 200 }));
-  assert.equal(field.hasAttribute('data-active'), false, 'classic mode must not activate floating light orb');
-
-  // Switch back to immersive, then reduced-motion hides orb; blur hides orb
-  env.document.body.querySelector('[role="radio"][data-motion-theme="immersive"]').click();
-  env.document.body.dispatchEvent(new env.Event('pointermove', { clientX: 300, clientY: 400 }));
-  assert.equal(field.getAttribute('data-active'), '1');
-  env.triggerMedia('(prefers-reduced-motion: reduce)', true);
-  assert.equal(field.hasAttribute('data-active'), false);
-  assert.equal(env.rafQueue.size, 0, 'reduced motion must cancel active orb rAF');
-
-  env.triggerMedia('(prefers-reduced-motion: reduce)', false);
-  env.document.body.dispatchEvent(new env.Event('pointermove', { clientX: 350, clientY: 420 }));
-  assert.equal(field.getAttribute('data-active'), '1');
-  env.window.dispatchEvent(new env.Event('blur', { bubbles: false }));
-  assert.equal(field.hasAttribute('data-active'), false);
-
-  env.teardown();
-  assert.equal(env.document.body.querySelector('.dsh-ui-motion-light-field'), null, 'teardown must remove light field');
-});
-
-test('masks ambient aurora and floating light field away from native Windows caption controls (titleBarOverlay)', () => {
-  // Windows default reserves 138px right caption inset
+test('tracks pointer X on overhead skylight aurora cleanly without mounting a screen-wide light orb, and masks away from native Windows caption controls (titleBarOverlay)', () => {
+  // Windows default reserves 138px right caption inset and mounts no screen-wide light-field orb
   const winEnv = createEnv({ platform: 'Win32', innerWidth: 1200, innerHeight: 800 });
   winEnv.runPlugin();
+  assert.equal(winEnv.document.body.querySelector('.dsh-ui-motion-light-field'), null, 'screen-wide orb should not be mounted');
   assert.equal(winEnv.document.documentElement.style.getPropertyValue('--dsh-ui-motion-wco-right'), '138px');
 
   const css = winEnv.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
   assert.match(css, /\.dsh-ui-motion-ambient[\s\S]{0,600}mask-image:[\s\S]{0,220}--dsh-ui-motion-wco-right/);
-  assert.match(css, /\.dsh-ui-motion-light-field[\s\S]{0,400}mask-image:[\s\S]{0,180}transparent\s+38px/);
 
   // Pointer near top-right caption buttons keeps aurora focal X safely left of the cutout
   winEnv.document.body.dispatchEvent(new winEnv.Event('pointermove', { clientX: 1180, clientY: 20 }));
   const ambient = winEnv.document.body.querySelector('.dsh-ui-motion-ambient');
   const ambientPct = parseFloat(ambient.style.getPropertyValue('--dsh-ui-motion-ambient-x'));
   assert.ok(ambientPct <= 76, `expected aurora focal X <= 76% to avoid WCO cutout, got ${ambientPct}%`);
+
+  // Pointer at mid-left tracks smoothly with 0 idle rAFs
+  winEnv.document.body.dispatchEvent(new winEnv.Event('pointermove', { clientX: 360, clientY: 120 }));
+  assert.equal(ambient.style.getPropertyValue('--dsh-ui-motion-ambient-x'), '30.0%');
+  assert.equal(winEnv.rafQueue.size, 0, 'skylight aurora tracking needs 0 rAF loops');
 
   winEnv.teardown();
   assert.equal(winEnv.document.documentElement.style.getPropertyValue('--dsh-ui-motion-wco-right'), '');
