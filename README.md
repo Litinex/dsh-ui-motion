@@ -31,6 +31,17 @@ It is deliberately small in surface area and deliberately expressive in the mome
 
 Requirements: a running **DeepSeek Harness 0.3.x** profile (built and tested on `0.3.0-rc.3`).
 
+### From the release asset
+
+Download [`dsh-ui-motion-0.11.0.tgz`](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.11.0/dsh-ui-motion-0.11.0.tgz), then extract it — npm tarballs unpack into a `package/` folder containing `package.json`:
+
+```powershell
+mkdir "$HOME\dsh-ui-motion-0.11.0" -Force
+tar -xzf "$HOME\Downloads\dsh-ui-motion-0.11.0.tgz" -C "$HOME\dsh-ui-motion-0.11.0"
+```
+
+Open **Plugins → Add plugin** and choose `$HOME\dsh-ui-motion-0.11.0\package`.
+
 ### From source
 
 ```bash
