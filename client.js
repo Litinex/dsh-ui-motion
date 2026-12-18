@@ -2682,8 +2682,10 @@ window.__ModuleLoader__.load({
         }, 'ui-motion: tactile sound');
 
         /*
-         * Desktop chrome polish: ambient top-edge aurora glow and restrained
-         * click micro-ripple on interactive targets (never on text or inputs).
+         * Desktop chrome polish: ambient top-edge aurora glow, restrained
+         * click micro-ripple (upgraded to dual-layer optical diffusion in
+         * Immersive Light theme), and contact-point rim flare on direct
+         * interactive optical targets (excluding container surfaces).
          */
         ctx.effect(() => {
           const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -2700,7 +2702,21 @@ window.__ModuleLoader__.load({
             '[role="checkbox"]',
             '[role="radio"]',
           ].join(', ');
+          const PRESS_FLASH_TARGETS = [
+            'button[class*="_panelRow"]',
+            'button[class*="_newSession"]',
+            '[data-composer-card] button[class*="_add"]',
+            '[data-composer-card] button[class*="_trigger"]',
+            '[data-composer-card] button[class*="_primary"]',
+            'button[aria-haspopup="menu"]:has(> [class*="_avatar"])',
+            '[role="treeitem"][data-row-key]',
+            'li[data-files-entry] > div:first-child:has(> button)',
+            '[data-conversation-tabs] [role="tab"]',
+            '[role="menuitem"]:not([aria-disabled="true"]):not(:disabled)',
+          ].join(', ');
           const activeRipples = new Set();
+          const pressFlashTimers = new Map();
+          const pressTouched = new Set();
 
           const ambient = document.createElement('div');
           ambient.className = 'dsh-ui-motion-ambient';
@@ -2712,6 +2728,29 @@ window.__ModuleLoader__.load({
             try { entry.anim?.cancel(); } catch { /* already finished */ }
             entry.node.remove();
           };
+          const clearAllPressFlashes = () => {
+            for (const [el, tid] of pressFlashTimers) {
+              clearTimeout(tid);
+              el.removeAttribute('data-dsh-ui-motion-press-flash');
+            }
+            pressFlashTimers.clear();
+          };
+          const triggerPressFlash = (el, clientX, clientY) => {
+            const rect = el.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+              el.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(clientX - rect.left)}px`);
+              el.style.setProperty('--dsh-ui-motion-pointer-y', `${Math.round(clientY - rect.top)}px`);
+              pressTouched.add(el);
+            }
+            const existing = pressFlashTimers.get(el);
+            if (existing !== undefined) clearTimeout(existing);
+            el.setAttribute('data-dsh-ui-motion-press-flash', '1');
+            const tid = setTimeout(() => {
+              pressFlashTimers.delete(el);
+              el.removeAttribute('data-dsh-ui-motion-press-flash');
+            }, Math.round(240 / timeScale()));
+            pressFlashTimers.set(el, tid);
+          };
 
           const onPointerDown = (event) => {
             if (reducedMotion.matches || event.button !== 0) return;
@@ -2719,6 +2758,13 @@ window.__ModuleLoader__.load({
             if (event.target.closest('.dsh-ui-motion-dial')) return;
             const target = event.target.closest(RIPPLE_TARGETS);
             if (target === null || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
+
+            const prefs = prefsStore.get();
+            const immersive = prefs.motionTheme === 'immersive';
+            if (immersive) {
+              const flashEl = target.closest(PRESS_FLASH_TARGETS);
+              if (flashEl !== null) triggerPressFlash(flashEl, event.clientX, event.clientY);
+            }
 
             if (activeRipples.size >= 6) {
               removeRipple(activeRipples.values().next().value);
@@ -2730,16 +2776,21 @@ window.__ModuleLoader__.load({
             node.style.top = `${Math.round(event.clientY)}px`;
             document.body.appendChild(node);
 
+            const peakOpacity = !immersive
+              ? 0.55
+              : (prefs.lightLevel === 'weak' ? 0.45 : (prefs.lightLevel === 'strong' ? 0.94 : 0.72));
+            const duration = Math.round((immersive ? 360 : 280) / timeScale());
+
             const entry = { node, anim: null };
             activeRipples.add(entry);
             if (typeof node.animate === 'function') {
               const anim = node.animate(
                 [
-                  { transform: 'scale(0.18)', opacity: 0.55 },
+                  { transform: 'scale(0.18)', opacity: peakOpacity },
                   { transform: 'scale(1.15)', opacity: 0 },
                 ],
                 {
-                  duration: Math.round(280 / timeScale()),
+                  duration,
                   easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
                 },
               );
@@ -2750,9 +2801,28 @@ window.__ModuleLoader__.load({
             }
           };
 
+          const unsubPrefs = prefsStore.subscribe((next) => {
+            if (next.motionTheme !== 'immersive') clearAllPressFlashes();
+          });
+          const onReducedMotionChange = () => {
+            if (reducedMotion.matches) {
+              clearAllPressFlashes();
+              for (const entry of [...activeRipples]) removeRipple(entry);
+            }
+          };
+
+          reducedMotion.addEventListener('change', onReducedMotionChange);
           window.addEventListener('pointerdown', onPointerDown, { passive: true });
           return () => {
+            unsubPrefs();
+            reducedMotion.removeEventListener('change', onReducedMotionChange);
             window.removeEventListener('pointerdown', onPointerDown);
+            clearAllPressFlashes();
+            for (const el of pressTouched) {
+              el.style.removeProperty('--dsh-ui-motion-pointer-x');
+              el.style.removeProperty('--dsh-ui-motion-pointer-y');
+            }
+            pressTouched.clear();
             for (const entry of [...activeRipples]) removeRipple(entry);
             ambient.remove();
           };
@@ -2961,14 +3031,15 @@ window.__ModuleLoader__.load({
         }, 'ui-motion: task disclosure animation');
 
         /*
-         * Pointer light: one passive delegated listener feeds the spotlight
-         * coordinates of the hovered hero control. Updates are frame-throttled;
-         * nothing runs while the pointer is still, and inline coordinates are
-         * cleared when the plugin stops.
+         * Pointer light & spatial proximity rim engine: one passive delegated
+         * listener feeds cursor coordinates, nested container sync, magnetic
+         * pull, and (in Immersive Light theme) bounded sibling proximity rims.
+         * Rects are cached in a WeakMap invalidated on scroll/resize; nothing
+         * runs while the pointer is still, and all state clears on teardown.
          */
         ctx.effect(() => {
           const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-          const targets = [
+          const CLASSIC_TARGETS = [
             'button[class*="_panelRow"]',
             'button[class*="_newSession"]',
             '[data-composer-card] button[class*="_add"]',
@@ -2977,55 +3048,247 @@ window.__ModuleLoader__.load({
             'button[aria-haspopup="menu"]:has(> [class*="_avatar"])',
             '.dsh-ui-motion-dial',
           ].join(', ');
+          const IMMERSIVE_TARGETS = [
+            CLASSIC_TARGETS,
+            '[role="treeitem"][data-row-key]',
+            'li[data-files-entry] > div:first-child:has(> button)',
+            '[data-conversation-tabs] [role="tab"]',
+            '[data-composer-card]',
+            'pre',
+            '[role="menuitem"]:not([aria-disabled="true"]):not(:disabled)',
+            '.dsh-ui-motion-popover',
+          ].join(', ');
+          const OPTICAL_CONTAINERS = '[data-composer-card], .dsh-ui-motion-popover';
+          const COMPOSER_BUTTONS = 'button[class*="_add"], button[class*="_trigger"], button[class*="_primary"]';
+          const FILE_ROW_SEL = 'li[data-files-entry] > div:first-child:has(> button)';
           const magneticMaxFor = (el) => {
             if (el.matches('[data-composer-card] button[class*="_primary"]')) return 3;
             if (el.matches('button[class*="_newSession"], .dsh-ui-motion-dial')) return 2.5;
             return 0;
           };
+
           const touched = new Set();
           const magTouched = new Set();
+          const proxLit = new Set();
+          let rectCache = new WeakMap();
           let frame = 0;
           let active = null;
-          let activeBounds = null;
+          let activeAncestor = null;
+          let proxHit = null;
+          let lastGroupContainer = null;
+          let lastGroupAnchorIdx = -1;
           let pointerX = 0;
           let pointerY = 0;
 
-          const invalidateBounds = () => {
-            activeBounds = null;
+          const getCachedRect = (el) => {
+            let rect = rectCache.get(el);
+            if (rect === undefined) {
+              rect = el.getBoundingClientRect();
+              rectCache.set(el, rect);
+            }
+            return rect;
           };
+          const invalidateBounds = () => {
+            rectCache = new WeakMap();
+          };
+          const clearProximity = (keepSet = null) => {
+            for (const el of [...proxLit]) {
+              if (keepSet !== null && keepSet.has(el)) continue;
+              el.removeAttribute('data-dsh-ui-motion-prox');
+              el.style.removeProperty('--dsh-ui-motion-prox-strength');
+              if (el !== active && el !== activeAncestor) {
+                el.style.removeProperty('--dsh-ui-motion-pointer-x');
+                el.style.removeProperty('--dsh-ui-motion-pointer-y');
+              }
+              proxLit.delete(el);
+            }
+          };
+          const sliceNeighbors = (list, anchorIdx, excludeEl) => {
+            const cap = 12;
+            let start = 0;
+            let end = list.length;
+            if (list.length > cap) {
+              const center = anchorIdx >= 0 ? anchorIdx : 0;
+              start = Math.max(0, center - 6);
+              end = Math.min(list.length, start + cap + (anchorIdx >= 0 ? 1 : 0));
+              if (end - start < cap + (anchorIdx >= 0 ? 1 : 0)) {
+                start = Math.max(0, end - (cap + (anchorIdx >= 0 ? 1 : 0)));
+              }
+            }
+            const out = [];
+            for (let i = start; i < end; i += 1) {
+              if (list[i] !== excludeEl) out.push(list[i]);
+              if (out.length >= cap) break;
+            }
+            return out;
+          };
+          const resolveProximityGroup = (hitEl, activeEl) => {
+            if (hitEl === null || !hitEl.isConnected) return null;
+            const composer = hitEl.closest('[data-composer-card]');
+            if (composer !== null) {
+              const items = [...composer.querySelectorAll(COMPOSER_BUTTONS)];
+              if (items.length > 0) {
+                const idx = activeEl ? items.indexOf(activeEl) : -1;
+                return { container: composer, items: sliceNeighbors(items, idx, activeEl), anchorIdx: idx };
+              }
+            }
+            const tablist = hitEl.closest('[data-conversation-tabs]');
+            if (tablist !== null) {
+              const items = [...tablist.querySelectorAll('[role="tab"]')];
+              if (items.length > 0) {
+                const idx = activeEl ? items.indexOf(activeEl) : -1;
+                return { container: tablist, items: sliceNeighbors(items, idx, activeEl), anchorIdx: idx };
+              }
+            }
+            const fileLi = hitEl.closest('li[data-files-entry]');
+            const fileList = fileLi?.parentElement
+              || (hitEl.tagName === 'UL' && [...hitEl.children].some((c) => c.hasAttribute('data-files-entry')) ? hitEl : null);
+            if (fileList !== null) {
+              const items = [];
+              for (const li of fileList.children) {
+                if (!li.hasAttribute('data-files-entry')) continue;
+                const row = li.firstElementChild;
+                if (row && row.matches(FILE_ROW_SEL)) items.push(row);
+              }
+              if (items.length > 0) {
+                const idx = activeEl ? items.indexOf(activeEl) : (fileList === lastGroupContainer ? lastGroupAnchorIdx : -1);
+                return { container: fileList, items: sliceNeighbors(items, idx, activeEl), anchorIdx: idx };
+              }
+            }
+            if (activeEl !== null && activeEl.parentElement !== null) {
+              if (activeEl.matches('[role="treeitem"][data-row-key]')) {
+                const parent = activeEl.parentElement;
+                const items = [...parent.children].filter((c) => c.matches('[role="treeitem"][data-row-key]'));
+                const idx = items.indexOf(activeEl);
+                return { container: parent, items: sliceNeighbors(items, idx, activeEl), anchorIdx: idx };
+              }
+              if (activeEl.matches('button[class*="_panelRow"]')) {
+                const parent = activeEl.parentElement;
+                const items = [...parent.children].filter((c) => c.matches('button[class*="_panelRow"]'));
+                const idx = items.indexOf(activeEl);
+                return { container: parent, items: sliceNeighbors(items, idx, activeEl), anchorIdx: idx };
+              }
+            }
+            // Gap hit directly on a sidebar container holding treeitems or panelRows
+            const children = [...hitEl.children];
+            if (children.length > 0) {
+              const treeItems = children.filter((c) => c.matches('[role="treeitem"][data-row-key]'));
+              if (treeItems.length > 0) {
+                const idx = hitEl === lastGroupContainer ? lastGroupAnchorIdx : -1;
+                return { container: hitEl, items: sliceNeighbors(treeItems, idx, null), anchorIdx: idx };
+              }
+              const panelRows = children.filter((c) => c.matches('button[class*="_panelRow"]'));
+              if (panelRows.length > 0) {
+                const idx = hitEl === lastGroupContainer ? lastGroupAnchorIdx : -1;
+                return { container: hitEl, items: sliceNeighbors(panelRows, idx, null), anchorIdx: idx };
+              }
+            }
+            return null;
+          };
+
           const paint = () => {
             frame = 0;
-            if (active === null || !active.isConnected) {
+            const prefs = prefsStore.get();
+            const immersive = prefs.motionTheme === 'immersive';
+
+            if (active !== null && !active.isConnected) {
               active = null;
-              activeBounds = null;
+              activeAncestor = null;
+            }
+            if (activeAncestor !== null && !activeAncestor.isConnected) {
+              activeAncestor = null;
+            }
+            if (active !== null) {
+              const isDial = active.matches('.dsh-ui-motion-dial');
+              const activeBounds = getCachedRect(active);
+              if (!isDial) {
+                active.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - activeBounds.left)}px`);
+                active.style.setProperty('--dsh-ui-motion-pointer-y', `${Math.round(pointerY - activeBounds.top)}px`);
+              }
+              if (immersive && activeAncestor !== null) {
+                const ancBounds = getCachedRect(activeAncestor);
+                activeAncestor.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - ancBounds.left)}px`);
+                activeAncestor.style.setProperty('--dsh-ui-motion-pointer-y', `${Math.round(pointerY - ancBounds.top)}px`);
+              }
+              const maxPull = magneticMaxFor(active);
+              if (maxPull > 0 && activeBounds.width > 0 && activeBounds.height > 0) {
+                const cx = activeBounds.left + activeBounds.width / 2;
+                const cy = activeBounds.top + activeBounds.height / 2;
+                const nx = Math.max(-1, Math.min(1, (pointerX - cx) / (activeBounds.width / 2)));
+                const ny = Math.max(-1, Math.min(1, (pointerY - cy) / (activeBounds.height / 2)));
+                active.style.setProperty('--dsh-ui-motion-mag-x', `${(nx * maxPull).toFixed(2)}px`);
+                active.style.setProperty('--dsh-ui-motion-mag-y', `${(ny * maxPull).toFixed(2)}px`);
+                magTouched.add(active);
+              }
+            }
+
+            if (!immersive || prefs.lightLevel === 'weak') {
+              clearProximity();
               return;
             }
-            const isDial = active.matches('.dsh-ui-motion-dial');
-            if (activeBounds === null) activeBounds = active.getBoundingClientRect();
-            if (!isDial) {
-              active.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - activeBounds.left)}px`);
-              active.style.setProperty('--dsh-ui-motion-pointer-y', `${Math.round(pointerY - activeBounds.top)}px`);
+
+            const group = resolveProximityGroup(proxHit, active);
+            if (group === null) {
+              clearProximity();
+              lastGroupContainer = null;
+              lastGroupAnchorIdx = -1;
+              return;
             }
-            const maxPull = magneticMaxFor(active);
-            if (maxPull > 0 && activeBounds.width > 0 && activeBounds.height > 0) {
-              const cx = activeBounds.left + activeBounds.width / 2;
-              const cy = activeBounds.top + activeBounds.height / 2;
-              const nx = Math.max(-1, Math.min(1, (pointerX - cx) / (activeBounds.width / 2)));
-              const ny = Math.max(-1, Math.min(1, (pointerY - cy) / (activeBounds.height / 2)));
-              active.style.setProperty('--dsh-ui-motion-mag-x', `${(nx * maxPull).toFixed(2)}px`);
-              active.style.setProperty('--dsh-ui-motion-mag-y', `${(ny * maxPull).toFixed(2)}px`);
-              magTouched.add(active);
+            lastGroupContainer = group.container;
+            if (group.anchorIdx >= 0) lastGroupAnchorIdx = group.anchorIdx;
+
+            const proxRadius = prefs.lightLevel === 'strong' ? 168 : 124;
+            const nextLit = new Set();
+            for (const candidate of group.items) {
+              if (!candidate.isConnected) continue;
+              const rect = getCachedRect(candidate);
+              if (rect.width <= 0 || rect.height <= 0) continue;
+              const dx = Math.max(rect.left - pointerX, 0, pointerX - rect.right);
+              const dy = Math.max(rect.top - pointerY, 0, pointerY - rect.bottom);
+              const dist = Math.hypot(dx, dy);
+              if (dist <= proxRadius) {
+                candidate.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - rect.left)}px`);
+                candidate.style.setProperty('--dsh-ui-motion-pointer-y', `${Math.round(pointerY - rect.top)}px`);
+                candidate.style.setProperty('--dsh-ui-motion-prox-strength', (1 - dist / proxRadius).toFixed(3));
+                candidate.setAttribute('data-dsh-ui-motion-prox', '1');
+                touched.add(candidate);
+                proxLit.add(candidate);
+                nextLit.add(candidate);
+              }
             }
+            clearProximity(nextLit);
           };
+
           const onPointerMove = (event) => {
             if (reducedMotion.matches || !(event.target instanceof Element)) return;
-            const target = event.target.closest(targets);
-            if (target === null) return;
-            if (target !== active) {
-              active = target;
-              activeBounds = null;
+            const prefs = prefsStore.get();
+            const immersive = prefs.motionTheme === 'immersive';
+            const target = event.target.closest(immersive ? IMMERSIVE_TARGETS : CLASSIC_TARGETS);
+            if (target === null) {
+              if (!immersive) return;
+              const gapGroup = prefs.lightLevel === 'weak' ? null : resolveProximityGroup(event.target, null);
+              if (gapGroup === null) {
+                active = null;
+                activeAncestor = null;
+                proxHit = null;
+                clearProximity();
+                return;
+              }
+              active = null;
+              activeAncestor = null;
+              proxHit = event.target;
+              pointerX = event.clientX;
+              pointerY = event.clientY;
+              if (frame === 0) frame = requestAnimationFrame(paint);
+              return;
             }
+            active = target;
+            activeAncestor = immersive && target.parentElement
+              ? target.parentElement.closest(OPTICAL_CONTAINERS)
+              : null;
+            proxHit = immersive ? event.target : null;
             touched.add(target);
+            if (activeAncestor !== null) touched.add(activeAncestor);
             pointerX = event.clientX;
             pointerY = event.clientY;
             if (frame === 0) frame = requestAnimationFrame(paint);
@@ -3036,20 +3299,36 @@ window.__ModuleLoader__.load({
               element.style.setProperty('--dsh-ui-motion-mag-y', '0px');
             }
             active = null;
-            activeBounds = null;
+            activeAncestor = null;
+            proxHit = null;
+            clearProximity();
           };
           const onPointerLeave = (event) => {
             if (!(event.target instanceof Element)) return;
+            if (event.target === document.documentElement || event.target === document.body) {
+              resetAllMagnetic();
+              return;
+            }
             if (magTouched.has(event.target)) {
               event.target.style.setProperty('--dsh-ui-motion-mag-x', '0px');
               event.target.style.setProperty('--dsh-ui-motion-mag-y', '0px');
               if (active === event.target) {
                 active = null;
-                activeBounds = null;
+                activeAncestor = null;
               }
             }
           };
 
+          const unsubPrefs = prefsStore.subscribe((next) => {
+            if (next.motionTheme !== 'immersive' || next.lightLevel === 'weak') {
+              clearProximity();
+            }
+          });
+          const onReducedMotionChange = () => {
+            if (reducedMotion.matches) resetAllMagnetic();
+          };
+
+          reducedMotion.addEventListener('change', onReducedMotionChange);
           window.addEventListener('pointermove', onPointerMove, { passive: true });
           window.addEventListener('pointerleave', onPointerLeave, { capture: true, passive: true });
           window.addEventListener('pointercancel', onPointerLeave, { capture: true, passive: true });
@@ -3057,6 +3336,8 @@ window.__ModuleLoader__.load({
           window.addEventListener('scroll', invalidateBounds, { capture: true, passive: true });
           window.addEventListener('resize', invalidateBounds, { passive: true });
           return () => {
+            unsubPrefs();
+            reducedMotion.removeEventListener('change', onReducedMotionChange);
             window.removeEventListener('pointermove', onPointerMove);
             window.removeEventListener('pointerleave', onPointerLeave, { capture: true });
             window.removeEventListener('pointercancel', onPointerLeave, { capture: true });
@@ -3065,7 +3346,11 @@ window.__ModuleLoader__.load({
             window.removeEventListener('resize', invalidateBounds);
             if (frame !== 0) cancelAnimationFrame(frame);
             active = null;
-            activeBounds = null;
+            activeAncestor = null;
+            proxHit = null;
+            lastGroupContainer = null;
+            lastGroupAnchorIdx = -1;
+            clearProximity();
             for (const element of touched) {
               element.style.removeProperty('--dsh-ui-motion-pointer-x');
               element.style.removeProperty('--dsh-ui-motion-pointer-y');
@@ -3076,6 +3361,7 @@ window.__ModuleLoader__.load({
             }
             touched.clear();
             magTouched.clear();
+            proxLit.clear();
           };
         }, 'ui-motion: pointer light');
 

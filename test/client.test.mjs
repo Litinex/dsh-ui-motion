@@ -1293,3 +1293,251 @@ test('scopes Immersive Light Sense dual-layer specular rim CSS under immersive t
 
   env.teardown();
 });
+
+test('illuminates nearby siblings within proximity radius continuously across container gaps, caps to 12 neighbors, and caches rects', () => {
+  const env = createEnv({ lang: 'en-US' });
+  const sidebar = env.document.createElement('div');
+  const rows = [];
+  for (let i = 0; i < 15; i += 1) {
+    const row = env.document.createElement('button');
+    row.className = 'sidebar_panelRow';
+    // 40px tall + 4px gap = 44px pitch
+    const top = 100 + i * 44;
+    row._rect = { left: 10, top, width: 200, height: 40, right: 210, bottom: top + 40 };
+    sidebar.appendChild(row);
+    rows.push(row);
+  }
+  const tablist = env.document.createElement('div');
+  tablist.setAttribute('data-conversation-tabs', '');
+  tablist._rect = { left: 300, top: 20, width: 320, height: 36, right: 620, bottom: 56 };
+  const tab1 = env.document.createElement('button');
+  tab1.setAttribute('role', 'tab');
+  tab1._rect = { left: 300, top: 20, width: 80, height: 36, right: 380, bottom: 56 };
+  const tab2 = env.document.createElement('button');
+  tab2.setAttribute('role', 'tab');
+  tab2._rect = { left: 400, top: 20, width: 80, height: 36, right: 480, bottom: 56 };
+  tablist.appendChild(tab1);
+  tablist.appendChild(tab2);
+  const outside = env.document.createElement('p');
+  env.document.body.appendChild(sidebar);
+  env.document.body.appendChild(tablist);
+  env.document.body.appendChild(outside);
+
+  env.runPlugin();
+  for (const r of rows) r._rectCalls = 0;
+
+  // Hover row #7 (top=408, bottom=448): pointer at y=428
+  rows[7].dispatchEvent(new env.Event('pointermove', { clientX: 60, clientY: 428 }));
+  env.flushRaf(1, 16);
+
+  // Adjacent rows #6 & #8 (distance 24px <= 124px) are lit; distant row #0 (dist > 280px) is not
+  assert.equal(rows[6].getAttribute('data-dsh-ui-motion-prox'), '1');
+  assert.equal(rows[8].getAttribute('data-dsh-ui-motion-prox'), '1');
+  assert.equal(rows[7].hasAttribute('data-dsh-ui-motion-prox'), false, 'active hovered target must not get prox attr');
+  assert.equal(rows[0].hasAttribute('data-dsh-ui-motion-prox'), false, 'distant row outside radius/window must stay unlit');
+  const strength = parseFloat(rows[6].style.getPropertyValue('--dsh-ui-motion-prox-strength'));
+  assert.ok(strength > 0 && strength <= 1, `expected prox strength in (0, 1], got ${strength}`);
+  // Bounding check: at most 12 neighbors measured around row #7 (row #0 is 7 away -> outside 6-left/6-right cap)
+  assert.equal(rows[0]._rectCalls, 0, 'items outside 12-neighbor window must not have getBoundingClientRect called');
+
+  // Repeated pointermove on row #7 reuses cached rects
+  const callsAfterFirst = rows[6]._rectCalls;
+  rows[7].dispatchEvent(new env.Event('pointermove', { clientX: 80, clientY: 430 }));
+  env.flushRaf(1, 16);
+  assert.equal(rows[6]._rectCalls, callsAfterFirst, 'sibling rects must be cached between moves');
+
+  // Row #3 is at top=232..272 -> dist from y=428 is 156px (> 124px balanced, <= 168px strong)
+  assert.equal(rows[3].hasAttribute('data-dsh-ui-motion-prox'), false);
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  env.document.body.querySelector('[role="radio"][data-light-level="strong"]').click();
+  rows[7].dispatchEvent(new env.Event('pointermove', { clientX: 80, clientY: 428 }));
+  env.flushRaf(1, 16);
+  assert.equal(rows[3].getAttribute('data-dsh-ui-motion-prox'), '1', 'strong mode 168px radius should reach 156px neighbor');
+
+  // Gap continuity: pointer over tablist flex gap between tab1 (right=380) and tab2 (left=400) at x=390
+  tablist.dispatchEvent(new env.Event('pointermove', { clientX: 390, clientY: 38 }));
+  env.flushRaf(1, 16);
+  assert.equal(tab1.getAttribute('data-dsh-ui-motion-prox'), '1', 'tab1 should stay lit while pointer crosses gap');
+  assert.equal(tab2.getAttribute('data-dsh-ui-motion-prox'), '1', 'tab2 should stay lit while pointer crosses gap');
+  assert.equal(rows[6].hasAttribute('data-dsh-ui-motion-prox'), false, 'previous group proximity must clear');
+
+  // Moving to unrelated outside element clears proximity immediately
+  outside.dispatchEvent(new env.Event('pointermove', { clientX: 10, clientY: 10 }));
+  env.flushRaf(1, 16);
+  assert.equal(tab1.hasAttribute('data-dsh-ui-motion-prox'), false);
+  assert.equal(tab2.hasAttribute('data-dsh-ui-motion-prox'), false);
+
+  // Blur clears proximity
+  tablist.dispatchEvent(new env.Event('pointermove', { clientX: 390, clientY: 38 }));
+  env.flushRaf(1, 16);
+  assert.equal(tab1.getAttribute('data-dsh-ui-motion-prox'), '1');
+  env.window.dispatchEvent(new env.Event('blur', { bubbles: false }));
+  assert.equal(tab1.hasAttribute('data-dsh-ui-motion-prox'), false);
+
+  env.teardown();
+  assert.equal(rows[6].style.getPropertyValue('--dsh-ui-motion-prox-strength'), '');
+  assert.equal(rows[6].style.getPropertyValue('--dsh-ui-motion-pointer-x'), '');
+});
+
+test('syncs nested [data-composer-card] pointer coordinates while hovering child buttons and clears proximity immediately on switch to weak or classic', () => {
+  const env = createEnv({ lang: 'en-US' });
+  const composer = env.document.createElement('div');
+  composer.setAttribute('data-composer-card', '');
+  composer._rect = { left: 100, top: 400, width: 400, height: 120, right: 500, bottom: 520 };
+  const addBtn = env.document.createElement('button');
+  addBtn.className = 'composer_add';
+  addBtn._rect = { left: 120, top: 470, width: 32, height: 32, right: 152, bottom: 502 };
+  const sendBtn = env.document.createElement('button');
+  sendBtn.className = 'composer_primary';
+  sendBtn._rect = { left: 170, top: 470, width: 64, height: 32, right: 234, bottom: 502 };
+  composer.appendChild(addBtn);
+  composer.appendChild(sendBtn);
+
+  const pre = env.document.createElement('pre');
+  pre._rect = { left: 100, top: 100, width: 300, height: 80, right: 400, bottom: 180 };
+  env.document.body.appendChild(pre);
+  env.document.body.appendChild(composer);
+
+  env.runPlugin();
+
+  // Hovering child sendBtn syncs both sendBtn AND parent [data-composer-card], and lights sibling addBtn
+  sendBtn.dispatchEvent(new env.Event('pointermove', { clientX: 190, clientY: 486 }));
+  env.flushRaf(1, 16);
+  assert.equal(sendBtn.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '20px');
+  assert.equal(composer.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '90px');
+  assert.equal(composer.style.getPropertyValue('--dsh-ui-motion-pointer-y'), '86px');
+  assert.equal(addBtn.getAttribute('data-dsh-ui-motion-prox'), '1');
+
+  // Switching to weak clears proximity immediately without waiting for pointerleave
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  env.document.body.querySelector('[role="radio"][data-light-level="weak"]').click();
+  assert.equal(addBtn.hasAttribute('data-dsh-ui-motion-prox'), false, 'switching to weak must immediately clear proximity');
+
+  // Switching back to balanced, re-hovering, then switching to classic clears proximity & restores classic target list
+  env.document.body.querySelector('[role="radio"][data-light-level="balanced"]').click();
+  sendBtn.dispatchEvent(new env.Event('pointermove', { clientX: 190, clientY: 486 }));
+  env.flushRaf(1, 16);
+  assert.equal(addBtn.getAttribute('data-dsh-ui-motion-prox'), '1');
+  env.document.body.querySelector('[role="radio"][data-motion-theme="classic"]').click();
+  assert.equal(addBtn.hasAttribute('data-dsh-ui-motion-prox'), false, 'switching to classic must immediately clear proximity');
+
+  // In classic mode, hovering pre must NOT write pointer coordinates (v0.13 classic scope preserved)
+  pre.dispatchEvent(new env.Event('pointermove', { clientX: 150, clientY: 120 }));
+  env.flushRaf(1, 16);
+  assert.equal(pre.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '');
+
+  env.teardown();
+  assert.equal(composer.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '');
+});
+
+test('applies press rim flare only to direct interactive optical controls (excluding pre/popover/composer containers) and scales immersive vs classic ripple', () => {
+  const env = createEnv({ lang: 'en-US' });
+  const row = env.document.createElement('button');
+  row.className = 'sidebar_panelRow';
+  row._rect = { left: 20, top: 40, width: 180, height: 36, right: 200, bottom: 76 };
+
+  const pre = env.document.createElement('pre');
+  pre._rect = { left: 20, top: 120, width: 300, height: 80, right: 320, bottom: 200 };
+  const copyBtn = env.document.createElement('button');
+  copyBtn.setAttribute('aria-label', 'Copy code');
+  pre.appendChild(copyBtn);
+
+  const composer = env.document.createElement('div');
+  composer.setAttribute('data-composer-card', '');
+  const textarea = env.document.createElement('textarea');
+  composer.appendChild(textarea);
+
+  env.document.body.appendChild(row);
+  env.document.body.appendChild(pre);
+  env.document.body.appendChild(composer);
+
+  env.runPlugin();
+
+  // Immersive balanced: row press spawns 360ms ripple (opacity 0.72) and stamps 240ms press-flash + coords
+  row.dispatchEvent(new env.Event('pointerdown', { clientX: 65, clientY: 58, button: 0 }));
+  const rip1 = env.document.body.querySelector('.dsh-ui-motion-ripple');
+  assert.ok(rip1);
+  assert.equal(rip1.animations[0].options.duration, 360);
+  assert.equal(rip1.animations[0].keyframes[0].opacity, 0.72);
+  assert.equal(row.getAttribute('data-dsh-ui-motion-press-flash'), '1');
+  assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '45px');
+  assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-y'), '18px');
+
+  env.advanceTimers(260);
+  assert.equal(row.hasAttribute('data-dsh-ui-motion-press-flash'), false, 'press-flash must clear after 240ms');
+
+  // Excluded container surfaces must NEVER get press-flash when child controls are pressed
+  copyBtn.dispatchEvent(new env.Event('pointerdown', { clientX: 100, clientY: 140, button: 0 }));
+  assert.equal(pre.hasAttribute('data-dsh-ui-motion-press-flash'), false, 'pre container must not get press-flash');
+  textarea.dispatchEvent(new env.Event('pointerdown', { clientX: 50, clientY: 50, button: 0 }));
+  assert.equal(composer.hasAttribute('data-dsh-ui-motion-press-flash'), false, 'composer container must not get press-flash');
+
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  const popover = env.document.body.querySelector('.dsh-ui-motion-popover');
+  const soundSwitch = popover.querySelector('[role="switch"][data-pref="tactileSound"]');
+  soundSwitch.dispatchEvent(new env.Event('pointerdown', { clientX: 20, clientY: 20, button: 0 }));
+  assert.equal(popover.hasAttribute('data-dsh-ui-motion-press-flash'), false, 'popover container must not get press-flash');
+
+  // Switching to classic mid-flash clears press-flash immediately and restores 280ms / 0.55 classic ripple
+  row.dispatchEvent(new env.Event('pointerdown', { clientX: 65, clientY: 58, button: 0 }));
+  assert.equal(row.getAttribute('data-dsh-ui-motion-press-flash'), '1');
+  popover.querySelector('[role="radio"][data-motion-theme="classic"]').click();
+  assert.equal(row.hasAttribute('data-dsh-ui-motion-press-flash'), false, 'switching to classic must clear press-flash');
+
+  // Classic ripple check
+  row.dispatchEvent(new env.Event('pointerdown', { clientX: 70, clientY: 60, button: 0 }));
+  const allRipples = env.document.body.querySelectorAll('.dsh-ui-motion-ripple');
+  const classicRip = allRipples[allRipples.length - 1];
+  assert.equal(classicRip.animations[0].options.duration, 280);
+  assert.equal(classicRip.animations[0].keyframes[0].opacity, 0.55);
+  assert.equal(row.hasAttribute('data-dsh-ui-motion-press-flash'), false, 'classic mode must not set press-flash');
+
+  // Teardown strips active flash cleanly
+  popover.querySelector('[role="radio"][data-motion-theme="immersive"]').click();
+  row.dispatchEvent(new env.Event('pointerdown', { clientX: 65, clientY: 58, button: 0 }));
+  assert.equal(row.getAttribute('data-dsh-ui-motion-press-flash'), '1');
+  env.teardown();
+  assert.equal(row.hasAttribute('data-dsh-ui-motion-press-flash'), false);
+});
+
+test('clears transient proximity and press-flash on prefers-reduced-motion ON and recovers cleanly when toggled OFF', () => {
+  const env = createEnv({ lang: 'en-US' });
+  const sidebar = env.document.createElement('div');
+  const rowA = env.document.createElement('button');
+  rowA.className = 'sidebar_panelRow';
+  rowA._rect = { left: 10, top: 100, width: 200, height: 36, right: 210, bottom: 136 };
+  const rowB = env.document.createElement('button');
+  rowB.className = 'sidebar_panelRow';
+  rowB._rect = { left: 10, top: 140, width: 200, height: 36, right: 210, bottom: 176 };
+  sidebar.appendChild(rowA);
+  sidebar.appendChild(rowB);
+  env.document.body.appendChild(sidebar);
+
+  env.runPlugin();
+  rowA.dispatchEvent(new env.Event('pointermove', { clientX: 50, clientY: 118 }));
+  env.flushRaf(1, 16);
+  rowA.dispatchEvent(new env.Event('pointerdown', { clientX: 50, clientY: 118, button: 0 }));
+  assert.equal(rowB.getAttribute('data-dsh-ui-motion-prox'), '1');
+  assert.equal(rowA.getAttribute('data-dsh-ui-motion-press-flash'), '1');
+  assert.equal(env.document.body.querySelectorAll('.dsh-ui-motion-ripple').length, 1);
+
+  // Turning reduced motion ON clears transient artifacts immediately, keeps html theme attr
+  env.triggerMedia('(prefers-reduced-motion: reduce)', true);
+  assert.equal(rowB.hasAttribute('data-dsh-ui-motion-prox'), false);
+  assert.equal(rowA.hasAttribute('data-dsh-ui-motion-press-flash'), false);
+  assert.equal(env.document.body.querySelectorAll('.dsh-ui-motion-ripple').length, 0);
+  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-theme'), 'immersive');
+
+  // Turning reduced motion OFF recovers optical interactions without reloading plugin
+  env.triggerMedia('(prefers-reduced-motion: reduce)', false);
+  rowA.dispatchEvent(new env.Event('pointermove', { clientX: 55, clientY: 120 }));
+  env.flushRaf(1, 16);
+  rowA.dispatchEvent(new env.Event('pointerdown', { clientX: 55, clientY: 120, button: 0 }));
+  assert.equal(rowB.getAttribute('data-dsh-ui-motion-prox'), '1');
+  assert.equal(rowA.getAttribute('data-dsh-ui-motion-press-flash'), '1');
+
+  env.teardown();
+});

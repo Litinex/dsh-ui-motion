@@ -118,8 +118,10 @@ function matchChain(el, selector) {
     if (depth === 0 && (ch === '>' || ch === ' ')) {
       if (buf.trim()) tokens.push(buf.trim());
       buf = '';
-      if (ch === '>') tokens.push('>');
-      else if (tokens.length > 0 && tokens[tokens.length - 1] !== '>' && tokens[tokens.length - 1] !== ' ') {
+      if (ch === '>') {
+        if (tokens[tokens.length - 1] === ' ') tokens[tokens.length - 1] = '>';
+        else tokens.push('>');
+      } else if (tokens.length > 0 && tokens[tokens.length - 1] !== '>' && tokens[tokens.length - 1] !== ' ') {
         tokens.push(' ');
       }
       continue;
