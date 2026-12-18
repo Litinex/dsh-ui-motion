@@ -1,0 +1,1979 @@
+window.__ModuleLoader__.load({
+  id: 'dsh-ui-motion',
+  factory() {
+    const CSS = `
+/*
+ * DSH UI Motion 0.6 — Luminous Kinetics.
+ * Rest is quiet. Interaction is alive: light follows the pointer, springs
+ * settle with intent, and new content materialises instead of merely fading.
+ * Every rule sits inside no-preference, so reduced-motion users see native DSH.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --dsh-ui-motion-press: 90ms;
+    --dsh-ui-motion-fast: 160ms;
+    --dsh-ui-motion-color: 180ms;
+    --dsh-ui-motion-base: 240ms;
+    --dsh-ui-motion-reveal: 320ms;
+    --dsh-ui-motion-slow: 460ms;
+    --dsh-ui-motion-expand: 520ms;
+    --dsh-ui-motion-cinematic: 600ms;
+    --dsh-ui-motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --dsh-ui-motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --dsh-ui-motion-settle: cubic-bezier(0.22, 1.28, 0.36, 1);
+  }
+
+  /* DSH publishes theme tokens on <body>; derive all light from those values. */
+  body {
+    --dsh-ui-motion-accent: var(--dsw-alias-state-business-primary, #4176e6);
+    --dsh-ui-motion-ink: var(--dsw-alias-label-primary, #0f1115);
+    --dsh-ui-motion-hover: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, 0.06));
+    --dsh-ui-motion-active: var(--dsw-alias-interactive-bg-active, rgba(38, 49, 72, 0.1));
+    --dsh-ui-motion-hairline: color-mix(in srgb, var(--dsh-ui-motion-ink) 9%, transparent);
+    --dsh-ui-motion-lift: 0 12px 28px -14px color-mix(in srgb, #000 32%, transparent);
+    --dsh-ui-motion-aura: 0 10px 28px -12px color-mix(in srgb, var(--dsh-ui-motion-accent) 68%, transparent);
+  }
+
+  /* 1. Baseline interpolation for controls DSH left with instant state flips. */
+  :where(
+    button:not(:disabled),
+    summary,
+    a[href],
+    [role="button"]:not([aria-disabled="true"]),
+    [role="menuitem"]:not([aria-disabled="true"]),
+    [role="option"]:not([aria-disabled="true"]),
+    [role="checkbox"]:not([aria-disabled="true"]),
+    [role="radio"]:not([aria-disabled="true"]),
+    [role="switch"]:not([aria-disabled="true"])
+  ) {
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      background-color var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease),
+      border-color var(--dsh-ui-motion-color) ease,
+      box-shadow var(--dsh-ui-motion-slow) var(--dsh-ui-motion-ease),
+      opacity var(--dsh-ui-motion-color) ease,
+      transform var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease),
+      translate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-settle),
+      scale var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring);
+  }
+
+  /*
+   * Pointer light. The delegated controller writes two pixel coordinates on
+   * the hovered control; this layer sits above its background but below its
+   * content and disappears when the pointer leaves. Nothing is painted at rest.
+   */
+  button[class*="_panelRow"],
+  button[class*="_newSession"],
+  [data-composer-card] button[class*="_add"],
+  [data-composer-card] button[class*="_trigger"],
+  [data-composer-card] button[class*="_primary"],
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"]) {
+    position: relative;
+    isolation: isolate;
+  }
+  button[class*="_panelRow"]::before,
+  button[class*="_newSession"]::before,
+  [data-composer-card] button[class*="_add"]::before,
+  [data-composer-card] button[class*="_trigger"]::before,
+  [data-composer-card] button[class*="_primary"]::before,
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"])::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      130px circle at var(--dsh-ui-motion-pointer-x, 50%) var(--dsh-ui-motion-pointer-y, 50%),
+      color-mix(in srgb, var(--dsh-ui-motion-accent) 24%, transparent),
+      transparent 68%
+    );
+    transition: opacity var(--dsh-ui-motion-reveal) var(--dsh-ui-motion-ease);
+  }
+  [data-composer-card] button[class*="_primary"]::before {
+    background: radial-gradient(
+      100px circle at var(--dsh-ui-motion-pointer-x, 50%) var(--dsh-ui-motion-pointer-y, 50%),
+      rgba(255, 255, 255, 0.45),
+      transparent 70%
+    );
+  }
+  @media (hover: hover) and (pointer: fine) {
+    button[class*="_panelRow"]:hover::before,
+    button[class*="_newSession"]:hover::before,
+    [data-composer-card] button[class*="_add"]:not(:disabled):hover::before,
+    [data-composer-card] button[class*="_trigger"]:not(:disabled):hover::before,
+    [data-composer-card] button[class*="_primary"]:not(:disabled):hover::before,
+    button[aria-haspopup="menu"]:has(> [class*="_avatar"]):hover::before {
+      opacity: 1;
+    }
+  }
+
+  /* 2. Tabs: the conversation underline now carries a trace of light. */
+  [data-conversation-tabs] [role="tab"]::after {
+    transform-origin: left center;
+    transition:
+      opacity var(--dsh-ui-motion-color) ease,
+      transform var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      box-shadow var(--dsh-ui-motion-slow) ease;
+  }
+  [data-conversation-tabs] [role="tab"][aria-selected="false"]::after {
+    background: linear-gradient(90deg, var(--dsh-ui-motion-accent), color-mix(in srgb, var(--dsh-ui-motion-accent) 35%, transparent));
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+  [data-conversation-tabs] [role="tab"][aria-selected="true"]::after {
+    opacity: 1;
+    transform: scaleX(1);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--dsh-ui-motion-accent) 55%, transparent);
+  }
+  [data-conversation-tabs] [role="tab"][aria-selected="false"]:focus-visible {
+    color: var(--dsh-ui-motion-accent);
+  }
+  [data-conversation-tabs] [role="tab"][aria-selected="false"]:focus-visible::after {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+
+  [role="tab"][data-dockkit-tab]:not([data-dockkit-tab-quiet]) {
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      background-color var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease),
+      opacity var(--dsh-ui-motion-color) ease,
+      scale var(--dsh-ui-motion-fast) var(--dsh-ui-motion-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-conversation-tabs] [role="tab"][aria-selected="false"]:hover {
+      color: var(--dsh-ui-motion-accent);
+    }
+    [data-conversation-tabs] [role="tab"][aria-selected="false"]:hover::after {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+    [role="tab"][data-dockkit-tab]:not([data-dockkit-tab-quiet]):hover {
+      color: var(--dsh-ui-motion-accent);
+    }
+  }
+  [role="tab"][data-dockkit-tab]:not([data-dockkit-tab-quiet]):active {
+    scale: 0.94;
+  }
+
+  /* 3. Tiny controls: a soft collapse on press. */
+  :where(
+    button[class*="_iconButton"]:not(:disabled),
+    button[data-context-menu-trigger]:not(:disabled),
+    button[class*="_addTab"]:not(:disabled),
+    button[class*="_tabClose"]:not(:disabled)
+  ):active {
+    scale: 0.88;
+  }
+
+  /* 4. Sidebar workspaces and conversations. */
+  [role="treeitem"][data-row-key] {
+    transition:
+      background-color var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease),
+      box-shadow var(--dsh-ui-motion-slow) var(--dsh-ui-motion-ease),
+      color var(--dsh-ui-motion-color) ease,
+      translate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring);
+  }
+  [role="treeitem"][data-row-key^="session:"][aria-selected="true"] {
+    background-color: var(--dsh-ui-motion-active);
+    box-shadow:
+      inset 2px 0 0 var(--dsh-ui-motion-accent),
+      0 0 16px -8px color-mix(in srgb, var(--dsh-ui-motion-accent) 72%, transparent);
+  }
+  [role="treeitem"][data-row-key]:focus-visible {
+    background-color: var(--dsh-ui-motion-hover);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 55%, transparent);
+  }
+  [role="treeitem"][data-row-key][class*="_menuOpen"] {
+    background-color: var(--dsh-ui-motion-hover);
+  }
+
+  [role="treeitem"][data-row-key^="workspace:"] > span:has(> svg[data-icon="dsw-icon-triangle-right-fill-regular"]) {
+    transition: color var(--dsh-ui-motion-color) ease;
+  }
+  [role="treeitem"][data-row-key^="workspace:"] svg[data-icon="dsw-icon-triangle-right-fill-regular"] {
+    transition: transform var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring);
+  }
+  [role="treeitem"][data-row-key][class*="_menuOpen"] > [class$="_rowActions"],
+  html[data-input-modality="keyboard"] [role="treeitem"][data-row-key]:focus-within > [class$="_rowActions"] {
+    display: inline-flex;
+    animation: dsh-ui-motion-slide-in var(--dsh-ui-motion-reveal) var(--dsh-ui-motion-spring) both;
+  }
+  @keyframes dsh-ui-motion-slide-in {
+    from {
+      opacity: 0;
+      translate: 8px 0;
+      scale: 0.9;
+      filter: blur(2px);
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+      filter: blur(0);
+    }
+  }
+  @keyframes dsh-ui-motion-chevron-enter {
+    from {
+      opacity: 0;
+      scale: 0.35;
+      rotate: -110deg;
+      filter: blur(2px);
+    }
+    to {
+      opacity: 1;
+      scale: 1;
+      rotate: 0deg;
+      filter: blur(0);
+    }
+  }
+
+  /* 5. Workspace file tree: springy icons and a cascading nested reveal. */
+  li[data-files-entry] > div:first-child:has(> button) {
+    transition:
+      background-color var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease),
+      box-shadow var(--dsh-ui-motion-slow) var(--dsh-ui-motion-ease),
+      translate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-settle);
+  }
+  li[data-files-entry] > div:first-child > button > svg[data-icon],
+  li[data-files-entry] > div:first-child > button > svg[class*="_fileIcon"] {
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      translate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      rotate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      scale var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      filter var(--dsh-ui-motion-slow) ease;
+  }
+  li[data-files-entry="directory"] > div:first-child > button[aria-expanded="true"] > svg[data-icon^="dsw-icon-folder"] {
+    color: var(--dsh-ui-motion-accent);
+    scale: 1.06;
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 48%, transparent));
+  }
+  li[data-files-entry] > div:first-child:has(> button:focus-visible) {
+    background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 9%, var(--dsh-ui-motion-hover));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 55%, transparent);
+  }
+  li[data-files-entry] > div:first-child > button:focus-visible > svg[data-icon],
+  li[data-files-entry] > div:first-child > button:focus-visible > svg[class*="_fileIcon"] {
+    color: var(--dsh-ui-motion-accent);
+    translate: 0 -1px;
+    scale: 1.1;
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 55%, transparent));
+  }
+
+  @keyframes dsh-ui-motion-files-open {
+    from {
+      opacity: 0;
+      clip-path: inset(0 0 45% 0 round 8px);
+    }
+    to {
+      opacity: 1;
+      clip-path: inset(0 0 0 0 round 0);
+    }
+  }
+  @keyframes dsh-ui-motion-files-row {
+    from {
+      opacity: 0;
+      translate: -6px 6px;
+      scale: 0.96;
+      filter: blur(3px);
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+      filter: blur(0);
+    }
+  }
+  li[data-files-entry="directory"] > ul {
+    animation: dsh-ui-motion-files-open var(--dsh-ui-motion-reveal) var(--dsh-ui-motion-ease) backwards;
+  }
+  li[data-files-entry="directory"] > ul > li {
+    animation: dsh-ui-motion-files-row var(--dsh-ui-motion-reveal) var(--dsh-ui-motion-ease) backwards;
+  }
+  li[data-files-entry="directory"] > ul > li:nth-child(2) { animation-delay: 24ms; }
+  li[data-files-entry="directory"] > ul > li:nth-child(3) { animation-delay: 48ms; }
+  li[data-files-entry="directory"] > ul > li:nth-child(4) { animation-delay: 72ms; }
+  li[data-files-entry="directory"] > ul > li:nth-child(5) { animation-delay: 96ms; }
+  li[data-files-entry="directory"] > ul > li:nth-child(6) { animation-delay: 120ms; }
+  li[data-files-entry="directory"] > ul > li:nth-child(7) { animation-delay: 144ms; }
+  li[data-files-entry="directory"] > ul > li:nth-child(8) { animation-delay: 168ms; }
+
+  @media (hover: hover) and (pointer: fine) {
+    [role="treeitem"][data-row-key]:hover {
+      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 8%, var(--dsh-ui-motion-hover));
+      box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 22%, transparent),
+        0 0 20px -10px color-mix(in srgb, var(--dsh-ui-motion-accent) 75%, transparent);
+      translate: 3px 0;
+    }
+    [role="treeitem"][data-row-key^="session:"][aria-selected="true"]:hover {
+      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 14%, var(--dsh-ui-motion-active));
+      box-shadow:
+        inset 2px 0 0 var(--dsh-ui-motion-accent),
+        0 0 22px -8px color-mix(in srgb, var(--dsh-ui-motion-accent) 82%, transparent);
+    }
+    [role="treeitem"][data-row-key]:hover > [class$="_rowActions"] {
+      display: inline-flex;
+      animation: dsh-ui-motion-slide-in var(--dsh-ui-motion-reveal) var(--dsh-ui-motion-spring) both;
+    }
+    [role="treeitem"][data-row-key^="workspace:"]:hover > span:has(> svg[data-icon="dsw-icon-triangle-right-fill-regular"]) {
+      color: var(--dsh-ui-motion-accent);
+      animation: dsh-ui-motion-chevron-enter var(--dsh-ui-motion-base) var(--dsh-ui-motion-spring) both;
+    }
+
+    li[data-files-entry] > div:first-child:has(> button):hover {
+      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 8%, var(--dsh-ui-motion-hover));
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 22%, transparent);
+      translate: 2px 0;
+    }
+    li[data-files-entry="directory"]:hover > div:first-child > button > svg[data-icon^="dsw-icon-folder"] {
+      color: var(--dsh-ui-motion-accent);
+      translate: 0 -1px;
+      rotate: -8deg;
+      scale: 1.12;
+      filter: drop-shadow(0 0 6px color-mix(in srgb, var(--dsh-ui-motion-accent) 62%, transparent));
+    }
+    li[data-files-entry]:hover > div:first-child > button > svg[class*="_fileIcon"] {
+      translate: 0 -1px;
+      rotate: -4deg;
+      scale: 1.08;
+      filter: drop-shadow(0 2px 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 38%, transparent));
+    }
+  }
+
+  li[data-files-entry] > div:first-child:has(> button[aria-current]) {
+    background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 10%, var(--dsh-ui-motion-active));
+    box-shadow:
+      inset 2px 0 0 var(--dsh-ui-motion-accent),
+      0 0 18px -10px color-mix(in srgb, var(--dsh-ui-motion-accent) 70%, transparent);
+  }
+  li[data-files-entry] > div:first-child:has(> button[aria-current]):hover {
+    background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 16%, var(--dsh-ui-motion-active));
+    box-shadow:
+      inset 2px 0 0 var(--dsh-ui-motion-accent),
+      inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 24%, transparent),
+      0 0 22px -8px color-mix(in srgb, var(--dsh-ui-motion-accent) 80%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    li[data-files-entry] > div:first-child:has(> button[aria-current]):hover {
+      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 16%, var(--dsh-ui-motion-active));
+      box-shadow:
+        inset 2px 0 0 var(--dsh-ui-motion-accent),
+        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 24%, transparent),
+        0 0 22px -8px color-mix(in srgb, var(--dsh-ui-motion-accent) 80%, transparent);
+    }
+  }
+
+  [role="treeitem"][data-row-key]:active,
+  [role="treeitem"][data-row-key]:hover:active {
+    background-color: var(--dsh-ui-motion-active);
+    translate: 0 0;
+    scale: 0.985;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  li[data-files-entry] > div:first-child > button:active > svg[data-icon],
+  li[data-files-entry] > div:first-child > button:active > svg[class*="_fileIcon"] {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 0.88;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+
+  /* 6. Global sidebar actions. */
+  button[class*="_panelRow"],
+  button[class*="_newSession"] {
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      background-color var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease),
+      border-color var(--dsh-ui-motion-color) ease,
+      box-shadow var(--dsh-ui-motion-slow) var(--dsh-ui-motion-ease),
+      translate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-settle),
+      scale var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring);
+  }
+  button[class*="_panelRow"] > [class*="_panelGlyph"] svg,
+  button[class*="_panelRow"] > [class*="_panelGlyph"]:not(:has(svg)),
+  button[class*="_newSession"] svg {
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      translate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      rotate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      scale var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      filter var(--dsh-ui-motion-slow) ease;
+  }
+  button[class*="_panelUnpin"] {
+    transition:
+      opacity var(--dsh-ui-motion-color) ease,
+      color var(--dsh-ui-motion-color) ease,
+      background-color var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease),
+      scale var(--dsh-ui-motion-fast) var(--dsh-ui-motion-spring);
+  }
+  button[class*="_panelRow"]:focus-visible {
+    background-color: var(--dsh-ui-motion-hover);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 55%, transparent);
+  }
+  button[class*="_newSession"]:focus-visible {
+    border-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 58%, var(--dsw-alias-border-l3));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsh-ui-motion-accent) 22%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    button[class*="_panelRow"]:not(:disabled):hover {
+      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 8%, var(--dsh-ui-motion-hover));
+      box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 24%, transparent),
+        0 8px 22px -14px color-mix(in srgb, var(--dsh-ui-motion-accent) 72%, transparent);
+      translate: 2px 0;
+    }
+    button[class*="_panelRow"]:not(:disabled):hover > [class*="_panelGlyph"] svg {
+      color: var(--dsh-ui-motion-accent);
+      translate: 1px 0;
+      rotate: -6deg;
+      scale: 1.14;
+      filter: drop-shadow(0 0 6px color-mix(in srgb, var(--dsh-ui-motion-accent) 58%, transparent));
+    }
+    button[class*="_panelRow"]:not(:disabled):hover > [class*="_panelGlyph"]:not(:has(svg)) {
+      color: var(--dsh-ui-motion-accent);
+      translate: 1px 0;
+      rotate: -6deg;
+      scale: 1.14;
+      filter: drop-shadow(0 0 6px color-mix(in srgb, var(--dsh-ui-motion-accent) 58%, transparent));
+    }
+    button[class*="_panelUnpin"]:not(:disabled):hover {
+      color: var(--dsh-ui-motion-accent);
+      background-color: var(--dsh-ui-motion-hover);
+      scale: 1.08;
+    }
+    button[class*="_newSession"]:not(:disabled):hover {
+      translate: 0 -2px;
+      scale: 1.015;
+      border-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 38%, var(--dsw-alias-border-l3));
+      box-shadow:
+        0 12px 28px -14px color-mix(in srgb, var(--dsh-ui-motion-accent) 76%, transparent),
+        0 4px 10px -5px color-mix(in srgb, #000 24%, transparent),
+        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 20%, transparent);
+    }
+    button[class*="_newSession"]:not(:disabled):hover svg {
+      color: var(--dsh-ui-motion-accent);
+      translate: 1px 0;
+      rotate: -10deg;
+      scale: 1.16;
+      filter: drop-shadow(0 0 6px color-mix(in srgb, var(--dsh-ui-motion-accent) 55%, transparent));
+    }
+  }
+
+  button[class*="_panelRow"][aria-current]:not([aria-current="false"]) {
+    background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 12%, var(--dsh-ui-motion-active));
+    box-shadow:
+      inset 2px 0 0 var(--dsh-ui-motion-accent),
+      0 0 20px -10px color-mix(in srgb, var(--dsh-ui-motion-accent) 78%, transparent);
+    translate: 0 0;
+  }
+  button[class*="_panelRow"][aria-current]:not([aria-current="false"]) > [class*="_panelGlyph"] svg {
+    color: var(--dsh-ui-motion-accent);
+    rotate: 0deg;
+    translate: 0 0;
+    scale: 1.08;
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 52%, transparent));
+  }
+  button[class*="_panelRow"][aria-current]:not([aria-current="false"]) > [class*="_panelGlyph"]:not(:has(svg)) {
+    color: var(--dsh-ui-motion-accent);
+    rotate: 0deg;
+    translate: 0 0;
+    scale: 1.08;
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 52%, transparent));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    button[class*="_panelRow"][aria-current]:not([aria-current="false"]):not(:disabled):hover {
+      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 16%, var(--dsh-ui-motion-active));
+      translate: 2px 0;
+    }
+    button[class*="_panelRow"][aria-current]:not([aria-current="false"]):not(:disabled):hover > [class*="_panelGlyph"] svg {
+      translate: 1px 0;
+      rotate: -6deg;
+      scale: 1.14;
+    }
+    button[class*="_panelRow"][aria-current]:not([aria-current="false"]):not(:disabled):hover > [class*="_panelGlyph"]:not(:has(svg)) {
+      translate: 1px 0;
+      rotate: -6deg;
+      scale: 1.14;
+    }
+  }
+
+  button[class*="_panelRow"]:not(:disabled):active,
+  button[class*="_panelRow"]:not(:disabled):hover:active {
+    background-color: var(--dsh-ui-motion-active);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 28%, transparent);
+    translate: 0 0;
+    scale: 0.98;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  button[class*="_panelRow"]:not(:disabled):active > [class*="_panelGlyph"] svg,
+  button[class*="_panelRow"]:not(:disabled):hover:active > [class*="_panelGlyph"] svg {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 0.9;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  button[class*="_panelRow"]:not(:disabled):active > [class*="_panelGlyph"]:not(:has(svg)),
+  button[class*="_panelRow"]:not(:disabled):hover:active > [class*="_panelGlyph"]:not(:has(svg)) {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 0.9;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  button[class*="_panelUnpin"]:not(:disabled):active {
+    scale: 0.84;
+  }
+  button[class*="_newSession"]:not(:disabled):active,
+  button[class*="_newSession"]:not(:disabled):hover:active {
+    translate: 0 0;
+    scale: 0.965;
+    background-color: var(--dsh-ui-motion-active);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 28%, transparent);
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  button[class*="_newSession"]:not(:disabled):active svg,
+  button[class*="_newSession"]:not(:disabled):hover:active svg {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 0.94;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+
+  /* 7. Composer tools: tactile controls with a concentrated core of light. */
+  [data-composer-card] button[class*="_add"],
+  [data-composer-card] button[class*="_trigger"],
+  [data-composer-card] button[class*="_primary"] {
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      background-color var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease),
+      box-shadow var(--dsh-ui-motion-slow) var(--dsh-ui-motion-ease),
+      translate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      scale var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring);
+  }
+  [data-composer-card] button[class*="_add"] > svg,
+  [data-composer-card] button[class*="_primary"] > svg,
+  [data-composer-card] button[class*="_trigger"] > svg:not([class*="_chevron"]),
+  [data-composer-card] button[class*="_trigger"] > [class*="_triggerIcon"] svg {
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      translate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      rotate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      scale var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      filter var(--dsh-ui-motion-slow) ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-composer-card] button[class*="_add"]:not(:disabled):hover {
+      translate: 0 -2px;
+      scale: 1.08;
+      background-color: color-mix(in srgb, var(--dsh-ui-motion-ink) 8%, var(--dsw-alias-interactive-bg-hover-solid, #f1f3f5));
+      color: var(--dsh-ui-motion-ink);
+      box-shadow:
+        0 8px 22px -10px color-mix(in srgb, var(--dsh-ui-motion-accent) 72%, transparent),
+        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 26%, transparent);
+    }
+    [data-composer-card] button[class*="_add"]:not(:disabled):hover > svg {
+      rotate: 14deg;
+      scale: 1.12;
+    }
+    [data-composer-card] button[class*="_trigger"]:not(:disabled):hover {
+      translate: 0 -1px;
+      scale: 1.045;
+      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 8%, var(--dsh-ui-motion-hover));
+      color: var(--dsh-ui-motion-ink);
+      box-shadow:
+        0 6px 18px -12px color-mix(in srgb, var(--dsh-ui-motion-accent) 68%, transparent),
+        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 24%, transparent);
+    }
+    [data-composer-card] button[class*="_trigger"]:not(:disabled):hover > svg:not([class*="_chevron"]),
+    [data-composer-card] button[class*="_trigger"]:not(:disabled):hover > [class*="_triggerIcon"] svg {
+      color: var(--dsh-ui-motion-accent);
+      scale: 1.12;
+      filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 65%, transparent));
+    }
+    [data-composer-card] button[class*="_primary"]:not(:disabled):hover {
+      translate: 0 -2px;
+      scale: 1.06;
+      box-shadow:
+        0 12px 30px -8px color-mix(in srgb, var(--dsh-ui-motion-accent) 82%, transparent),
+        0 4px 14px -4px color-mix(in srgb, var(--dsh-ui-motion-accent) 58%, transparent),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    [data-composer-card] button[class*="_primary"]:not(:disabled):hover > svg {
+      translate: 1px -1px;
+      scale: 1.12;
+    }
+  }
+
+  /* Open plus: a luminous × spun into place. Its tint appears only while open. */
+  [data-composer-card] button[class*="_add"][aria-expanded="true"],
+  [data-composer-card] button[class*="_add"][aria-expanded="true"]:not(:disabled):hover {
+    background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 18%, var(--dsw-alias-interactive-bg-hover-solid, #f1f3f5));
+    color: var(--dsh-ui-motion-accent);
+    box-shadow:
+      0 8px 22px -10px color-mix(in srgb, var(--dsh-ui-motion-accent) 76%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 36%, transparent);
+  }
+  [data-composer-card] button[class*="_add"][aria-expanded="true"] > svg,
+  [data-composer-card] button[class*="_add"][aria-expanded="true"]:not(:disabled):hover > svg {
+    rotate: 135deg;
+    scale: 1.08;
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 56%, transparent));
+  }
+  [data-composer-card] button[class*="_trigger"][aria-expanded="true"] {
+    background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 10%, var(--dsh-ui-motion-hover));
+    color: var(--dsh-ui-motion-ink);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 28%, transparent);
+  }
+  [data-composer-card] button[class*="_trigger"]:focus-visible {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsh-ui-motion-accent) 25%, transparent);
+  }
+
+  [data-composer-card] button[class*="_add"]:not(:disabled):active,
+  [data-composer-card] button[class*="_add"]:not(:disabled):hover:active {
+    translate: 0 0;
+    scale: 0.9;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  [data-composer-card] button[class*="_add"]:not(:disabled):active > svg,
+  [data-composer-card] button[class*="_add"]:not(:disabled):hover:active > svg {
+    rotate: 0deg;
+    scale: 0.88;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  [data-composer-card] button[class*="_trigger"]:not(:disabled):active,
+  [data-composer-card] button[class*="_trigger"]:not(:disabled):hover:active {
+    translate: 0 0;
+    scale: 0.93;
+    background-color: var(--dsh-ui-motion-active);
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  [data-composer-card] button[class*="_trigger"]:not(:disabled):active > svg:not([class*="_chevron"]),
+  [data-composer-card] button[class*="_trigger"]:not(:disabled):hover:active > svg:not([class*="_chevron"]),
+  [data-composer-card] button[class*="_trigger"]:not(:disabled):active > [class*="_triggerIcon"] svg,
+  [data-composer-card] button[class*="_trigger"]:not(:disabled):hover:active > [class*="_triggerIcon"] svg {
+    rotate: 0deg;
+    scale: 0.86;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  [data-composer-card] button[class*="_primary"]:not(:disabled):active,
+  [data-composer-card] button[class*="_primary"]:not(:disabled):hover:active {
+    translate: 0 0;
+    scale: 0.9;
+    box-shadow: 0 2px 8px -3px color-mix(in srgb, var(--dsh-ui-motion-accent) 70%, transparent);
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  [data-composer-card] button[class*="_primary"]:not(:disabled):active > svg,
+  [data-composer-card] button[class*="_primary"]:not(:disabled):hover:active > svg {
+    translate: 0 0;
+    scale: 0.84;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+
+  /* 8. Compact toolbar controls: small lift, accent light in the icon only. */
+  @media (hover: hover) and (pointer: fine) {
+    button[class*="_iconButton"]:not(:disabled):hover,
+    button[data-context-menu-trigger]:not(:disabled):hover,
+    button[class*="_addTab"]:not(:disabled):hover,
+    button[class*="_tabClose"]:not(:disabled):hover,
+    button[class*="_searchButton"]:not(:disabled):hover,
+    button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"]):hover {
+      color: var(--dsh-ui-motion-accent);
+      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 8%, var(--dsh-ui-motion-hover));
+      box-shadow:
+        0 5px 16px -10px color-mix(in srgb, var(--dsh-ui-motion-accent) 70%, transparent),
+        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 22%, transparent);
+      translate: 0 -1px;
+      scale: 1.07;
+    }
+    button[class*="_iconButton"]:not(:disabled):hover svg,
+    button[data-context-menu-trigger]:not(:disabled):hover svg,
+    button[class*="_searchButton"]:not(:disabled):hover svg {
+      filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 52%, transparent));
+    }
+  }
+  button[class*="_iconButton"]:not(:disabled):active,
+  button[data-context-menu-trigger]:not(:disabled):active,
+  button[class*="_addTab"]:not(:disabled):active,
+  button[class*="_tabClose"]:not(:disabled):active,
+  button[class*="_searchButton"]:not(:disabled):active,
+  button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"]):active {
+    color: var(--dsh-ui-motion-accent);
+    translate: 0 0;
+    scale: 0.88;
+    background-color: var(--dsh-ui-motion-active);
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+
+  /*
+   * 9. Task disclosure — spring-loaded height, cascading rows, and a single
+   * ring of light around the lead icon. The header itself stays transparent:
+   * no plate, no rounded box, no shadow, no fade over the list.
+   */
+  button[class*="_header"]:has(> [class*="_progress"]) {
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      scale var(--dsh-ui-motion-fast) var(--dsh-ui-motion-spring);
+  }
+  button[class*="_header"]:has(> [class*="_progress"]) > [class*="_lead"] {
+    position: relative;
+  }
+  button[class*="_header"]:has(> [class*="_progress"]) > [class*="_lead"]::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 1.5px solid color-mix(in srgb, var(--dsh-ui-motion-accent) 72%, transparent);
+    opacity: 0;
+    pointer-events: none;
+  }
+  button[class*="_header"]:has(> [class*="_progress"]) > [class*="_lead"] svg,
+  button[class*="_header"]:has(> [class*="_progress"]) > [class*="_chevron"] svg {
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      rotate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      scale var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      filter var(--dsh-ui-motion-slow) ease;
+  }
+  button[class*="_header"]:has(> [class*="_progress"]) > [class*="_lead"] svg {
+    transform-origin: center;
+  }
+  button[class*="_header"]:has(> [class*="_progress"]) > [class*="_progress"] {
+    transition: color var(--dsh-ui-motion-color) ease, text-shadow var(--dsh-ui-motion-slow) ease;
+  }
+  button[class*="_header"]:has(> [class*="_progress"])[aria-expanded="true"] > [class*="_lead"] svg {
+    color: var(--dsh-ui-motion-accent);
+    animation: dsh-ui-motion-task-icon var(--dsh-ui-motion-expand) var(--dsh-ui-motion-spring);
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--dsh-ui-motion-accent) 60%, transparent));
+  }
+  button[class*="_header"]:has(> [class*="_progress"])[aria-expanded="true"] > [class*="_lead"]::after {
+    animation: dsh-ui-motion-task-ring var(--dsh-ui-motion-expand) var(--dsh-ui-motion-ease);
+  }
+  button[class*="_header"]:has(> [class*="_progress"])[aria-expanded="true"] > [class*="_progress"] {
+    animation: dsh-ui-motion-progress-glow var(--dsh-ui-motion-expand) var(--dsh-ui-motion-ease) both;
+  }
+  @keyframes dsh-ui-motion-task-icon {
+    0% { rotate: -22deg; scale: 0.72; }
+    42% { rotate: 14deg; scale: 1.24; }
+    68% { rotate: -6deg; scale: 0.96; }
+    100% { rotate: 0deg; scale: 1; }
+  }
+  @keyframes dsh-ui-motion-task-ring {
+    0% { opacity: 0.9; scale: 0.55; }
+    55% { opacity: 0.55; scale: 1.35; }
+    100% { opacity: 0; scale: 1.9; }
+  }
+  @keyframes dsh-ui-motion-progress-glow {
+    0% { color: var(--dsh-ui-motion-accent); text-shadow: 0 0 12px color-mix(in srgb, var(--dsh-ui-motion-accent) 55%, transparent); }
+    65% { color: var(--dsh-ui-motion-accent); text-shadow: 0 0 7px color-mix(in srgb, var(--dsh-ui-motion-accent) 32%, transparent); }
+    100% { color: var(--dsw-alias-label-secondary); text-shadow: none; }
+  }
+  @keyframes dsh-ui-motion-chevron-swap {
+    0% { opacity: 0; rotate: -135deg; scale: 0.35; filter: blur(2px); }
+    62% { opacity: 1; rotate: 12deg; scale: 1.12; filter: blur(0); }
+    100% { opacity: 1; rotate: 0deg; scale: 1; filter: blur(0); }
+  }
+  button[class*="_header"]:has(> [class*="_progress"])[aria-expanded="true"] > [class*="_chevron"] svg,
+  button[class*="_header"]:has(> [class*="_progress"])[aria-expanded="false"] > [class*="_chevron"] svg {
+    animation: dsh-ui-motion-chevron-swap var(--dsh-ui-motion-slow) var(--dsh-ui-motion-settle) backwards;
+  }
+  @keyframes dsh-ui-motion-task-row-in {
+    from { opacity: 0; translate: 0 10px; scale: 0.96; filter: blur(3px); }
+    to { opacity: 1; translate: 0 0; scale: 1; filter: blur(0); }
+  }
+  @keyframes dsh-ui-motion-task-row-out {
+    from { opacity: 1; translate: 0 0; scale: 1; filter: blur(0); }
+    to { opacity: 0; translate: 0 5px; scale: 0.975; filter: blur(2px); }
+  }
+  button[class*="_header"]:has(> [class*="_progress"]) + ul[class*="_list"] > li {
+    animation: dsh-ui-motion-task-row-in var(--dsh-ui-motion-expand) var(--dsh-ui-motion-ease) backwards;
+  }
+  button[class*="_header"]:has(> [class*="_progress"]) + ul[class*="_list"] > li:nth-child(2) { animation-delay: 55ms; }
+  button[class*="_header"]:has(> [class*="_progress"]) + ul[class*="_list"] > li:nth-child(3) { animation-delay: 105ms; }
+  button[class*="_header"]:has(> [class*="_progress"]) + ul[class*="_list"] > li:nth-child(4) { animation-delay: 150ms; }
+  button[class*="_header"]:has(> [class*="_progress"]) + ul[class*="_list"] > li:nth-child(5) { animation-delay: 190ms; }
+  button[class*="_header"]:has(> [class*="_progress"]) + ul[class*="_list"] > li:nth-child(6) { animation-delay: 225ms; }
+  button[class*="_header"]:has(> [class*="_progress"]) + ul[class*="_list"].dsh-ui-motion-closing > li {
+    animation: dsh-ui-motion-task-row-out var(--dsh-ui-motion-fast) ease-in both;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    button[class*="_header"]:has(> [class*="_progress"]):hover > [class*="_lead"] svg {
+      color: var(--dsh-ui-motion-accent);
+      rotate: -10deg;
+      scale: 1.16;
+      filter: drop-shadow(0 0 7px color-mix(in srgb, var(--dsh-ui-motion-accent) 62%, transparent));
+    }
+    button[class*="_header"]:has(> [class*="_progress"]):hover > [class*="_chevron"] svg {
+      color: var(--dsh-ui-motion-accent);
+      scale: 1.12;
+    }
+    button[class*="_header"]:has(> [class*="_progress"]):hover > [class*="_progress"] {
+      color: var(--dsw-alias-label-secondary);
+    }
+  }
+  button[class*="_header"]:has(> [class*="_progress"]):active,
+  button[class*="_header"]:has(> [class*="_progress"]):hover:active {
+    scale: 0.97;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  button[class*="_header"]:has(> [class*="_progress"]):active > [class*="_lead"] svg,
+  button[class*="_header"]:has(> [class*="_progress"]):hover:active > [class*="_lead"] svg {
+    rotate: 0deg;
+    scale: 0.88;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+
+  /* Account trigger: the avatar floats, tilts, and glows; the open state breathes. */
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"]) {
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      background-color var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease),
+      box-shadow var(--dsh-ui-motion-slow) var(--dsh-ui-motion-ease),
+      translate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-settle),
+      scale var(--dsh-ui-motion-fast) var(--dsh-ui-motion-ease);
+  }
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"]) > [class*="_avatar"] {
+    transform-origin: center;
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      rotate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      scale var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      box-shadow var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease);
+  }
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"]):focus-visible {
+    background-color: var(--dsh-ui-motion-hover);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 56%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    button[aria-haspopup="menu"]:has(> [class*="_avatar"]):not(:disabled):hover {
+      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 8%, var(--dsh-ui-motion-hover));
+      box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 28%, transparent),
+        0 8px 22px -14px color-mix(in srgb, var(--dsh-ui-motion-accent) 74%, transparent);
+      translate: 0 -1px;
+    }
+    button[aria-haspopup="menu"]:has(> [class*="_avatar"]):not(:disabled):hover > [class*="_avatar"] {
+      rotate: -5deg;
+      scale: 1.1;
+      box-shadow:
+        0 0 0 2px color-mix(in srgb, var(--dsh-ui-motion-accent) 78%, transparent),
+        0 0 0 6px color-mix(in srgb, var(--dsh-ui-motion-accent) 16%, transparent),
+        0 8px 20px -5px color-mix(in srgb, var(--dsh-ui-motion-accent) 78%, transparent);
+    }
+  }
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"])[aria-expanded="true"] {
+    background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 10%, var(--dsh-ui-motion-hover));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 34%, transparent);
+  }
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"])[aria-expanded="true"] > [class*="_avatar"] {
+    rotate: 0deg;
+    scale: 1.07;
+    animation: dsh-ui-motion-avatar-breathe 2200ms ease-in-out infinite;
+  }
+  @keyframes dsh-ui-motion-avatar-breathe {
+    0%, 100% {
+      box-shadow:
+        0 0 0 2px color-mix(in srgb, var(--dsh-ui-motion-accent) 76%, transparent),
+        0 0 0 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 18%, transparent),
+        0 8px 20px -5px color-mix(in srgb, var(--dsh-ui-motion-accent) 72%, transparent);
+    }
+    50% {
+      box-shadow:
+        0 0 0 2px color-mix(in srgb, var(--dsh-ui-motion-accent) 84%, transparent),
+        0 0 0 11px transparent,
+        0 12px 28px -5px color-mix(in srgb, var(--dsh-ui-motion-accent) 52%, transparent);
+    }
+  }
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"]):not(:disabled):active,
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"]):not(:disabled):hover:active {
+    translate: 0 0;
+    scale: 0.97;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"]):not(:disabled):active > [class*="_avatar"],
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"]):not(:disabled):hover:active > [class*="_avatar"] {
+    rotate: 0deg;
+    scale: 0.92;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+
+  /*
+   * 10. Menus: spring the CONTENT in from its anchor and cascade its rows.
+   * Never animate opacity/filter on [role="menu"] itself: DSH's context-menu
+   * engine owns the translucent material surface and its backdrop-filter.
+   * Putting our filter/opacity on that ancestor double-faded the material and
+   * broke the frosted background. Animate the presentation viewport inside
+   * the material instead, leaving the surface and its phase entirely native.
+   */
+  [role="menu"][data-anchor-side] > [role="presentation"] {
+    transform-origin: var(--dsh-ui-motion-menu-origin, center);
+  }
+  [role="menu"] > [role="presentation"] {
+    animation: dsh-ui-motion-menu-in var(--dsh-ui-motion-slow) cubic-bezier(0.22, 1.32, 0.36, 1) backwards;
+  }
+  [role="menu"][data-menu-phase="dismiss"] > [role="presentation"] {
+    animation: dsh-ui-motion-menu-out var(--dsh-menu-dismiss, var(--dsh-ui-motion-fast)) ease-in both;
+  }
+  [role="menu"][data-menu-phase="replace"] > [role="presentation"] {
+    animation: dsh-ui-motion-menu-out var(--dsh-menu-replace, var(--dsh-ui-motion-fast)) ease-in both;
+  }
+  [role="menu"][data-anchor-side="top"] {
+    --dsh-ui-motion-menu-origin: bottom left;
+    --dsh-ui-motion-menu-x: 0px;
+    --dsh-ui-motion-menu-y: 10px;
+  }
+  [role="menu"][data-anchor-side="top"][data-anchor-align="center"] { --dsh-ui-motion-menu-origin: bottom center; }
+  [role="menu"][data-anchor-side="top"][data-anchor-align="end"] { --dsh-ui-motion-menu-origin: bottom right; }
+  [role="menu"][data-anchor-side="bottom"] {
+    --dsh-ui-motion-menu-origin: top left;
+    --dsh-ui-motion-menu-x: 0px;
+    --dsh-ui-motion-menu-y: -10px;
+  }
+  [role="menu"][data-anchor-side="bottom"][data-anchor-align="center"] { --dsh-ui-motion-menu-origin: top center; }
+  [role="menu"][data-anchor-side="bottom"][data-anchor-align="end"] { --dsh-ui-motion-menu-origin: top right; }
+  [role="menu"][data-anchor-side="left"] {
+    --dsh-ui-motion-menu-origin: right top;
+    --dsh-ui-motion-menu-x: 10px;
+    --dsh-ui-motion-menu-y: 0px;
+  }
+  [role="menu"][data-anchor-side="left"][data-anchor-align="center"] { --dsh-ui-motion-menu-origin: right center; }
+  [role="menu"][data-anchor-side="left"][data-anchor-align="end"] { --dsh-ui-motion-menu-origin: right bottom; }
+  [role="menu"][data-anchor-side="right"] {
+    --dsh-ui-motion-menu-origin: left top;
+    --dsh-ui-motion-menu-x: -10px;
+    --dsh-ui-motion-menu-y: 0px;
+  }
+  [role="menu"][data-anchor-side="right"][data-anchor-align="center"] { --dsh-ui-motion-menu-origin: left top; }
+  [role="menu"][data-anchor-side="right"][data-anchor-align="end"] { --dsh-ui-motion-menu-origin: left bottom; }
+  @keyframes dsh-ui-motion-menu-in {
+    0% {
+      opacity: 0;
+      transform: translate3d(var(--dsh-ui-motion-menu-x, 0px), var(--dsh-ui-motion-menu-y, 10px), 0) scale(0.92);
+      filter: blur(5px);
+    }
+    58% { opacity: 1; filter: blur(0); }
+    100% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: blur(0);
+    }
+  }
+  @keyframes dsh-ui-motion-menu-out {
+    from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+    to {
+      opacity: 0;
+      transform: translate3d(
+        calc(var(--dsh-ui-motion-menu-x, 0px) * 0.5),
+        calc(var(--dsh-ui-motion-menu-y, 10px) * 0.5),
+        0
+      ) scale(0.95);
+      filter: blur(3px);
+    }
+  }
+  @keyframes dsh-ui-motion-menu-row {
+    from { opacity: 0; translate: 0 8px; scale: 0.965; filter: blur(3px); }
+    to { opacity: 1; translate: 0 0; scale: 1; filter: blur(0); }
+  }
+  [role="menuitem"]:not([aria-disabled="true"]):not(:disabled) {
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      background-color var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease),
+      translate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      scale var(--dsh-ui-motion-fast) var(--dsh-ui-motion-spring);
+  }
+  [role="menu"] [role="menuitem"]:not([aria-disabled="true"]):not(:disabled) {
+    animation: dsh-ui-motion-menu-row var(--dsh-ui-motion-reveal) var(--dsh-ui-motion-ease) backwards;
+  }
+  [role="menu"] [role="presentation"] > *:nth-child(2) [role="menuitem"] { animation-delay: 24ms; }
+  [role="menu"] [role="presentation"] > *:nth-child(3) [role="menuitem"] { animation-delay: 48ms; }
+  [role="menu"] [role="presentation"] > *:nth-child(4) [role="menuitem"] { animation-delay: 72ms; }
+  [role="menu"] [role="presentation"] > *:nth-child(5) [role="menuitem"] { animation-delay: 96ms; }
+  [role="menu"] [role="presentation"] > *:nth-child(6) [role="menuitem"] { animation-delay: 120ms; }
+  [role="menu"] [role="presentation"] > *:nth-child(7) [role="menuitem"] { animation-delay: 144ms; }
+  [role="menu"] [role="presentation"] > *:nth-child(8) [role="menuitem"] { animation-delay: 168ms; }
+  [role="menu"] [role="menuitem"]:nth-child(2) { animation-delay: 24ms; }
+  [role="menu"] [role="menuitem"]:nth-child(3) { animation-delay: 48ms; }
+  [role="menu"] [role="menuitem"]:nth-child(4) { animation-delay: 72ms; }
+  [role="menu"] [role="menuitem"]:nth-child(5) { animation-delay: 96ms; }
+  [role="menu"] [role="menuitem"]:nth-child(6) { animation-delay: 120ms; }
+  [role="menu"] [role="menuitem"]:nth-child(7) { animation-delay: 144ms; }
+  [role="menu"] [role="menuitem"]:nth-child(8) { animation-delay: 168ms; }
+  [role="menuitem"]:not([aria-disabled="true"]):not(:disabled):not([class*="_danger"]) > [class*="_itemIcon"] svg {
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      rotate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      scale var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      filter var(--dsh-ui-motion-slow) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [role="menuitem"]:not([aria-disabled="true"]):not(:disabled):not([class*="_danger"]):hover {
+      translate: 2px 0;
+    }
+    [role="menuitem"]:not([aria-disabled="true"]):not(:disabled):not([class*="_danger"]):hover > [class*="_itemIcon"] svg {
+      color: var(--dsh-ui-motion-accent);
+      rotate: -6deg;
+      scale: 1.16;
+      filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 62%, transparent));
+    }
+  }
+  [role="menuitem"]:not([aria-disabled="true"]):not(:disabled):not([class*="_danger"]):active,
+  [role="menuitem"]:not([aria-disabled="true"]):not(:disabled):not([class*="_danger"]):hover:active {
+    translate: 1px 0;
+    scale: 0.975;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+
+  /*
+   * 11. Right session-panel details: a soft spring-open with content settling
+   * through focus. Height remains real; no painted card is introduced.
+   */
+  section:has(button[data-section-collapse]) > [class*="_body"] {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    height: auto;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      height var(--dsh-ui-motion-slow) var(--dsh-ui-motion-settle),
+      opacity var(--dsh-ui-motion-reveal) ease,
+      visibility 0s linear 0s;
+  }
+  section[data-section-collapsed]:has(button[data-section-collapse]) > [class*="_body"] {
+    display: block !important;
+    height: 0;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      height var(--dsh-ui-motion-base) cubic-bezier(0.4, 0, 0.2, 1),
+      opacity var(--dsh-ui-motion-fast) ease,
+      visibility 0s linear var(--dsh-ui-motion-base);
+  }
+  @keyframes dsh-ui-motion-fold-content {
+    from { opacity: 0; translate: 0 8px; filter: blur(4px); }
+    to { opacity: 1; translate: 0 0; filter: blur(0); }
+  }
+  section:not([data-section-collapsed]):has(button[data-section-collapse]) > [class*="_body"] > * {
+    animation: dsh-ui-motion-fold-content var(--dsh-ui-motion-slow) var(--dsh-ui-motion-ease) backwards;
+  }
+  section:has(button[data-section-collapse]) > [class*="_head"] [data-section-fold-icon] {
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      rotate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      scale var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
+      filter var(--dsh-ui-motion-slow) ease;
+  }
+  button[data-section-collapse] {
+    transition:
+      color var(--dsh-ui-motion-color) ease,
+      scale var(--dsh-ui-motion-fast) var(--dsh-ui-motion-spring);
+  }
+  button[data-section-collapse]:active {
+    scale: 0.94;
+    transition-duration: var(--dsh-ui-motion-press);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    button[data-section-collapse]:hover {
+      color: var(--dsh-ui-motion-accent);
+    }
+    section:has(button[data-section-collapse]:hover) > [class*="_head"] [data-section-fold-icon] {
+      color: var(--dsh-ui-motion-accent);
+      rotate: -10deg;
+      scale: 1.14;
+      filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 58%, transparent));
+    }
+  }
+}
+`;
+
+    /*
+     * Pixel Dial — reference-inspired titlebar day/night switch.
+     * A paper capsule, a sliding glass disc and a 9×9 lattice of square pixels
+     * that rearrange between a crescent and a sun. The disc follows a numeric
+     * damped spring; the pixel cloud follows a slower spring of its own, with
+     * paired paths, curvature and small per-pixel delays. It lives directly in
+     * the native caption row, left of minimize/maximize, as a no-drag control.
+     */
+    const THEME_CSS = `
+  .dsh-ui-motion-dial {
+    --dsh-ui-motion-dial-position: 0;
+    --dsh-ui-motion-dial-x: 0px;
+    appearance: none;
+    -webkit-appearance: none;
+    position: fixed;
+    top: 1px;
+    right: 148px;
+    z-index: 2147483000;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 76px;
+    height: 38px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--dsh-ui-motion-ink);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-app-region: no-drag;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+    overflow: visible;
+    font: inherit;
+    line-height: 1;
+  }
+  .dsh-ui-motion-dial:focus-visible {
+    outline: 2px solid var(--dsh-ui-motion-accent);
+    outline-offset: 3px;
+  }
+  .dsh-ui-motion-dial__track {
+    position: relative;
+    display: block;
+    width: 76px;
+    height: 34px;
+    border: 1px solid color-mix(in srgb, var(--dsh-ui-motion-ink) 14%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--dsh-ui-motion-ink) 6%, #ffffff);
+    box-shadow:
+      inset 0 1px 2px rgba(15, 23, 42, 0.13),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.9);
+    pointer-events: none;
+  }
+  /*
+   * A softly recessed trough replaces the old hollow outline and both ghost
+   * preview icons are gone. The empty side is simply the material of the well:
+   * no moon appears in daylight and no sun appears in darkness.
+   */
+  .dsh-ui-motion-dial[data-mode="dark"] .dsh-ui-motion-dial__track {
+    border-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 34%, transparent);
+    background: color-mix(in srgb, var(--dsh-ui-motion-accent) 14%, #0a1020);
+    box-shadow:
+      inset 0 1px 3px rgba(0, 0, 0, 0.62),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .dsh-ui-motion-dial__thumb {
+    position: absolute;
+    left: 6%;
+    top: 11%;
+    display: block;
+    width: 40%;
+    height: 78%;
+    border: 1px solid color-mix(in srgb, var(--dsh-ui-motion-accent) 46%, transparent);
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow:
+      0 1px 2px rgba(15, 23, 42, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    transform: translate3d(var(--dsh-ui-motion-dial-x, 0px), 0, 0);
+    will-change: transform;
+    pointer-events: none;
+  }
+  .dsh-ui-motion-dial__pixels {
+    position: absolute;
+    top: 14%;
+    left: 14%;
+    display: block;
+    width: 72%;
+    height: 72%;
+    fill: var(--dsh-ui-motion-ink);
+    overflow: visible;
+    pointer-events: none;
+  }
+  /* Dark mode: a raised slate-blue key inside the recessed midnight trough. */
+  .dsh-ui-motion-dial[data-mode="dark"] .dsh-ui-motion-dial__thumb {
+    border-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 62%, transparent);
+    background: color-mix(in srgb, var(--dsh-ui-motion-accent) 24%, #101b30);
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+  .dsh-ui-motion-dial[data-mode="dark"] .dsh-ui-motion-dial__pixels {
+    fill: color-mix(in srgb, var(--dsh-ui-motion-ink) 92%, var(--dsh-ui-motion-accent));
+  }
+  /* Light mode: the same key becomes matte paper with a fine accent hairline. */
+  .dsh-ui-motion-dial[data-mode="light"] .dsh-ui-motion-dial__thumb {
+    border-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 55%, transparent);
+    background: linear-gradient(180deg, #ffffff 0%, #f5f7fb 100%);
+    box-shadow:
+      0 2px 3px rgba(24, 34, 48, 0.18),
+      inset 0 1px 0 #ffffff;
+  }
+  .dsh-ui-motion-dial__tip {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    display: block;
+    padding: 6px 9px;
+    border: 1px solid color-mix(in srgb, var(--dsh-ui-motion-ink) 12%, transparent);
+    border-radius: 7px;
+    background: var(--dsw-alias-bg-layer-2, #ffffff);
+    box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.34);
+    color: var(--dsh-ui-motion-ink);
+    font: 500 12px/1.25 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .dsh-ui-motion-dial:hover .dsh-ui-motion-dial__tip,
+  .dsh-ui-motion-dial:focus-visible .dsh-ui-motion-dial__tip {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dsh-ui-motion-dial__track {
+      transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        box-shadow 220ms ease;
+    }
+    .dsh-ui-motion-dial:hover .dsh-ui-motion-dial__track,
+    .dsh-ui-motion-dial:focus-visible .dsh-ui-motion-dial__track {
+      border-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 68%, transparent);
+      box-shadow:
+        inset 0 1px 3px rgba(15, 23, 42, 0.16),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.92),
+        0 0 0 2px color-mix(in srgb, var(--dsh-ui-motion-accent) 10%, transparent);
+    }
+    .dsh-ui-motion-dial[data-mode="light"]:hover .dsh-ui-motion-dial__track,
+    .dsh-ui-motion-dial[data-mode="light"]:focus-visible .dsh-ui-motion-dial__track {
+      background: color-mix(in srgb, var(--dsh-ui-motion-ink) 8%, #ffffff);
+    }
+    .dsh-ui-motion-dial[data-mode="dark"]:hover .dsh-ui-motion-dial__track,
+    .dsh-ui-motion-dial[data-mode="dark"]:focus-visible .dsh-ui-motion-dial__track {
+      background: color-mix(in srgb, var(--dsh-ui-motion-accent) 20%, #0a1020);
+      box-shadow:
+        inset 0 1px 3px rgba(0, 0, 0, 0.66),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+        0 0 0 2px color-mix(in srgb, var(--dsh-ui-motion-accent) 12%, transparent);
+    }
+    .dsh-ui-motion-dial[data-mode="light"]:hover .dsh-ui-motion-dial__thumb,
+    .dsh-ui-motion-dial[data-mode="light"]:focus-visible .dsh-ui-motion-dial__thumb {
+      box-shadow:
+        0 2px 4px rgba(24, 34, 48, 0.2),
+        inset 0 1px 0 #ffffff;
+    }
+    .dsh-ui-motion-dial[data-mode="dark"]:hover .dsh-ui-motion-dial__thumb,
+    .dsh-ui-motion-dial[data-mode="dark"]:focus-visible .dsh-ui-motion-dial__thumb {
+      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 30%, #101b30);
+      box-shadow:
+        0 3px 6px rgba(0, 0, 0, 0.52),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+    .dsh-ui-motion-dial__thumb,
+    .dsh-ui-motion-dial__pixels {
+      transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        box-shadow 180ms ease,
+        fill 180ms ease;
+    }
+    .dsh-ui-motion-dial__tip {
+      translate: 0 -3px;
+      transition:
+        opacity 140ms ease,
+        translate 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        visibility 0s linear 140ms;
+    }
+    .dsh-ui-motion-dial:hover .dsh-ui-motion-dial__tip,
+    .dsh-ui-motion-dial:focus-visible .dsh-ui-motion-dial__tip {
+      translate: 0 0;
+      transition-delay: 0s;
+    }
+  }
+  /* One-paint palette swap fence: no mass color transitions on the whole app. */
+  html[data-dsh-ui-motion-theme-switching] *,
+  html[data-dsh-ui-motion-theme-switching] *::before,
+  html[data-dsh-ui-motion-theme-switching] *::after,
+  html[data-dsh-ui-motion-theme-switching]::before,
+  html[data-dsh-ui-motion-theme-switching]::after {
+    transition-property: none !important;
+  }
+`;
+
+    const TASK_HEADER = 'button[class*="_header"]:has(> [class*="_progress"])';
+    const TASK_LIST = 'ul[class*="_list"]';
+
+    function motionMs(name, fallback) {
+      try {
+        const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        const value = parseFloat(raw);
+        if (!Number.isFinite(value)) return fallback;
+        return raw.endsWith('ms') ? value : value * 1000;
+      } catch {
+        return fallback;
+      }
+    }
+
+    return {
+      apply(ctx) {
+        ctx.effect(() => {
+          const sheet = document.createElement('style');
+          sheet.setAttribute('data-dsh-ui-motion', '');
+          sheet.textContent = CSS + THEME_CSS;
+          document.head.appendChild(sheet);
+          return () => sheet.remove();
+        }, 'ui-motion: stylesheet');
+
+        /*
+         * The task list is conditionally mounted by React: CSS alone can
+         * ease its appearance, but closing would remove the node immediately.
+         * This one delegated capture listener lets the collapse finish as a
+         * real height animation, then replays the click so React updates its
+         * own aria-expanded state. No timers or polling are involved.
+         */
+        ctx.effect(() => {
+          const activeAnimations = new WeakMap();
+          const collapsing = new WeakSet();
+          const resuming = new WeakSet();
+          const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+          const openWatchers = new Set();
+          let disposed = false;
+
+          const animateList = (list, opening) => {
+            const previous = activeAnimations.get(list);
+            const measured = list.getBoundingClientRect().height;
+            const current = getComputedStyle(list);
+            const parent = list.parentElement;
+            const gap = parent === null ? 0 : (parseFloat(getComputedStyle(parent).rowGap) || 0);
+
+            if (previous !== undefined) previous.cancel();
+            list.style.overflowY = 'hidden';
+            list.classList.toggle('dsh-ui-motion-closing', !opening);
+
+            const start = opening
+              ? {
+                  height: '0px',
+                  marginTop: `${-gap}px`,
+                }
+              : {
+                  height: `${measured}px`,
+                  marginTop: current.marginTop,
+                };
+            const end = opening
+              ? {
+                  height: `${measured}px`,
+                  marginTop: '0px',
+                }
+              : {
+                  height: '0px',
+                  marginTop: `${-gap}px`,
+                };
+
+            const animation = list.animate([start, end], {
+              duration: opening
+                ? motionMs('--dsh-ui-motion-expand', 520)
+                : motionMs('--dsh-ui-motion-base', 240),
+              easing: opening
+                ? 'cubic-bezier(0.22, 1.28, 0.36, 1)'
+                : 'cubic-bezier(0.4, 0, 0.2, 1)',
+            });
+            activeAnimations.set(list, animation);
+
+            return animation.finished.catch(() => {}).then(() => {
+              if (activeAnimations.get(list) === animation) {
+                activeAnimations.delete(list);
+                list.style.removeProperty('overflow-y');
+              }
+            });
+          };
+
+          const animateAfterOpen = (trigger) => {
+            const parent = trigger.parentElement;
+            if (parent === null || disposed) return;
+            let attempts = 0;
+            let raf = 0;
+            let finished = false;
+            const observer = new MutationObserver(() => {
+              start();
+            });
+            const cleanup = () => {
+              if (raf !== 0) cancelAnimationFrame(raf);
+              raf = 0;
+              observer.disconnect();
+              openWatchers.delete(cleanup);
+            };
+            const start = () => {
+              if (finished) return true;
+              if (disposed || reducedMotion.matches || !trigger.isConnected) {
+                finished = true;
+                cleanup();
+                return true;
+              }
+              if (trigger.getAttribute('aria-expanded') !== 'true') return false;
+              const list = trigger.nextElementSibling;
+              if (
+                !(list instanceof HTMLElement)
+                || !list.matches(TASK_LIST)
+                || list.getBoundingClientRect().height <= 0
+              ) {
+                return false;
+              }
+              finished = true;
+              cleanup();
+              if (!activeAnimations.has(list)) animateList(list, true);
+              return true;
+            };
+            const poll = () => {
+              if (start()) return;
+              attempts += 1;
+              if (attempts <= 10) {
+                raf = requestAnimationFrame(poll);
+              } else {
+                cleanup();
+              }
+            };
+            openWatchers.add(cleanup);
+            // The observer fires in the microtask right after React inserts
+            // the list, before the first paint, so no full-height frame leaks.
+            observer.observe(parent, { childList: true });
+            queueMicrotask(() => {
+              if (!start()) raf = requestAnimationFrame(poll);
+            });
+          };
+
+          const onClick = (event) => {
+            if (!(event.target instanceof Element)) return;
+            const trigger = event.target.closest(TASK_HEADER);
+            if (trigger === null) return;
+
+            if (resuming.has(trigger)) {
+              resuming.delete(trigger);
+              return;
+            }
+            if (reducedMotion.matches) return;
+
+            const expanded = trigger.getAttribute('aria-expanded');
+            if (expanded === 'false') {
+              animateAfterOpen(trigger);
+              return;
+            }
+            if (expanded !== 'true') return;
+
+            const list = trigger.nextElementSibling;
+            if (!(list instanceof HTMLElement) || !list.matches(TASK_LIST)) return;
+            if (typeof list.animate !== 'function') return;
+            if (list.getBoundingClientRect().height <= 0) return;
+
+            if (collapsing.has(trigger)) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+              return;
+            }
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            collapsing.add(trigger);
+            animateList(list, false).then(() => {
+              collapsing.delete(trigger);
+              if (!trigger.isConnected) return;
+              resuming.add(trigger);
+              trigger.click();
+            });
+          };
+
+          window.addEventListener('click', onClick, true);
+          return () => {
+            disposed = true;
+            window.removeEventListener('click', onClick, true);
+            for (const cleanup of [...openWatchers]) cleanup();
+          };
+        }, 'ui-motion: task disclosure animation');
+
+        /*
+         * Pointer light: one passive delegated listener feeds the spotlight
+         * coordinates of the hovered hero control. Updates are frame-throttled;
+         * nothing runs while the pointer is still, and inline coordinates are
+         * cleared when the plugin stops.
+         */
+        ctx.effect(() => {
+          const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+          const targets = [
+            'button[class*="_panelRow"]',
+            'button[class*="_newSession"]',
+            '[data-composer-card] button[class*="_add"]',
+            '[data-composer-card] button[class*="_trigger"]',
+            '[data-composer-card] button[class*="_primary"]',
+            'button[aria-haspopup="menu"]:has(> [class*="_avatar"])',
+          ].join(', ');
+          const touched = new Set();
+          let frame = 0;
+          let active = null;
+          let pointerX = 0;
+          let pointerY = 0;
+
+          const paint = () => {
+            frame = 0;
+            if (active === null || !active.isConnected) return;
+            const bounds = active.getBoundingClientRect();
+            active.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - bounds.left)}px`);
+            active.style.setProperty('--dsh-ui-motion-pointer-y', `${Math.round(pointerY - bounds.top)}px`);
+          };
+          const onPointerMove = (event) => {
+            if (reducedMotion.matches || !(event.target instanceof Element)) return;
+            const target = event.target.closest(targets);
+            if (target === null) return;
+            active = target;
+            touched.add(target);
+            pointerX = event.clientX;
+            pointerY = event.clientY;
+            if (frame === 0) frame = requestAnimationFrame(paint);
+          };
+
+          window.addEventListener('pointermove', onPointerMove, { passive: true });
+          return () => {
+            window.removeEventListener('pointermove', onPointerMove);
+            if (frame !== 0) cancelAnimationFrame(frame);
+            for (const element of touched) {
+              element.style.removeProperty('--dsh-ui-motion-pointer-x');
+              element.style.removeProperty('--dsh-ui-motion-pointer-y');
+            }
+            touched.clear();
+          };
+        }, 'ui-motion: pointer light');
+
+        /*
+         * Pixel Dial theme switch. DSH's palette is selected by
+         * body[data-ds-dark-theme], so that one attribute is the only theme
+         * mutation. Do not touch html[data-ds-theme-source] or inline
+         * color-scheme here: the former wakes DSH's theme coordinator and the
+         * latter forces a UA-wide color-scheme repaint, together stalling the
+         * main thread for hundreds of milliseconds. The capsule lives in the
+         * native caption row and marks itself no-drag. Its disc is driven by an
+         * exact damped-spring integrator at display refresh rate; a 9×9 lattice
+         * of SVG pixel blocks independently animates between moon and sun with
+         * paired destinations, curved trajectories and staggered arrival. The
+         * pixel cloud is intentionally slower than the disc, as on the reference.
+         * Reduced motion or a hidden page settles both springs immediately.
+         */
+        ctx.effect(() => {
+          const STORAGE_KEY = 'dsh-ui-motion.theme';
+          const html = document.documentElement;
+          const body = document.body;
+          const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+          const originalDark = body.hasAttribute('data-ds-dark-theme');
+          const originalDarkValue = body.getAttribute('data-ds-dark-theme');
+          const namespace = 'http://www.w3.org/2000/svg';
+
+          let stored = null;
+          try {
+            stored = window.localStorage.getItem(STORAGE_KEY);
+          } catch {
+            // Storage can be unavailable on locked-down hosts; toggling still works.
+          }
+          let mode = stored === 'dark' || stored === 'light'
+            ? stored
+            : (originalDark ? 'dark' : 'light');
+
+          const initialPosition = mode === 'light' ? 1 : 0;
+          const motion = { position: initialPosition, velocity: 0, target: initialPosition, frameId: 0, lastTime: 0 };
+          const pixelMotion = { position: initialPosition, velocity: 0, target: initialPosition };
+          let button = null;
+          let thumb = null;
+          let pixels = [];
+          let transitionRelease = 0;
+
+          // A 9×9 lattice keeps every pixel legible inside the titlebar capsule.
+          const gridSize = 9;
+          const gridScale = gridSize / 13;
+          const shapePoints = (shape) => {
+            const points = [];
+            const center = (gridSize + 1) / 2;
+            for (let row = 1; row <= gridSize; row += 1) {
+              for (let column = 1; column <= gridSize; column += 1) {
+                const x = column - center;
+                const y = row - center;
+                const distance = Math.hypot(x, y);
+                const rayDistance = Math.abs(Math.sin(Math.atan2(y, x) * 4));
+                const ring = Math.abs(distance - 3 * gridScale) < 0.05;
+                const visible = shape === 'moon'
+                  ? distance < 5.8 * gridScale
+                    && Math.hypot(x - 3 * gridScale, y + 2 * gridScale) > 5.2 * gridScale
+                  : distance < 2.9 * gridScale || ring
+                    || (distance > 4.2 * gridScale && distance < 6.3 * gridScale && rayDistance < 0.36);
+                if (visible) points.push({ x: column * 2 + 1, y: row * 2 + 1 });
+              }
+            }
+            return points;
+          };
+          const pairPixels = (moon, sun) => {
+            const candidates = moon.flatMap((from, moonIndex) => sun.map((to, sunIndex) => ({
+              from,
+              to,
+              moonIndex,
+              sunIndex,
+              distance: Math.hypot(to.x - from.x, to.y - from.y),
+            })));
+            candidates.sort((a, b) => a.distance - b.distance);
+            const usedMoon = new Set();
+            const usedSun = new Set();
+            const pairs = [];
+            for (const candidate of candidates) {
+              if (usedMoon.has(candidate.moonIndex) || usedSun.has(candidate.sunIndex)) continue;
+              usedMoon.add(candidate.moonIndex);
+              usedSun.add(candidate.sunIndex);
+              pairs.push(candidate);
+              if (pairs.length === moon.length) break;
+            }
+            return pairs;
+          };
+          const createPixels = (svg) => pairPixels(shapePoints('moon'), shapePoints('sun')).map((pair, index) => {
+            const dot = document.createElementNS(namespace, 'rect');
+            dot.setAttribute('width', '1.35');
+            dot.setAttribute('height', '1.35');
+            dot.setAttribute('rx', '0.2');
+            svg.appendChild(dot);
+            const direction = pair.distance
+              ? Math.atan2(pair.to.y - pair.from.y, pair.to.x - pair.from.x)
+              : index * 2.4;
+            const bend = pair.distance ? (index % 2 ? 1 : -1) * 2.2 : 0.8;
+            return {
+              ...pair,
+              dot,
+              arcX: -Math.sin(direction) * bend,
+              arcY: Math.cos(direction) * bend,
+              delay: index % 7 * 0.018,
+            };
+          });
+          const renderPixels = (progress) => {
+            for (const pixel of pixels) {
+              const local = Math.min(1, Math.max(0, (progress - pixel.delay) / (1 - pixel.delay)));
+              const eased = local * local * (3 - 2 * local);
+              const arc = 4 * eased * (1 - eased);
+              const x = pixel.from.x + (pixel.to.x - pixel.from.x) * eased + pixel.arcX * arc;
+              const y = pixel.from.y + (pixel.to.y - pixel.from.y) * eased + pixel.arcY * arc;
+              pixel.dot.setAttribute('transform', 'translate(' + x.toFixed(3) + ' ' + y.toFixed(3) + ')');
+            }
+          };
+          const renderMotion = () => {
+            if (button === null || thumb === null) return;
+            // One GPU-friendly transform on the already-promoted thumb; no
+            // inherited custom properties or layout reads on the parent.
+            thumb.style.transform = 'translate3d(' + (motion.position * 36.48).toFixed(3) + 'px, 0, 0)';
+            renderPixels(Math.min(1, Math.max(0, pixelMotion.position)));
+          };
+          const settleMotion = () => {
+            if (motion.frameId) cancelAnimationFrame(motion.frameId);
+            motion.frameId = 0;
+            motion.position = motion.target;
+            motion.velocity = 0;
+            pixelMotion.position = pixelMotion.target;
+            pixelMotion.velocity = 0;
+            renderMotion();
+          };
+          const advanceSpring = (state, elapsed, frequency, dampingRatio) => {
+            const decayRate = frequency * dampingRatio;
+            const dampedFrequency = frequency * Math.sqrt(1 - dampingRatio ** 2);
+            const displacement = state.position - state.target;
+            const decay = Math.exp(-decayRate * elapsed);
+            const cosine = Math.cos(dampedFrequency * elapsed);
+            const sine = Math.sin(dampedFrequency * elapsed);
+            state.position = state.target + decay * (
+              displacement * cosine
+              + (state.velocity + decayRate * displacement) / dampedFrequency * sine
+            );
+            state.velocity = decay * (
+              state.velocity * cosine
+              - (decayRate * state.velocity + frequency ** 2 * displacement) / dampedFrequency * sine
+            );
+          };
+          const isAtRest = (state) => Math.abs(state.position - state.target) < 0.0005
+            && Math.abs(state.velocity) < 0.005;
+          const animateMotion = (timestamp) => {
+            motion.frameId = 0;
+            const elapsed = Math.min(0.05, Math.max(0, (timestamp - motion.lastTime) / 1000));
+            motion.lastTime = timestamp;
+            // The glass disc is quick and critically settled; the pixel cloud
+            // floats after it with a softer spring so the rearrangement reads.
+            advanceSpring(motion, elapsed, 18, 0.86);
+            advanceSpring(pixelMotion, elapsed, 10, 0.92);
+            if (isAtRest(motion) && isAtRest(pixelMotion)) {
+              settleMotion();
+              return;
+            }
+            renderMotion();
+            motion.frameId = requestAnimationFrame(animateMotion);
+          };
+          const persist = (value) => {
+            try {
+              window.localStorage.setItem(STORAGE_KEY, value);
+            } catch {
+              // Session-only theme is an acceptable fallback.
+            }
+          };
+
+          button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'dsh-ui-motion-dial';
+          button.setAttribute('role', 'switch');
+          button.setAttribute('aria-label', '浅色外观');
+          button.setAttribute('data-mode', mode);
+          button.innerHTML = [
+            '<span class="dsh-ui-motion-dial__track" aria-hidden="true">',
+            '<span class="dsh-ui-motion-dial__thumb">',
+            '<svg class="dsh-ui-motion-dial__pixels" viewBox="0 0 24 24"></svg>',
+            '</span>',
+            '</span>',
+            '<span class="dsh-ui-motion-dial__tip" aria-hidden="true"></span>',
+          ].join('');
+          pixels = createPixels(button.querySelector('.dsh-ui-motion-dial__pixels'));
+          thumb = button.querySelector('.dsh-ui-motion-dial__thumb');
+          const tip = button.querySelector('.dsh-ui-motion-dial__tip');
+
+          const applyMode = (next, options) => {
+            const animate = options.animate === true;
+            const save = options.save === true;
+            const normalized = next === 'light' ? 'light' : 'dark';
+            const isLight = normalized === 'light';
+            mode = normalized;
+            if (animate) {
+              /*
+               * DSH changes palette instantly. Our hundreds of micro-interaction
+               * transitions would otherwise start on every button/row/icon at
+               * once. Mute all transitions for the one paint that swaps tokens;
+               * the dial itself still animates through JS transforms.
+               */
+              html.setAttribute('data-dsh-ui-motion-theme-switching', '');
+              const ticket = ++transitionRelease;
+              requestAnimationFrame(() => requestAnimationFrame(() => {
+                if (ticket === transitionRelease) {
+                  html.removeAttribute('data-dsh-ui-motion-theme-switching');
+                }
+              }));
+            }
+            if (body.hasAttribute('data-ds-dark-theme') === isLight) {
+              body.toggleAttribute('data-ds-dark-theme', !isLight);
+            }
+            button.dataset.mode = normalized;
+            button.setAttribute('aria-checked', String(isLight));
+            button.title = isLight ? '当前是白昼外观，点击滑入黑夜' : '当前是黑夜外观，点击滑回白昼';
+            tip.textContent = isLight ? '滑入黑夜' : '滑回白昼';
+            motion.target = isLight ? 1 : 0;
+            pixelMotion.target = motion.target;
+            if (save) persist(normalized);
+            if (!animate || reducedMotion.matches || document.hidden) {
+              settleMotion();
+            } else if (!motion.frameId) {
+              motion.lastTime = performance.now();
+              motion.frameId = requestAnimationFrame(animateMotion);
+            }
+          };
+          const onToggle = () => {
+            const next = mode === 'light' ? 'dark' : 'light';
+            applyMode(next, { animate: true, save: true });
+          };
+          const onReducedMotionChange = () => {
+            if (reducedMotion.matches) settleMotion();
+          };
+          const onVisibilityChange = () => {
+            if (document.hidden) settleMotion();
+          };
+
+          renderMotion();
+          body.appendChild(button);
+          applyMode(mode, { animate: false });
+          button.addEventListener('click', onToggle);
+          reducedMotion.addEventListener('change', onReducedMotionChange);
+          document.addEventListener('visibilitychange', onVisibilityChange);
+          window.addEventListener('pagehide', settleMotion);
+
+          // Follow a theme change initiated by DSH itself, and keep our stored
+          // preference aligned so the next mount opens in the actual mode.
+          const observer = new MutationObserver(() => {
+            const actual = body.hasAttribute('data-ds-dark-theme') ? 'dark' : 'light';
+            if (actual === mode) return;
+            applyMode(actual, { animate: true, save: true });
+          });
+          observer.observe(body, { attributes: true, attributeFilter: ['data-ds-dark-theme'] });
+
+          return () => {
+            button.removeEventListener('click', onToggle);
+            observer.disconnect();
+            reducedMotion.removeEventListener('change', onReducedMotionChange);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+            window.removeEventListener('pagehide', settleMotion);
+            if (motion.frameId) cancelAnimationFrame(motion.frameId);
+            motion.frameId = 0;
+            transitionRelease += 1;
+            html.removeAttribute('data-dsh-ui-motion-theme-switching');
+            button.remove();
+            if (originalDark) {
+              body.setAttribute('data-ds-dark-theme', originalDarkValue === null ? '' : originalDarkValue);
+            } else {
+              body.removeAttribute('data-ds-dark-theme');
+            }
+          };
+        }, 'ui-motion: pixel dial theme switch');
+
+        /*
+         * Page hierarchy transitions. DSH is a client-state router (the URL
+         * stays dsh-app://app/), so page changes are recognised by the shape
+         * of the main panel immediately before and after a click, not by URL.
+         * This covers global panels, plugin list <-> detail at any depth,
+         * tabs inside a page, and switching conversations. The observer only
+         * inspects DOM around clicks; it never intercepts navigation.
+         */
+        ctx.effect(() => {
+          const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+          let generation = 0;
+          let pendingFrame = 0;
+          let pageAnimation = null;
+
+          const snapshot = () => {
+            const panel = document.querySelector('[class*="_mainPanel"]');
+            if (!(panel instanceof HTMLElement)) return null;
+            const scope = panel.hasAttribute('data-global-panel') ? 'global' : 'session';
+            const isVisible = (element) => {
+              const rect = element.getBoundingClientRect();
+              return rect.width > 0 && rect.height > 0;
+            };
+
+            const detail = [...panel.querySelectorAll('[data-plugin-detail]')].find(isVisible);
+            if (detail !== undefined) {
+              const activeTab = detail.querySelector('[role="tab"][aria-selected="true"]');
+              const heading = detail.querySelector('[data-plugin-header-part="title"], h1, h2');
+              return {
+                panel,
+                scope,
+                signature: `${scope}:plugin-detail:${detail.getAttribute('data-plugin-detail') || ''}:${(activeTab?.textContent || '').trim()}:${(heading?.textContent || '').trim().slice(0, 60)}`,
+              };
+            }
+
+            const pluginPage = [...panel.querySelectorAll('[data-plugin-panel]')].find(isVisible);
+            if (pluginPage !== undefined) {
+              const title = pluginPage.querySelector('[data-plugin-header-part="title"], h1');
+              const activeTab = pluginPage.querySelector('[role="tab"][aria-selected="true"]');
+              return {
+                panel,
+                scope,
+                signature: `${scope}:plugin:${(title?.textContent || '').trim()}:${(activeTab?.textContent || '').trim()}`,
+              };
+            }
+
+            const conversation = [...panel.querySelectorAll('[data-conversation-content]')].find(isVisible);
+            if (conversation !== undefined) {
+              const sessionHost = conversation.hasAttribute('data-conversation-session')
+                ? conversation
+                : conversation.closest('[data-conversation-session]');
+              const session = sessionHost?.getAttribute('data-conversation-session') || '';
+              const conversationRoot = conversation.closest('[data-phase]');
+              const titleRow = (conversationRoot || panel).querySelector('[class*="_titleRow"]');
+              return {
+                panel,
+                scope,
+                signature: `${scope}:conversation:${session}:${(titleRow?.textContent || '').trim().slice(0, 80)}`,
+              };
+            }
+
+            const headings = [...panel.querySelectorAll('h1, h2, h3')]
+              .filter((heading) => heading.getBoundingClientRect().height > 0)
+              .slice(0, 3)
+              .map((heading) => (heading.textContent || '').trim().slice(0, 60))
+              .join('|');
+            return {
+              panel,
+              scope,
+              signature: `${scope}:other:${headings}:${(panel.textContent || '').trim().slice(0, 80)}`,
+            };
+          };
+
+          const playPageEnter = (next, previous, clicked) => {
+            const panel = next.panel;
+            if (!panel.isConnected) return;
+            if (pageAnimation !== null) {
+              try {
+                pageAnimation.cancel();
+              } catch {
+                // A finished animation is already detached from the panel.
+              }
+            }
+
+            const control = clicked.closest('button, a, [role="button"]');
+            const name = control === null
+              ? ''
+              : (control.getAttribute('aria-label') || control.textContent || '').trim();
+            const goingBack = /^(返回|back\b|go back\b)/i.test(name)
+              || (control !== null && control.matches('[class*="_crumb"]'));
+            const sameScope = previous.scope === next.scope;
+            const distance = sameScope ? (goingBack ? -22 : 22) : 0;
+            const rise = sameScope ? 0 : 18;
+            const tiltX = sameScope ? '0deg' : '2.2deg';
+            const tiltY = sameScope ? (goingBack ? '1.6deg' : '-1.6deg') : '0deg';
+            const origin = sameScope ? (goingBack ? 'right center' : 'left center') : 'center bottom';
+
+            pageAnimation = panel.animate([
+              {
+                opacity: 0,
+                transform: `perspective(1400px) translate3d(${distance}px, ${rise}px, 0) rotateX(${tiltX}) rotateY(${tiltY}) scale(0.972)`,
+                filter: 'blur(10px) saturate(0.78)',
+                transformOrigin: origin,
+              },
+              {
+                opacity: 1,
+                transform: 'perspective(1400px) translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) scale(1)',
+                filter: 'blur(0px) saturate(1)',
+                transformOrigin: origin,
+              },
+            ], {
+              duration: motionMs('--dsh-ui-motion-cinematic', 600),
+              easing: 'cubic-bezier(0.18, 1.24, 0.3, 1)',
+            });
+            const current = pageAnimation;
+            current.finished.catch(() => {}).then(() => {
+              if (pageAnimation === current) pageAnimation = null;
+            });
+          };
+
+          const onClick = (event) => {
+            if (reducedMotion.matches || !(event.target instanceof Element)) return;
+            const before = snapshot();
+            if (before === null) return;
+
+            const mine = ++generation;
+            let frames = 0;
+            const watch = () => {
+              if (mine !== generation) return;
+              const after = snapshot();
+              if (after !== null && after.signature !== before.signature) {
+                playPageEnter(after, before, event.target);
+                return;
+              }
+              frames += 1;
+              if (frames <= 45) {
+                pendingFrame = requestAnimationFrame(watch);
+              } else {
+                pendingFrame = 0;
+              }
+            };
+            pendingFrame = requestAnimationFrame(watch);
+          };
+
+          window.addEventListener('click', onClick, true);
+          return () => {
+            generation += 1;
+            if (pendingFrame !== 0) cancelAnimationFrame(pendingFrame);
+            window.removeEventListener('click', onClick, true);
+            if (pageAnimation !== null) {
+              try {
+                pageAnimation.cancel();
+              } catch {
+                // Nothing left to stop during teardown.
+              }
+            }
+          };
+        }, 'ui-motion: page transitions');
+      },
+    };
+  },
+});

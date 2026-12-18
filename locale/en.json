@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "UI motion",
+    "description": "Luminous Kinetics with a performance-optimized day/night switch. Theme changes now touch only DSH's body dark marker, avoiding html attributes that wake the theme coordinator and force UA-wide repaint. A one-paint transition fence stops all the plugin's micro-interaction transitions from firing at once across the app during the palette swap; the thumb is moved by a directly written composited transform, and pixel updates no longer fan out inherited custom-property styles. The persistent top-right titlebar dial keeps its recessed frosted/indigo trough, raised paper/slate key, and 9×9 square pixels morphing between moon and sun on two independent damped springs. Supports click, keyboard, persistence, and DSH theme changes. It is joined by pointer-following light, spring icons for official and third-party plugins, cascading task and detail reveals, breathing avatars, material-safe menus, and cinematic page transitions. All motion honors reduced-motion preferences."
+  }
+}
