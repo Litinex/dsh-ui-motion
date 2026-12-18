@@ -27,16 +27,6 @@ window.__ModuleLoader__.load({
     --dsh-ui-motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     --dsh-ui-motion-settle: cubic-bezier(0.22, 1.28, 0.36, 1);
   }
-  html[data-dsh-ui-motion-preset="snappy"] {
-    --dsh-ui-motion-press: 60ms;
-    --dsh-ui-motion-fast: 100ms;
-    --dsh-ui-motion-color: 120ms;
-    --dsh-ui-motion-base: 150ms;
-    --dsh-ui-motion-reveal: 190ms;
-    --dsh-ui-motion-slow: 260ms;
-    --dsh-ui-motion-expand: 300ms;
-    --dsh-ui-motion-cinematic: 330ms;
-  }
 
   /* DSH publishes theme tokens on <body>; derive all light from those values. */
   body {
@@ -1467,59 +1457,12 @@ window.__ModuleLoader__.load({
     -webkit-user-select: none;
   }
   .dsh-ui-motion-popover__title {
-    margin: 0 2px 8px;
+    margin: 0 2px 6px;
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     opacity: 0.66;
-  }
-  .dsh-ui-motion-popover__presets {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
-    padding: 3px;
-    margin-bottom: 8px;
-    border-radius: 9px;
-    background: color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 6%, transparent);
-  }
-  .dsh-ui-motion-popover__indicator {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: calc((100% - 14px) / 3);
-    height: calc(100% - 6px);
-    border-radius: 7px;
-    background: var(--dsw-alias-bg-layer-2, #ffffff);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
-    pointer-events: none;
-    z-index: 0;
-    transform-origin: left center;
-    will-change: transform;
-  }
-  .dsh-ui-motion-popover__preset {
-    position: relative;
-    z-index: 1;
-    appearance: none;
-    border: 0;
-    border-radius: 7px;
-    padding: 5px 4px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-size: 11px;
-    cursor: pointer;
-    opacity: 0.78;
-  }
-  .dsh-ui-motion-popover__preset[aria-checked="true"] {
-    color: var(--dsh-ui-motion-accent, #4176e6);
-    opacity: 1;
-  }
-  .dsh-ui-motion-popover__divider {
-    height: 1px;
-    margin: 6px 0;
-    background: color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 10%, transparent);
   }
   .dsh-ui-motion-popover__row {
     appearance: none;
@@ -1579,7 +1522,6 @@ window.__ModuleLoader__.load({
   .dsh-ui-motion-popover__row[aria-checked="true"] .dsh-ui-motion-popover__pill::after {
     transform: translate3d(12px, 0, 0);
   }
-  .dsh-ui-motion-popover__preset:focus-visible,
   .dsh-ui-motion-popover__row:focus-visible {
     outline: 2px solid var(--dsh-ui-motion-accent, #4176e6);
     outline-offset: -1px;
@@ -1618,10 +1560,6 @@ window.__ModuleLoader__.load({
         dialTipDark: '滑回白昼',
         popoverTitle: '界面动效',
         popoverAriaLabel: '界面动效偏好设置',
-        presetGroupLabel: '动效档位',
-        presetCinematic: '电影感',
-        presetSnappy: '利落',
-        presetDialOnly: '仅拨钮',
         toggleTactileSound: '轻触音效',
         toggleFollowSystem: '跟随系统外观',
       },
@@ -1633,10 +1571,6 @@ window.__ModuleLoader__.load({
         dialTipDark: 'Switch to light',
         popoverTitle: 'UI Motion',
         popoverAriaLabel: 'UI Motion preferences',
-        presetGroupLabel: 'Motion preset',
-        presetCinematic: 'Cinematic',
-        presetSnappy: 'Snappy',
-        presetDialOnly: 'Dial Only',
         toggleTactileSound: 'Tactile sound',
         toggleFollowSystem: 'Follow system',
       },
@@ -1776,16 +1710,13 @@ window.__ModuleLoader__.load({
 
     const PREFS_KEY = 'dsh-ui-motion.prefs';
     const DEFAULT_PREFS = Object.freeze({
-      preset: 'cinematic',
       tactileSound: false,
       followSystem: false,
     });
-    const VALID_PRESETS = new Set(['cinematic', 'snappy', 'dial-only']);
 
     function sanitizePrefs(raw) {
       const obj = raw && typeof raw === 'object' ? raw : {};
       return {
-        preset: VALID_PRESETS.has(obj.preset) ? obj.preset : DEFAULT_PREFS.preset,
         tactileSound: typeof obj.tactileSound === 'boolean' ? obj.tactileSound : DEFAULT_PREFS.tactileSound,
         followSystem: typeof obj.followSystem === 'boolean' ? obj.followSystem : DEFAULT_PREFS.followSystem,
       };
@@ -1872,9 +1803,6 @@ window.__ModuleLoader__.load({
         current = { ...DEFAULT_PREFS };
       }
       const listeners = new Set();
-      const applyAttributes = () => {
-        document.documentElement.setAttribute('data-dsh-ui-motion-preset', current.preset);
-      };
       const save = () => {
         try {
           window.localStorage.setItem(PREFS_KEY, JSON.stringify(current));
@@ -1884,20 +1812,15 @@ window.__ModuleLoader__.load({
       };
       return {
         get() { return current; },
-        applyAttributes,
         update(patch) {
           const prev = current;
           current = sanitizePrefs({ ...current, ...patch });
-          applyAttributes();
           save();
           for (const listener of [...listeners]) listener(current, prev);
         },
         subscribe(fn) {
           listeners.add(fn);
           return () => listeners.delete(fn);
-        },
-        clearAttributes() {
-          document.documentElement.removeAttribute('data-dsh-ui-motion-preset');
         },
       };
     }
@@ -1907,37 +1830,23 @@ window.__ModuleLoader__.load({
         const prefsStore = createPrefsStore();
         const sound = createSoundEngine(prefsStore);
         const i18n = createTranslator(ctx);
-        const isGlobalMotionEnabled = () => prefsStore.get().preset !== 'dial-only';
 
         ctx.effect(() => {
-          prefsStore.applyAttributes();
           const unsubSound = prefsStore.subscribe((next, prev) => {
             if (prev.tactileSound && !next.tactileSound) sound.dispose();
           });
           return () => {
             unsubSound();
             sound.dispose();
-            prefsStore.clearAttributes();
           };
         }, 'ui-motion: preferences');
 
         ctx.effect(() => {
           const sheet = document.createElement('style');
           sheet.setAttribute('data-dsh-ui-motion', '');
-          const syncSheet = () => {
-            sheet.textContent = (isGlobalMotionEnabled() ? CSS : '') + THEME_CSS;
-          };
-          syncSheet();
+          sheet.textContent = CSS + THEME_CSS;
           document.head.appendChild(sheet);
-          const unsub = prefsStore.subscribe((next, prev) => {
-            if ((next.preset === 'dial-only') !== (prev.preset === 'dial-only')) {
-              syncSheet();
-            }
-          });
-          return () => {
-            unsub();
-            sheet.remove();
-          };
+          return () => sheet.remove();
         }, 'ui-motion: stylesheet');
 
         /*
@@ -2089,7 +1998,7 @@ window.__ModuleLoader__.load({
               resuming.delete(trigger);
               return;
             }
-            if (reducedMotion.matches || !isGlobalMotionEnabled()) return;
+            if (reducedMotion.matches) return;
 
             const expanded = trigger.getAttribute('aria-expanded');
             if (expanded === 'false') {
@@ -2175,7 +2084,6 @@ window.__ModuleLoader__.load({
               return;
             }
             const isDial = active.matches('.dsh-ui-motion-dial');
-            if (!isDial && !isGlobalMotionEnabled()) return;
             if (activeBounds === null) activeBounds = active.getBoundingClientRect();
             if (!isDial) {
               active.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - activeBounds.left)}px`);
@@ -2196,8 +2104,6 @@ window.__ModuleLoader__.load({
             if (reducedMotion.matches || !(event.target instanceof Element)) return;
             const target = event.target.closest(targets);
             if (target === null) return;
-            const isDial = target.matches('.dsh-ui-motion-dial');
-            if (!isDial && (!isGlobalMotionEnabled())) return;
             if (target !== active) {
               active = target;
               activeBounds = null;
@@ -2298,7 +2204,7 @@ window.__ModuleLoader__.load({
           };
 
           const syncTabInk = (tablist, prevRect) => {
-            if (!tablist.isConnected || !isGlobalMotionEnabled() || reducedMotion.matches) return;
+            if (!tablist.isConnected || reducedMotion.matches) return;
             const selected = tablist.querySelector('[role="tab"][aria-selected="true"]');
             if (!(selected instanceof HTMLElement)) return;
             let bar = tablist.querySelector('.dsh-ui-motion-tab-ink');
@@ -2316,12 +2222,11 @@ window.__ModuleLoader__.load({
             const to = { left: raw.left, width: raw.width };
             const from = prevRect || lastRects.get(tablist) || null;
             lastRects.set(tablist, to);
-            const dur = prefsStore.get().preset === 'snappy' ? 220 : 360;
-            animateMorphBar(bar, from, to, 'x', dur, reducedMotion.matches);
+            animateMorphBar(bar, from, to, 'x', 360, reducedMotion.matches);
           };
 
           const syncSidebarPill = (container, selector, prevRect) => {
-            if (!container.isConnected || !isGlobalMotionEnabled() || reducedMotion.matches) return;
+            if (!container.isConnected || reducedMotion.matches) return;
             // Clear stale pills in other sidebar containers
             for (const other of [...pillHosts]) {
               if (other === container) continue;
@@ -2356,12 +2261,11 @@ window.__ModuleLoader__.load({
             const to = { left: 2, top: raw.top + 6, width: 3, height: Math.max(12, raw.height - 12) };
             const from = prevRect || lastRects.get(container) || null;
             lastRects.set(container, to);
-            const dur = prefsStore.get().preset === 'snappy' ? 220 : 340;
-            animateMorphBar(bar, from, to, 'y', dur, reducedMotion.matches);
+            animateMorphBar(bar, from, to, 'y', 340, reducedMotion.matches);
           };
 
           const onNavigate = (event) => {
-            if (reducedMotion.matches || !isGlobalMotionEnabled() || !(event.target instanceof Element)) return;
+            if (reducedMotion.matches || !(event.target instanceof Element)) return;
             if (event.type === 'keydown' && !['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
               return;
             }
@@ -2400,14 +2304,10 @@ window.__ModuleLoader__.load({
           const onReducedMotionChange = () => {
             if (reducedMotion.matches) cleanupIndicators();
           };
-          const unsub = prefsStore.subscribe((next) => {
-            if (next.preset === 'dial-only') cleanupIndicators();
-          });
           reducedMotion.addEventListener('change', onReducedMotionChange);
           window.addEventListener('click', onNavigate, true);
           window.addEventListener('keydown', onNavigate, true);
           return () => {
-            unsub();
             reducedMotion.removeEventListener('change', onReducedMotionChange);
             window.removeEventListener('click', onNavigate, true);
             window.removeEventListener('keydown', onNavigate, true);
@@ -2738,7 +2638,7 @@ window.__ModuleLoader__.load({
                 return;
               }
               activeViewTransition = transition;
-              const duration = Math.round((prefsStore.get().preset === 'snappy' ? 320 : 480) / timeScale());
+              const duration = Math.round(480 / timeScale());
               Promise.resolve(transition.ready).then(() => {
                 if (disposed || myTicket !== radialTicket) return;
                 if (typeof html.animate !== 'function') return;
@@ -2781,40 +2681,9 @@ window.__ModuleLoader__.load({
             }
             commitThemeDom();
           };
-          let lastPresetIndicatorRect = null;
-          const syncPopoverState = (animateIndicator = false) => {
+          const syncPopoverState = () => {
             if (popover === null) return;
             const prefs = prefsStore.get();
-            let activeRadio = null;
-            for (const radio of popover.querySelectorAll('[role="radio"][data-preset]')) {
-              const checked = radio.dataset.preset === prefs.preset;
-              radio.setAttribute('aria-checked', String(checked));
-              if (checked) activeRadio = radio;
-            }
-            const bar = popover.querySelector('.dsh-ui-motion-popover__indicator');
-            const group = popover.querySelector('.dsh-ui-motion-popover__presets');
-            if (bar && group && activeRadio) {
-              const gr = group.getBoundingClientRect();
-              const rr = activeRadio.getBoundingClientRect();
-              if (rr.width > 0 && gr.width > 0) {
-                const to = {
-                  left: rr.left - gr.left,
-                  top: rr.top - gr.top,
-                  width: rr.width,
-                  height: rr.height,
-                };
-                const dur = prefs.preset === 'snappy' ? 200 : 320;
-                animateMorphBar(
-                  bar,
-                  animateIndicator ? lastPresetIndicatorRect : null,
-                  to,
-                  'x',
-                  dur,
-                  reducedMotion.matches,
-                );
-                lastPresetIndicatorRect = to;
-              }
-            }
             for (const sw of popover.querySelectorAll('[role="switch"][data-pref]')) {
               const key = sw.dataset.pref;
               sw.setAttribute('aria-checked', String(Boolean(prefs[key])));
@@ -2825,7 +2694,6 @@ window.__ModuleLoader__.load({
             if (popover === null) return;
             popover.remove();
             popover = null;
-            lastPresetIndicatorRect = null;
             document.removeEventListener('pointerdown', onOutsidePointerDown, true);
             window.removeEventListener('keydown', onPopoverKeyDown, true);
             window.removeEventListener('blur', onWindowBlur);
@@ -2861,40 +2729,12 @@ window.__ModuleLoader__.load({
             panel.style.setProperty('--dsh-ui-motion-dial-right', computeDialRight());
             panel.innerHTML = [
               `<div class="dsh-ui-motion-popover__title">${i18n.t('popoverTitle')}</div>`,
-              `<div class="dsh-ui-motion-popover__presets" role="radiogroup" aria-label="${i18n.t('presetGroupLabel')}">`,
-              '<span class="dsh-ui-motion-popover__indicator" aria-hidden="true"></span>',
-              `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="cinematic">${i18n.t('presetCinematic')}</button>`,
-              `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="snappy">${i18n.t('presetSnappy')}</button>`,
-              `<button type="button" class="dsh-ui-motion-popover__preset" role="radio" data-preset="dial-only">${i18n.t('presetDialOnly')}</button>`,
-              '</div>',
-              '<div class="dsh-ui-motion-popover__divider" role="separator"></div>',
               `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="tactileSound"><span>${i18n.t('toggleTactileSound')}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
               `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="followSystem"><span>${i18n.t('toggleFollowSystem')}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
             ].join('');
 
-            panel.addEventListener('keydown', (event) => {
-              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-              if (!(event.target instanceof Element)) return;
-              const radios = [...panel.querySelectorAll('[role="radio"][data-preset]')];
-              const idx = radios.indexOf(event.target.closest('[role="radio"][data-preset]'));
-              if (idx === -1) return;
-              event.preventDefault();
-              event.stopPropagation();
-              const nextIdx = (idx + (event.key === 'ArrowRight' ? 1 : -1) + radios.length) % radios.length;
-              const targetRadio = radios[nextIdx];
-              prefsStore.update({ preset: targetRadio.dataset.preset });
-              sound.playTick();
-              targetRadio.focus();
-            });
-
             panel.addEventListener('click', (event) => {
               if (!(event.target instanceof Element)) return;
-              const radio = event.target.closest('[role="radio"][data-preset]');
-              if (radio !== null) {
-                prefsStore.update({ preset: radio.dataset.preset });
-                sound.playTick();
-                return;
-              }
               const sw = event.target.closest('[role="switch"][data-pref]');
               if (sw !== null && !sw.disabled) {
                 const key = sw.dataset.pref;
@@ -2909,8 +2749,8 @@ window.__ModuleLoader__.load({
 
             popover = panel;
             body.appendChild(panel);
-            syncPopoverState(false);
-            const focusTarget = panel.querySelector('[role="radio"][aria-checked="true"]') || panel.querySelector('button');
+            syncPopoverState();
+            const focusTarget = panel.querySelector('[role="switch"]') || panel.querySelector('button');
             focusTarget?.focus();
             document.addEventListener('pointerdown', onOutsidePointerDown, true);
             window.addEventListener('keydown', onPopoverKeyDown, true);
@@ -2974,8 +2814,8 @@ window.__ModuleLoader__.load({
             if (placementFrame === 0) placementFrame = requestAnimationFrame(syncPlacement);
           };
           const wco = navigator.windowControlsOverlay;
-          const unsubPrefs = prefsStore.subscribe((next, prev) => {
-            syncPopoverState(next.preset !== prev.preset);
+          const unsubPrefs = prefsStore.subscribe(() => {
+            syncPopoverState();
           });
           const refreshLocaleUi = () => {
             syncDialLabels();
@@ -3160,13 +3000,9 @@ window.__ModuleLoader__.load({
               }
             }
 
-            const snappy = prefsStore.get().preset === 'snappy';
-            const travel = snappy ? 14 : 22;
-            const riseAmount = snappy ? 12 : 18;
-            const blurPx = snappy ? 4 : 10;
             const sameScope = previous.scope === next.scope;
-            const distance = sameScope ? (goingBack ? -travel : travel) : 0;
-            const rise = sameScope ? 0 : riseAmount;
+            const distance = sameScope ? (goingBack ? -22 : 22) : 0;
+            const rise = sameScope ? 0 : 18;
             const tiltX = sameScope ? '0deg' : '2.2deg';
             const tiltY = sameScope ? (goingBack ? '1.6deg' : '-1.6deg') : '0deg';
             const origin = sameScope ? (goingBack ? 'right center' : 'left center') : 'center bottom';
@@ -3175,7 +3011,7 @@ window.__ModuleLoader__.load({
               {
                 opacity: 0,
                 transform: `perspective(1400px) translate3d(${distance}px, ${rise}px, 0) rotateX(${tiltX}) rotateY(${tiltY}) scale(0.972)`,
-                filter: `blur(${blurPx}px) saturate(0.78)`,
+                filter: 'blur(10px) saturate(0.78)',
                 transformOrigin: origin,
               },
               {
@@ -3185,7 +3021,7 @@ window.__ModuleLoader__.load({
                 transformOrigin: origin,
               },
             ], {
-              duration: motionMs('--dsh-ui-motion-cinematic', snappy ? 330 : 600),
+              duration: motionMs('--dsh-ui-motion-cinematic', 600),
               easing: 'cubic-bezier(0.18, 1.24, 0.3, 1)',
             });
             const current = pageAnimation;
@@ -3225,7 +3061,7 @@ window.__ModuleLoader__.load({
             pendingFrame = requestAnimationFrame(checkSignature);
           });
 
-          const canRun = () => !reducedMotion.matches && isGlobalMotionEnabled();
+          const canRun = () => !reducedMotion.matches;
 
           const arm = (goingBack) => {
             if (!canRun()) return;

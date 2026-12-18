@@ -2,7 +2,7 @@
   "name": "dsh-ui-motion",
   "version": "0.13.0",
   "private": true,
-  "description": "Luminous Physics for DeepSeek Harness: starlight Pixel Dial with radial View Transitions reveal, shared-element morphing pills, subtle magnetic pull, AI streaming conic alive-border, optional zero-dep Web Audio tactile micro-sound, right-click presets popover, adaptive placement, and EN/ZH auto-localization.",
+  "description": "Luminous Physics for DeepSeek Harness: starlight Pixel Dial with radial View Transitions reveal, shared-element morphing pills, subtle magnetic pull, AI streaming conic alive-border, optional zero-dep Web Audio tactile micro-sound, follow-system appearance, adaptive placement, and DSH locale integration.",
   "type": "module",
   "license": "MIT",
   "author": "Litinex",

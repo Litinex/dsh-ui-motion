@@ -135,18 +135,17 @@ test('loads/persists prefs safely and recovers from corrupt or throwing localSto
   const corruptStorage = new Map([['dsh-ui-motion.prefs', '{not-valid-json']]);
   const env1 = createEnv({ storage: corruptStorage, lang: 'en-US' });
   env1.runPlugin();
-  assert.equal(env1.document.documentElement.getAttribute('data-dsh-ui-motion-preset'), 'cinematic');
-  assert.equal(env1.document.documentElement.hasAttribute('data-dsh-ui-motion-pointer-light'), false);
-  assert.equal(env1.document.documentElement.hasAttribute('data-dsh-ui-motion-page-transitions'), false);
+  assert.equal(env1.document.documentElement.hasAttribute('data-dsh-ui-motion-preset'), false);
   env1.teardown();
 
-  // Unknown preset value gets clamped to cinematic; legacy feature-off keys are ignored (always forced on)
-  const invalidPreset = new Map([['dsh-ui-motion.prefs', JSON.stringify({ preset: 'turbo', pointerLight: false, pageTransitions: false, radialReveal: false, tactileSound: true })]]);
-  const env2 = createEnv({ storage: invalidPreset, lang: 'en-US' });
+  // Legacy preset / feature-off keys are ignored; only tactileSound & followSystem persist
+  const legacyStorage = new Map([['dsh-ui-motion.prefs', JSON.stringify({ preset: 'dial-only', pointerLight: false, pageTransitions: false, radialReveal: false, tactileSound: true })]]);
+  const env2 = createEnv({ storage: legacyStorage, lang: 'en-US' });
   env2.runPlugin();
-  assert.equal(env2.document.documentElement.getAttribute('data-dsh-ui-motion-preset'), 'cinematic');
-  assert.equal(env2.document.documentElement.hasAttribute('data-dsh-ui-motion-pointer-light'), false);
-  assert.equal(env2.document.documentElement.hasAttribute('data-dsh-ui-motion-page-transitions'), false);
+  assert.equal(env2.document.documentElement.hasAttribute('data-dsh-ui-motion-preset'), false);
+  env2.document.body.querySelector('.dsh-ui-motion-dial').dispatchEvent(new env2.Event('contextmenu'));
+  const sw = env2.document.body.querySelector('[role="switch"][data-pref="tactileSound"]');
+  assert.equal(sw.getAttribute('aria-checked'), 'true');
   env2.teardown();
 
   // Throwing localStorage does not crash mount or toggling
@@ -197,45 +196,20 @@ test('opens/closes preferences popover via contextmenu, Alt+Click, ContextMenu k
   env.teardown();
 });
 
-test('switches presets (cinematic / snappy / dial-only) and exposes only tactileSound and followSystem switches', () => {
+test('exposes only tactileSound and followSystem switches with no preset picker', () => {
   const env = createEnv({ lang: 'en-US' });
-  // Add a mock task disclosure to verify dial-only short-circuits click interception
-  const wrapper = env.document.createElement('div');
-  const header = env.document.createElement('button');
-  header.className = 'task_header';
-  header.setAttribute('aria-expanded', 'true');
-  const progress = env.document.createElement('span');
-  progress.className = 'task_progress';
-  header.appendChild(progress);
-  const list = env.document.createElement('ul');
-  list.className = 'task_list';
-  wrapper.appendChild(header);
-  wrapper.appendChild(list);
-  env.document.body.appendChild(wrapper);
-
   env.runPlugin();
   const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
   dial.dispatchEvent(new env.Event('contextmenu'));
   const popover = env.document.body.querySelector('.dsh-ui-motion-popover');
 
-  const snappyBtn = popover.querySelector('[role="radio"][data-preset="snappy"]');
-  const dialOnlyBtn = popover.querySelector('[role="radio"][data-preset="dial-only"]');
+  assert.equal(popover.querySelector('[role="radiogroup"]'), null, 'preset picker must be removed');
+  assert.equal(popover.querySelectorAll('[role="radio"]').length, 0, 'no preset radio buttons should exist');
   const switches = popover.querySelectorAll('[role="switch"][data-pref]');
-  assert.deepEqual(switches.map((s) => s.dataset.pref), ['tactileSound', 'followSystem'], 'popover should only keep tactileSound and followSystem switches');
-  assert.ok(snappyBtn && dialOnlyBtn);
+  assert.deepEqual(switches.map((s) => s.dataset.pref), ['tactileSound', 'followSystem']);
 
-  snappyBtn.click();
-  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-preset'), 'snappy');
-  assert.equal(snappyBtn.getAttribute('aria-checked'), 'true');
-  assert.equal(JSON.parse(env.storageMap.get('dsh-ui-motion.prefs')).preset, 'snappy');
-
-  // Switch to dial-only: task click is not intercepted
-  dialOnlyBtn.click();
-  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-preset'), 'dial-only');
-
-  const taskClick = header.click();
-  assert.equal(taskClick.defaultPrevented, false, 'dial-only must not intercept task collapse clicks');
-  assert.equal(list.animations.length, 0);
+  switches[0].click();
+  assert.deepEqual(JSON.parse(env.storageMap.get('dsh-ui-motion.prefs')), { tactileSound: true, followSystem: false });
 
   env.teardown();
 });
@@ -286,13 +260,12 @@ test('followSystem syncs with prefers-color-scheme, manual dial click turns it o
   env.teardown();
 });
 
-test('teardown removes open popover and all data-dsh-ui-motion-* attributes on html', () => {
+test('teardown removes open popover and restores all listeners cleanly', () => {
   const env = createEnv({ lang: 'zh-CN' });
   env.runPlugin();
   const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
   dial.dispatchEvent(new env.Event('contextmenu'));
-  const popover = env.document.body.querySelector('.dsh-ui-motion-popover');
-  popover.querySelector('[role="radio"][data-preset="snappy"]').click();
+  assert.ok(env.document.body.querySelector('.dsh-ui-motion-popover'));
 
   env.teardown();
   assert.equal(env.document.body.querySelector('.dsh-ui-motion-popover'), null);
@@ -347,19 +320,6 @@ test('uses View Transitions radial clip-path centered on Pixel Dial when enabled
   env.flushRaf(4, 16);
   assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-radial'), false);
   assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-theme-switching'), false);
-
-  // In snappy preset, duration scales to 320ms
-  dial.dispatchEvent(new env.Event('contextmenu'));
-  env.document.body.querySelector('[role="radio"][data-preset="snappy"]').click();
-  dial.click();
-  resolveReady();
-  await Promise.resolve();
-  await Promise.resolve();
-  assert.equal(env.document.documentElement.animations[1].options.duration, 320);
-  resolveFinished();
-  await Promise.resolve();
-  await Promise.resolve();
-  env.flushRaf(4, 16);
 
   env.teardown();
 });
@@ -574,36 +534,23 @@ test('animates page transitions on click, keyboard navigation, cached-page attri
   env.teardown();
 });
 
-test('respects dial-only and snappy preset scaling on page transitions', async () => {
-  const env = createEnv({ lang: 'en-US' });
+test('always runs cinematic page transitions regardless of legacy preset in storage', async () => {
+  const legacyStorage = new Map([['dsh-ui-motion.prefs', JSON.stringify({ preset: 'dial-only' })]]);
+  const env = createEnv({ lang: 'en-US', storage: legacyStorage });
   const { panel, convA, convB } = mountMockPages(env);
   const navBtn = env.document.createElement('button');
   env.document.body.appendChild(navBtn);
   env.runPlugin();
 
-  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
-  dial.dispatchEvent(new env.Event('contextmenu'));
-
-  // Snappy preset scales duration to 330ms, blur to 4px, and travel to 14px
-  env.document.body.querySelector('[role="radio"][data-preset="snappy"]').click();
   navBtn.click();
   convA.hidden = true;
   convB.hidden = false;
   await Promise.resolve();
   env.flushRaf(2, 16);
   assert.equal(panel.animations.length, 1);
-  assert.equal(panel.animations[0].options.duration, 330);
-  assert.match(panel.animations[0].keyframes[0].filter, /blur\(4px\)/);
-  assert.match(panel.animations[0].keyframes[0].transform, /translate3d\(14px/);
-
-  // Switching to dial-only suppresses page transitions
-  env.document.body.querySelector('[role="radio"][data-preset="dial-only"]').click();
-  navBtn.click();
-  convB.hidden = true;
-  convA.hidden = false;
-  await Promise.resolve();
-  env.flushRaf(2, 16);
-  assert.equal(panel.animations.length, 1);
+  assert.equal(panel.animations[0].options.duration, 600);
+  assert.match(panel.animations[0].keyframes[0].filter, /blur\(10px\)/);
+  assert.match(panel.animations[0].keyframes[0].transform, /translate3d\(22px/);
 
   env.teardown();
 });
@@ -633,32 +580,20 @@ test('caches pointer-light getBoundingClientRect per hovered target and invalida
   assert.equal(row._rectCalls, 2);
   assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-y'), '12px');
 
-  // Switching to dial-only stops updating pointer light coordinates
-  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
-  dial.dispatchEvent(new env.Event('contextmenu'));
-  env.document.body.querySelector('[role="radio"][data-preset="dial-only"]').click();
-  row.dispatchEvent(new env.Event('pointermove', { clientX: 99, clientY: 120 }));
-  env.flushRaf(1, 16);
-  assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '40px');
-
   env.teardown();
   assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '');
 });
 
-test('defines --dsh-ui-motion-accent and --dsh-ui-motion-ink unconditionally in THEME_CSS for dial-only and reduced-motion', () => {
+test('defines --dsh-ui-motion-accent and --dsh-ui-motion-ink unconditionally in THEME_CSS for reduced-motion', () => {
   const env = createEnv({ lang: 'en-US', reducedMotion: true });
   env.runPlugin();
-  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
-  dial.dispatchEvent(new env.Event('contextmenu'));
-  env.document.body.querySelector('[role="radio"][data-preset="dial-only"]').click();
 
   const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
   assert.match(css, /--dsh-ui-motion-accent:\s*var\(--dsw-alias-state-business-primary,\s*#4176e6\)/);
   assert.match(css, /--dsh-ui-motion-ink:\s*var\(--dsw-alias-label-primary,\s*#0f1115\)/);
-  // Ensure the token declaration is outside @media (prefers-reduced-motion: no-preference)
-  const mediaIndex = css.indexOf('@media (prefers-reduced-motion: no-preference)');
-  const tokenIndex = css.indexOf('--dsh-ui-motion-accent:');
-  assert.ok(tokenIndex >= 0 && (mediaIndex === -1 || tokenIndex < mediaIndex), 'theme tokens must sit outside no-preference media query');
+  const themeSection = css.slice(css.indexOf('/* Shared tokens stay defined'));
+  assert.match(themeSection, /--dsh-ui-motion-accent:/);
+  assert.match(themeSection, /--dsh-ui-motion-ink:/);
   env.teardown();
 });
 
@@ -721,8 +656,8 @@ test('moves focus into preferences popover on open and stops Escape propagation'
 
   dial.dispatchEvent(new env.Event('keydown', { key: 'F10', shiftKey: true }));
   const popover = env.document.body.querySelector('.dsh-ui-motion-popover[role="dialog"]');
-  const checkedRadio = popover.querySelector('[role="radio"][aria-checked="true"]');
-  assert.equal(env.document.activeElement, checkedRadio, 'opening popover should move focus to the checked preset radio');
+  const firstSwitch = popover.querySelector('[role="switch"]');
+  assert.equal(env.document.activeElement, firstSwitch, 'opening popover should move focus to the first switch');
 
   let windowSawEscape = false;
   env.window.addEventListener('keydown', (e) => {
@@ -730,14 +665,14 @@ test('moves focus into preferences popover on open and stops Escape propagation'
   }, false);
 
   const escEvt = new env.Event('keydown', { key: 'Escape' });
-  checkedRadio.dispatchEvent(escEvt);
+  firstSwitch.dispatchEvent(escEvt);
   assert.equal(env.document.body.querySelector('.dsh-ui-motion-popover'), null);
   assert.equal(env.document.activeElement, dial);
   assert.equal(windowSawEscape, false, 'Escape closing popover must not propagate to host window handlers');
   env.teardown();
 });
 
-test('morphs shared indicator pills across popover presets, conversation tabs, and sidebar rows and cleans up on teardown', async () => {
+test('morphs shared indicator pills across conversation tabs and cleans up on teardown', async () => {
   const env = createEnv({ lang: 'en-US' });
 
   // Build mock conversation tabs
@@ -758,26 +693,7 @@ test('morphs shared indicator pills across popover presets, conversation tabs, a
 
   env.runPlugin();
 
-  // 1. Popover preset segmented indicator morphs on radio click and supports ArrowRight keyboard nav
-  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
-  dial.dispatchEvent(new env.Event('contextmenu'));
-  const popover = env.document.body.querySelector('.dsh-ui-motion-popover');
-  const indicator = popover.querySelector('.dsh-ui-motion-popover__indicator');
-  assert.ok(indicator, 'popover preset group should include a morphing indicator pill');
-
-  const radios = popover.querySelectorAll('[role="radio"][data-preset]');
-  radios[0]._rect = { left: 10, top: 10, width: 70, height: 26, right: 80, bottom: 36 };
-  radios[1]._rect = { left: 84, top: 10, width: 70, height: 26, right: 154, bottom: 36 };
-  radios[2]._rect = { left: 158, top: 10, width: 70, height: 26, right: 228, bottom: 36 };
-  const presetBar = popover.querySelector('.dsh-ui-motion-popover__presets');
-  presetBar._rect = { left: 6, top: 6, width: 226, height: 34, right: 232, bottom: 40 };
-
-  radios[0].dispatchEvent(new env.Event('keydown', { key: 'ArrowRight' }));
-  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-preset'), 'snappy');
-  assert.equal(env.document.activeElement, radios[1]);
-  assert.ok(indicator.animations.length >= 1, 'preset indicator should animate on preset switch');
-
-  // 2. Conversation tab sliding ink bar animates when aria-selected moves to tab2
+  // Conversation tab sliding ink bar animates when aria-selected moves to tab2
   tab2.click();
   tab1.setAttribute('aria-selected', 'false');
   tab2.setAttribute('aria-selected', 'true');
@@ -793,18 +709,7 @@ test('morphs shared indicator pills across popover presets, conversation tabs, a
   assert.equal(tablist.querySelector('.dsh-ui-motion-tab-ink'), null, 'teardown removes tab ink bar');
 });
 
-test('positions popover indicator after DOM mount for persisted preset and respects reducedMotion on morphing indicators', async () => {
-  // Persisted snappy preset: indicator must position AFTER panel is connected to body
-  const storage = new Map([['dsh-ui-motion.prefs', JSON.stringify({ preset: 'snappy' })]]);
-  const env = createEnv({ lang: 'en-US', storage });
-  env.runPlugin();
-  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
-  dial.dispatchEvent(new env.Event('contextmenu'));
-  const popover = env.document.body.querySelector('.dsh-ui-motion-popover');
-  const indicator = popover.querySelector('.dsh-ui-motion-popover__indicator');
-  assert.notEqual(indicator.style.left, '', 'indicator must be positioned on open after DOM append');
-  env.teardown();
-
+test('respects reducedMotion on morphing indicators', async () => {
   // Reduced motion: clicking tabs/sessions must NOT inject morphing bars or mutate container position
   const rmEnv = createEnv({ lang: 'en-US', reducedMotion: true });
   const tablist = rmEnv.document.createElement('div');
