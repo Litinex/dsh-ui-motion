@@ -240,6 +240,9 @@ window.__ModuleLoader__.load({
       inset 2px 0 0 var(--dsh-ui-motion-accent),
       0 0 16px -8px color-mix(in srgb, var(--dsh-ui-motion-accent) 72%, transparent);
   }
+  [data-dsh-ui-motion-pill-active] > [role="treeitem"][data-row-key^="session:"][aria-selected="true"] {
+    box-shadow: 0 0 16px -8px color-mix(in srgb, var(--dsh-ui-motion-accent) 72%, transparent);
+  }
   [role="treeitem"][data-row-key]:focus-visible {
     background-color: var(--dsh-ui-motion-hover);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 55%, transparent);
@@ -441,6 +444,7 @@ window.__ModuleLoader__.load({
       background-color var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease),
       border-color var(--dsh-ui-motion-color) ease,
       box-shadow var(--dsh-ui-motion-slow) var(--dsh-ui-motion-ease),
+      transform var(--dsh-ui-motion-base) var(--dsh-ui-motion-settle),
       translate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-settle),
       scale var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring);
   }
@@ -640,6 +644,7 @@ window.__ModuleLoader__.load({
       color var(--dsh-ui-motion-color) ease,
       background-color var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease),
       box-shadow var(--dsh-ui-motion-slow) var(--dsh-ui-motion-ease),
+      transform var(--dsh-ui-motion-base) var(--dsh-ui-motion-settle),
       translate var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring),
       scale var(--dsh-ui-motion-slow) var(--dsh-ui-motion-spring);
   }
@@ -1758,6 +1763,7 @@ window.__ModuleLoader__.load({
       let audioCtx = null;
       const getCtx = () => {
         if (!prefsStore.get().tactileSound) return null;
+        if (audioCtx !== null && audioCtx.state === 'closed') audioCtx = null;
         if (audioCtx === null) {
           const Ctor = window.AudioContext || window.webkitAudioContext;
           if (typeof Ctor !== 'function') return null;
@@ -1819,7 +1825,7 @@ window.__ModuleLoader__.load({
           const current = audioCtx;
           audioCtx = null;
           if (current !== null) {
-            try { current.close?.(); } catch { /* already closed */ }
+            try { current.close?.()?.catch?.(() => {}); } catch { /* already closed */ }
           }
         },
       };
@@ -1880,7 +1886,11 @@ window.__ModuleLoader__.load({
 
         ctx.effect(() => {
           prefsStore.applyAttributes();
+          const unsubSound = prefsStore.subscribe((next, prev) => {
+            if (prev.tactileSound && !next.tactileSound) sound.dispose();
+          });
           return () => {
+            unsubSound();
             sound.dispose();
             prefsStore.clearAttributes();
           };
@@ -1918,7 +1928,7 @@ window.__ModuleLoader__.load({
           const resuming = new WeakSet();
           const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
           const openWatchers = new Set();
-          const celebrateTimers = new Set();
+          const celebrateTimers = new Map();
           let disposed = false;
 
           const maybeCelebrate = (trigger) => {
@@ -1930,14 +1940,17 @@ window.__ModuleLoader__.load({
             const done = Number(m[1]);
             const total = Number(m[2]);
             if (total <= 0 || done !== total) return;
+            const existing = celebrateTimers.get(lead);
+            if (existing !== undefined) clearTimeout(existing);
             lead.classList.remove('dsh-ui-motion-celebrate');
+            void lead.offsetWidth;
             lead.classList.add('dsh-ui-motion-celebrate');
             sound.playComplete();
             const tid = setTimeout(() => {
-              celebrateTimers.delete(tid);
+              celebrateTimers.delete(lead);
               lead.classList.remove('dsh-ui-motion-celebrate');
             }, Math.round(650 / timeScale()));
-            celebrateTimers.add(tid);
+            celebrateTimers.set(lead, tid);
           };
 
           const animateList = (list, opening) => {
@@ -2088,7 +2101,10 @@ window.__ModuleLoader__.load({
             disposed = true;
             window.removeEventListener('click', onClick, true);
             for (const cleanup of [...openWatchers]) cleanup();
-            for (const tid of celebrateTimers) clearTimeout(tid);
+            for (const [lead, tid] of celebrateTimers) {
+              clearTimeout(tid);
+              lead.classList.remove('dsh-ui-motion-celebrate');
+            }
             celebrateTimers.clear();
           };
         }, 'ui-motion: task disclosure animation');
@@ -2166,6 +2182,14 @@ window.__ModuleLoader__.load({
             pointerY = event.clientY;
             if (frame === 0) frame = requestAnimationFrame(paint);
           };
+          const resetAllMagnetic = () => {
+            for (const element of magTouched) {
+              element.style.setProperty('--dsh-ui-motion-mag-x', '0px');
+              element.style.setProperty('--dsh-ui-motion-mag-y', '0px');
+            }
+            active = null;
+            activeBounds = null;
+          };
           const onPointerLeave = (event) => {
             if (!(event.target instanceof Element)) return;
             if (magTouched.has(event.target)) {
@@ -2180,11 +2204,15 @@ window.__ModuleLoader__.load({
 
           window.addEventListener('pointermove', onPointerMove, { passive: true });
           window.addEventListener('pointerleave', onPointerLeave, { capture: true, passive: true });
+          window.addEventListener('pointercancel', onPointerLeave, { capture: true, passive: true });
+          window.addEventListener('blur', resetAllMagnetic);
           window.addEventListener('scroll', invalidateBounds, { capture: true, passive: true });
           window.addEventListener('resize', invalidateBounds, { passive: true });
           return () => {
             window.removeEventListener('pointermove', onPointerMove);
             window.removeEventListener('pointerleave', onPointerLeave, { capture: true });
+            window.removeEventListener('pointercancel', onPointerLeave, { capture: true });
+            window.removeEventListener('blur', resetAllMagnetic);
             window.removeEventListener('scroll', invalidateBounds, { capture: true });
             window.removeEventListener('resize', invalidateBounds);
             if (frame !== 0) cancelAnimationFrame(frame);
@@ -2212,6 +2240,8 @@ window.__ModuleLoader__.load({
           const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
           const injectedBars = new Set();
           const taggedHosts = new Set();
+          const pillHosts = new Set();
+          const originalPositions = new Map();
           const lastRects = new WeakMap();
           const pendingFrames = new Set();
 
@@ -2219,8 +2249,8 @@ window.__ModuleLoader__.load({
             const hr = host.getBoundingClientRect();
             const ir = item.getBoundingClientRect();
             return {
-              left: ir.left - hr.left,
-              top: ir.top - hr.top,
+              left: ir.left - hr.left + (host.scrollLeft || 0),
+              top: ir.top - hr.top + (host.scrollTop || 0),
               width: ir.width,
               height: ir.height,
             };
@@ -2233,10 +2263,17 @@ window.__ModuleLoader__.load({
             injectedBars.clear();
             for (const host of taggedHosts) host.removeAttribute('data-dsh-ui-motion-ink-active');
             taggedHosts.clear();
+            for (const host of pillHosts) host.removeAttribute('data-dsh-ui-motion-pill-active');
+            pillHosts.clear();
+            for (const [host, prevPos] of originalPositions) {
+              if (prevPos) host.style.position = prevPos;
+              else host.style.removeProperty('position');
+            }
+            originalPositions.clear();
           };
 
           const syncTabInk = (tablist, prevRect) => {
-            if (!tablist.isConnected || !isGlobalMotionEnabled()) return;
+            if (!tablist.isConnected || !isGlobalMotionEnabled() || reducedMotion.matches) return;
             const selected = tablist.querySelector('[role="tab"][aria-selected="true"]');
             if (!(selected instanceof HTMLElement)) return;
             let bar = tablist.querySelector('.dsh-ui-motion-tab-ink');
@@ -2249,7 +2286,9 @@ window.__ModuleLoader__.load({
               tablist.setAttribute('data-dsh-ui-motion-ink-active', '');
               taggedHosts.add(tablist);
             }
-            const to = relativeRect(tablist, selected);
+            const raw = relativeRect(tablist, selected);
+            // Only write left & width so CSS keeps bottom: -1px and height: 2px.
+            const to = { left: raw.left, width: raw.width };
             const from = prevRect || lastRects.get(tablist) || null;
             lastRects.set(tablist, to);
             const dur = prefsStore.get().preset === 'snappy' ? 220 : 360;
@@ -2257,17 +2296,36 @@ window.__ModuleLoader__.load({
           };
 
           const syncSidebarPill = (container, selector, prevRect) => {
-            if (!container.isConnected || !isGlobalMotionEnabled()) return;
+            if (!container.isConnected || !isGlobalMotionEnabled() || reducedMotion.matches) return;
+            // Clear stale pills in other sidebar containers
+            for (const other of [...pillHosts]) {
+              if (other === container) continue;
+              const stale = other.querySelector('.dsh-ui-motion-sidebar-pill');
+              if (stale) { stale.remove(); injectedBars.delete(stale); }
+              other.removeAttribute('data-dsh-ui-motion-pill-active');
+              pillHosts.delete(other);
+            }
             const selected = container.querySelector(selector);
-            if (!(selected instanceof HTMLElement)) return;
-            let bar = container.querySelector(':scope > .dsh-ui-motion-sidebar-pill');
+            if (!(selected instanceof HTMLElement)) {
+              const stale = container.querySelector('.dsh-ui-motion-sidebar-pill');
+              if (stale) { stale.remove(); injectedBars.delete(stale); }
+              container.removeAttribute('data-dsh-ui-motion-pill-active');
+              pillHosts.delete(container);
+              return;
+            }
+            let bar = container.querySelector('.dsh-ui-motion-sidebar-pill');
             if (bar === null) {
-              if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
+              if (getComputedStyle(container).position === 'static') {
+                if (!originalPositions.has(container)) originalPositions.set(container, container.style.position);
+                container.style.position = 'relative';
+              }
               bar = document.createElement('span');
               bar.className = 'dsh-ui-motion-sidebar-pill';
               bar.setAttribute('aria-hidden', 'true');
               container.appendChild(bar);
               injectedBars.add(bar);
+              container.setAttribute('data-dsh-ui-motion-pill-active', '');
+              pillHosts.add(container);
             }
             const raw = relativeRect(container, selected);
             const to = { left: 2, top: raw.top + 6, width: 3, height: Math.max(12, raw.height - 12) };
@@ -2278,14 +2336,19 @@ window.__ModuleLoader__.load({
           };
 
           const onNavigate = (event) => {
-            if (!isGlobalMotionEnabled() || !(event.target instanceof Element)) return;
+            if (reducedMotion.matches || !isGlobalMotionEnabled() || !(event.target instanceof Element)) return;
+            if (event.type === 'keydown' && !['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+              return;
+            }
             const tab = event.target.closest('[data-conversation-tabs] [role="tab"]');
             if (tab !== null) {
-              sound.playTick();
+              if (event.type === 'click') sound.playTick();
               const tablist = tab.closest('[data-conversation-tabs]');
               if (tablist !== null) {
                 const currentSelected = tablist.querySelector('[role="tab"][aria-selected="true"]');
-                const prev = currentSelected instanceof HTMLElement ? relativeRect(tablist, currentSelected) : lastRects.get(tablist);
+                const prev = currentSelected instanceof HTMLElement
+                  ? (() => { const r = relativeRect(tablist, currentSelected); return { left: r.left, width: r.width }; })()
+                  : lastRects.get(tablist);
                 const id = requestAnimationFrame(() => {
                   pendingFrames.delete(id);
                   syncTabInk(tablist, prev);
@@ -2309,13 +2372,20 @@ window.__ModuleLoader__.load({
             }
           };
 
+          const onReducedMotionChange = () => {
+            if (reducedMotion.matches) cleanupIndicators();
+          };
           const unsub = prefsStore.subscribe((next) => {
             if (next.preset === 'dial-only') cleanupIndicators();
           });
+          reducedMotion.addEventListener('change', onReducedMotionChange);
           window.addEventListener('click', onNavigate, true);
+          window.addEventListener('keydown', onNavigate, true);
           return () => {
             unsub();
+            reducedMotion.removeEventListener('change', onReducedMotionChange);
             window.removeEventListener('click', onNavigate, true);
+            window.removeEventListener('keydown', onNavigate, true);
             cleanupIndicators();
           };
         }, 'ui-motion: morphing indicators');
@@ -2815,8 +2885,8 @@ window.__ModuleLoader__.load({
             });
 
             popover = panel;
-            syncPopoverState();
             body.appendChild(panel);
+            syncPopoverState(false);
             const focusTarget = panel.querySelector('[role="radio"][aria-checked="true"]') || panel.querySelector('button');
             focusTarget?.focus();
             document.addEventListener('pointerdown', onOutsidePointerDown, true);

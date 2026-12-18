@@ -552,7 +552,7 @@ export function createEnv(options = {}) {
     }
     getBoundingClientRect() {
       this._rectCalls += 1;
-      if (this.hidden || this.style.display === 'none') {
+      if (!this.isConnected || this.hidden || this.style.display === 'none') {
         return { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 };
       }
       return { ...this._rect };

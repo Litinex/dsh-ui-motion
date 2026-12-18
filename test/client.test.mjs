@@ -805,10 +805,107 @@ test('morphs shared indicator pills across popover presets, conversation tabs, a
   env.flushRaf(2, 16);
   const ink = tablist.querySelector('.dsh-ui-motion-tab-ink');
   assert.ok(ink, 'conversation tabs should mount a sliding ink bar');
+  assert.equal(ink.style.height, '', 'tab ink must keep CSS 2px height instead of full tab height');
+  assert.equal(ink.style.top, '', 'tab ink must keep CSS bottom anchoring instead of top: 0px');
   assert.ok(ink.animations.length >= 1, 'tab ink bar should animate from old tab to new tab');
 
   env.teardown();
   assert.equal(tablist.querySelector('.dsh-ui-motion-tab-ink'), null, 'teardown removes tab ink bar');
+});
+
+test('positions popover indicator after DOM mount for persisted preset and respects reducedMotion on morphing indicators', async () => {
+  // Persisted snappy preset: indicator must position AFTER panel is connected to body
+  const storage = new Map([['dsh-ui-motion.prefs', JSON.stringify({ preset: 'snappy' })]]);
+  const env = createEnv({ lang: 'en-US', storage });
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  const popover = env.document.body.querySelector('.dsh-ui-motion-popover');
+  const indicator = popover.querySelector('.dsh-ui-motion-popover__indicator');
+  assert.notEqual(indicator.style.left, '', 'indicator must be positioned on open after DOM append');
+  env.teardown();
+
+  // Reduced motion: clicking tabs/sessions must NOT inject morphing bars or mutate container position
+  const rmEnv = createEnv({ lang: 'en-US', reducedMotion: true });
+  const tablist = rmEnv.document.createElement('div');
+  tablist.setAttribute('data-conversation-tabs', '');
+  const t1 = rmEnv.document.createElement('button');
+  t1.setAttribute('role', 'tab');
+  t1.setAttribute('aria-selected', 'true');
+  tablist.appendChild(t1);
+  rmEnv.document.body.appendChild(tablist);
+  rmEnv.runPlugin();
+  t1.click();
+  await Promise.resolve();
+  rmEnv.flushRaf(2, 16);
+  assert.equal(tablist.querySelector('.dsh-ui-motion-tab-ink'), null, 'reducedMotion must not inject tab ink');
+  rmEnv.teardown();
+});
+
+test('cleans up sidebar pill position, AudioContext on sound off, celebration class on teardown, and magnetic pull on blur', async () => {
+  const env = createEnv({ lang: 'en-US' });
+  const sidebarHost = env.document.createElement('div');
+  sidebarHost.style.position = 'static';
+  sidebarHost._rect = { left: 0, top: 0, width: 200, height: 300, right: 200, bottom: 300 };
+  const rowA = env.document.createElement('div');
+  rowA.setAttribute('role', 'treeitem');
+  rowA.setAttribute('data-row-key', 'session:a');
+  rowA.setAttribute('aria-selected', 'true');
+  rowA._rect = { left: 0, top: 20, width: 200, height: 32, right: 200, bottom: 52 };
+  sidebarHost.appendChild(rowA);
+  env.document.body.appendChild(sidebarHost);
+
+  const header = env.document.createElement('button');
+  header.className = 'task_header';
+  header.setAttribute('aria-expanded', 'false');
+  const lead = env.document.createElement('span');
+  lead.className = 'task_lead';
+  const progress = env.document.createElement('span');
+  progress.className = 'task_progress';
+  progress.textContent = '3 / 3';
+  header.appendChild(lead);
+  header.appendChild(progress);
+  env.document.body.appendChild(header);
+
+  const composer = env.document.createElement('div');
+  composer.setAttribute('data-composer-card', '');
+  const sendBtn = env.document.createElement('button');
+  sendBtn.className = 'composer_primary';
+  sendBtn._rect = { left: 100, top: 200, width: 80, height: 36, right: 180, bottom: 236 };
+  composer.appendChild(sendBtn);
+  env.document.body.appendChild(composer);
+
+  env.runPlugin();
+  const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
+  assert.match(css, /button\[class\*="_newSession"\][\s\S]{0,400}transform\s+var\(/);
+
+  // Trigger sidebar pill
+  rowA.click();
+  await Promise.resolve();
+  env.flushRaf(2, 16);
+  assert.ok(sidebarHost.querySelector('.dsh-ui-motion-sidebar-pill'));
+
+  // Enable then disable tactileSound -> AudioContext closes immediately on toggle off
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  const soundSwitch = env.document.body.querySelector('[role="switch"][data-pref="tactileSound"]');
+  soundSwitch.click();
+  assert.equal(env.audioLog.contexts.length, 1);
+  soundSwitch.click();
+  assert.equal(env.audioLog.closed, 1, 'disabling tactileSound should close AudioContext immediately');
+
+  // Magnetic pull resets on window blur
+  sendBtn.dispatchEvent(new env.Event('pointermove', { clientX: 180, clientY: 236 }));
+  env.flushRaf(1, 16);
+  env.window.dispatchEvent(new env.Event('blur', { bubbles: false }));
+  assert.equal(sendBtn.style.getPropertyValue('--dsh-ui-motion-mag-x'), '0px');
+
+  // Mid-flight celebration class is stripped cleanly on teardown, and sidebar position reverts
+  header.click();
+  assert.equal(lead.classList.contains('dsh-ui-motion-celebrate'), true);
+  env.teardown();
+  assert.equal(lead.classList.contains('dsh-ui-motion-celebrate'), false, 'teardown must strip active celebration class');
+  assert.equal(sidebarHost.style.position, 'static', 'teardown must restore host inline position');
 });
 
 test('applies subtle magnetic pull to hero buttons and dial, resets on pointerleave and teardown', () => {
