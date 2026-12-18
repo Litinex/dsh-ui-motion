@@ -1734,3 +1734,45 @@ test('tracks pointer with GPU-composited floating volumetric light orb and overh
   env.teardown();
   assert.equal(env.document.body.querySelector('.dsh-ui-motion-light-field'), null, 'teardown must remove light field');
 });
+
+test('masks ambient aurora and floating light field away from native Windows caption controls (titleBarOverlay)', () => {
+  // Windows default reserves 138px right caption inset
+  const winEnv = createEnv({ platform: 'Win32', innerWidth: 1200, innerHeight: 800 });
+  winEnv.runPlugin();
+  assert.equal(winEnv.document.documentElement.style.getPropertyValue('--dsh-ui-motion-wco-right'), '138px');
+
+  const css = winEnv.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
+  assert.match(css, /\.dsh-ui-motion-ambient[\s\S]{0,600}mask-image:[\s\S]{0,220}--dsh-ui-motion-wco-right/);
+  assert.match(css, /\.dsh-ui-motion-light-field[\s\S]{0,400}mask-image:[\s\S]{0,180}transparent\s+38px/);
+
+  // Pointer near top-right caption buttons keeps aurora focal X safely left of the cutout
+  winEnv.document.body.dispatchEvent(new winEnv.Event('pointermove', { clientX: 1180, clientY: 20 }));
+  const ambient = winEnv.document.body.querySelector('.dsh-ui-motion-ambient');
+  const ambientPct = parseFloat(ambient.style.getPropertyValue('--dsh-ui-motion-ambient-x'));
+  assert.ok(ambientPct <= 76, `expected aurora focal X <= 76% to avoid WCO cutout, got ${ambientPct}%`);
+
+  winEnv.teardown();
+  assert.equal(winEnv.document.documentElement.style.getPropertyValue('--dsh-ui-motion-wco-right'), '');
+
+  // macOS has traffic lights on left -> 0px right inset
+  const macEnv = createEnv({ platform: 'MacIntel', innerWidth: 1200 });
+  macEnv.runPlugin();
+  assert.equal(macEnv.document.documentElement.style.getPropertyValue('--dsh-ui-motion-wco-right'), '0px');
+  macEnv.teardown();
+
+  // WCO geometry updates dynamically from right controls to left controls
+  const wcoEnv = createEnv({
+    platform: 'Win32',
+    innerWidth: 1200,
+    wco: { visible: true, rect: { x: 0, y: 0, width: 1050, height: 38 } },
+  });
+  wcoEnv.runPlugin();
+  assert.equal(wcoEnv.document.documentElement.style.getPropertyValue('--dsh-ui-motion-wco-right'), '150px');
+  wcoEnv.navigator.windowControlsOverlay._setState({
+    visible: true,
+    rect: { x: 78, y: 0, width: 1122, height: 38 },
+  });
+  wcoEnv.flushRaf(2, 16);
+  assert.equal(wcoEnv.document.documentElement.style.getPropertyValue('--dsh-ui-motion-wco-right'), '0px');
+  wcoEnv.teardown();
+});

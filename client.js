@@ -1511,6 +1511,20 @@ window.__ModuleLoader__.load({
         color-mix(in srgb, var(--dsh-ui-motion-accent) 11%, transparent) 0%,
         transparent 100%
       );
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      #000 0%,
+      #000 calc(100% - var(--dsh-ui-motion-wco-right, 0px) - 120px),
+      transparent calc(100% - var(--dsh-ui-motion-wco-right, 0px) - 8px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      90deg,
+      #000 0%,
+      #000 calc(100% - var(--dsh-ui-motion-wco-right, 0px) - 120px),
+      transparent calc(100% - var(--dsh-ui-motion-wco-right, 0px) - 8px),
+      transparent 100%
+    );
     transition: opacity 420ms var(--dsh-ui-motion-ease);
   }
   body[data-ds-dark-theme] .dsh-ui-motion-ambient {
@@ -1597,6 +1611,8 @@ window.__ModuleLoader__.load({
     pointer-events: none;
     z-index: 2147482997;
     opacity: 0;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0px, transparent 38px, #000 92px);
+    mask-image: linear-gradient(180deg, transparent 0px, transparent 38px, #000 92px);
     transition: opacity 380ms var(--dsh-ui-motion-ease);
   }
   html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-light-field[data-active="1"] {
@@ -1725,14 +1741,14 @@ window.__ModuleLoader__.load({
     box-shadow:
       inset 0 1px 2px rgba(15, 23, 42, 0.14),
       inset 0 -1px 0 rgba(255, 255, 255, 0.92),
-      0 0 18px -6px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 48%, transparent);
+      0 0 10px -4px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 44%, transparent);
   }
   html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-dial[data-mode="dark"] .dsh-ui-motion-dial__track {
     box-shadow:
       inset 0 1px 3px rgba(0, 0, 0, 0.66),
       inset 0 -1px 0 rgba(255, 255, 255, 0.14),
-      0 0 22px -5px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 56%, transparent),
-      0 0 14px -4px color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 48%, transparent);
+      0 0 12px -4px color-mix(in srgb, var(--dsh-ui-motion-prism-cyan) 52%, transparent),
+      0 0 8px -3px color-mix(in srgb, var(--dsh-ui-motion-prism-violet) 44%, transparent);
   }
 
   /* Optical stacking contexts (popover retains position: fixed). */
@@ -2513,21 +2529,28 @@ window.__ModuleLoader__.load({
       };
     }
 
-    function computeDialRight() {
+    function computeTitlebarInsets() {
       const wco = navigator.windowControlsOverlay;
       if (wco && wco.visible && typeof wco.getTitlebarAreaRect === 'function') {
         try {
           const rect = wco.getTitlebarAreaRect();
           if (rect && rect.width > 0) {
             const rightInset = Math.max(0, window.innerWidth - (rect.x + rect.width));
-            return rightInset >= 40 ? `${Math.round(rightInset + 12)}px` : '16px';
+            return rightInset >= 40
+              ? { dialRight: `${Math.round(rightInset + 12)}px`, wcoRight: Math.round(rightInset) }
+              : { dialRight: '16px', wcoRight: 0 };
           }
         } catch {
           // Fall through to platform heuristic.
         }
       }
       const platform = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '';
-      return /mac/i.test(platform) ? '16px' : '148px';
+      return /mac/i.test(platform)
+        ? { dialRight: '16px', wcoRight: 0 }
+        : { dialRight: '148px', wcoRight: 138 };
+    }
+    function computeDialRight() {
+      return computeTitlebarInsets().dialRight;
     }
 
     function timeScale() {
@@ -2983,7 +3006,11 @@ window.__ModuleLoader__.load({
             }
             lightField.setAttribute('data-active', '1');
             const vw = Math.max(1, Number(window.innerWidth) || 1280);
-            const pct = Math.min(92, Math.max(8, (orbTargetX / vw) * 100));
+            const wcoRight = computeTitlebarInsets().wcoRight;
+            const maxPct = wcoRight > 0
+              ? Math.max(24, Math.min(76, ((vw - wcoRight - 140) / vw) * 100))
+              : 88;
+            const pct = Math.min(maxPct, Math.max(10, (orbTargetX / vw) * 100));
             ambient.style.setProperty('--dsh-ui-motion-ambient-x', `${pct.toFixed(1)}%`);
             if (orbRaf === 0) orbRaf = requestAnimationFrame(stepOrb);
           };
@@ -4384,9 +4411,10 @@ window.__ModuleLoader__.load({
           const syncPlacement = () => {
             placementFrame = 0;
             if (button === null) return;
-            const right = computeDialRight();
-            button.style.setProperty('--dsh-ui-motion-dial-right', right);
-            if (popover !== null) popover.style.setProperty('--dsh-ui-motion-dial-right', right);
+            const { dialRight, wcoRight } = computeTitlebarInsets();
+            html.style.setProperty('--dsh-ui-motion-wco-right', `${wcoRight}px`);
+            button.style.setProperty('--dsh-ui-motion-dial-right', dialRight);
+            if (popover !== null) popover.style.setProperty('--dsh-ui-motion-dial-right', dialRight);
           };
           const schedulePlacement = () => {
             if (placementFrame === 0) placementFrame = requestAnimationFrame(syncPlacement);
@@ -4453,6 +4481,7 @@ window.__ModuleLoader__.load({
             }
             if (placementFrame !== 0) cancelAnimationFrame(placementFrame);
             placementFrame = 0;
+            html.style.removeProperty('--dsh-ui-motion-wco-right');
             cancelRadialTransition(true);
             if (motion.frameId) cancelAnimationFrame(motion.frameId);
             motion.frameId = 0;
