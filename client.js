@@ -1418,6 +1418,18 @@ window.__ModuleLoader__.load({
     outline: 2px solid var(--dsh-ui-motion-accent, #4176e6);
     outline-offset: -1px;
   }
+  /* Radial View Transition reveal centered on the Pixel Dial. */
+  html[data-dsh-ui-motion-radial]::view-transition-old(root),
+  html[data-dsh-ui-motion-radial]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  html[data-dsh-ui-motion-radial]::view-transition-old(root) {
+    z-index: 1;
+  }
+  html[data-dsh-ui-motion-radial]::view-transition-new(root) {
+    z-index: 2;
+  }
   /* One-paint palette swap fence: no mass color transitions on the whole app. */
   html[data-dsh-ui-motion-theme-switching] *,
   html[data-dsh-ui-motion-theme-switching] *::before,
@@ -1859,6 +1871,9 @@ window.__ModuleLoader__.load({
           let popover = null;
           let pixels = [];
           let transitionRelease = 0;
+          let radialTicket = 0;
+          let activeViewTransition = null;
+          let activeRadialAnim = null;
 
           // A 9×9 lattice keeps every pixel legible inside the titlebar capsule.
           const gridSize = 9;
@@ -2008,12 +2023,139 @@ window.__ModuleLoader__.load({
           thumb = button.querySelector('.dsh-ui-motion-dial__thumb');
           const tip = button.querySelector('.dsh-ui-motion-dial__tip');
 
-          const applyMode = (next, options) => {
+          const scheduleFenceRelease = (frames = 2) => {
+            const ticket = ++transitionRelease;
+            const release = () => {
+              if (ticket === transitionRelease) {
+                html.removeAttribute('data-dsh-ui-motion-theme-switching');
+              }
+            };
+            if (frames <= 1) {
+              requestAnimationFrame(release);
+            } else {
+              requestAnimationFrame(() => requestAnimationFrame(release));
+            }
+          };
+
+          const cancelRadialTransition = (clearFence = true) => {
+            radialTicket += 1;
+            const prevAnim = activeRadialAnim;
+            activeRadialAnim = null;
+            if (prevAnim !== null) {
+              try { prevAnim.cancel(); } catch { /* already finished */ }
+            }
+            const prevTransition = activeViewTransition;
+            activeViewTransition = null;
+            if (prevTransition !== null) {
+              try { prevTransition.skipTransition?.(); } catch { /* already finished */ }
+            }
+            html.removeAttribute('data-dsh-ui-motion-radial');
+            if (clearFence) {
+              transitionRelease += 1;
+              html.removeAttribute('data-dsh-ui-motion-theme-switching');
+            }
+          };
+
+          const computeRadialGeometry = () => {
+            const vw = Math.max(1, Number(window.innerWidth) || 1280);
+            const vh = Math.max(1, Number(window.innerHeight) || 800);
+            let cx = Math.max(0, vw - 186);
+            let cy = 20;
+            try {
+              const rect = button.getBoundingClientRect();
+              if (rect && rect.width > 0 && rect.height > 0) {
+                cx = Math.min(vw, Math.max(0, Math.round(rect.left + rect.width / 2)));
+                cy = Math.min(vh, Math.max(0, Math.round(rect.top + rect.height / 2)));
+              }
+            } catch {
+              // Keep viewport top-right fallback.
+            }
+            const endRadius = Math.hypot(Math.max(cx, vw - cx), Math.max(cy, vh - cy));
+            return { cx, cy, endRadius };
+          };
+
+          const applyMode = (next, options = {}) => {
             const animate = options.animate === true;
             const save = options.save === true;
+            const radial = options.radial === true;
             const normalized = next === 'light' ? 'light' : 'dark';
             const isLight = normalized === 'light';
             mode = normalized;
+
+            const commitThemeDom = () => {
+              if (body.hasAttribute('data-ds-dark-theme') === isLight) {
+                body.toggleAttribute('data-ds-dark-theme', !isLight);
+              }
+              button.dataset.mode = normalized;
+              button.setAttribute('aria-checked', String(isLight));
+              button.title = isLight ? strings.dialTitleLight : strings.dialTitleDark;
+              tip.textContent = isLight ? strings.dialTipLight : strings.dialTipDark;
+              motion.target = isLight ? 1 : 0;
+              pixelMotion.target = motion.target;
+              if (save) persist(normalized);
+              if (!animate || reducedMotion.matches || document.hidden) {
+                settleMotion();
+              } else if (!motion.frameId) {
+                motion.lastTime = performance.now();
+                motion.frameId = requestAnimationFrame(animateMotion);
+              }
+            };
+
+            const canRadial = radial
+              && animate
+              && prefsStore.get().radialReveal
+              && typeof document.startViewTransition === 'function'
+              && !reducedMotion.matches
+              && !document.hidden;
+
+            if (canRadial) {
+              cancelRadialTransition(false);
+              const myTicket = ++radialTicket;
+              const { cx, cy, endRadius } = computeRadialGeometry();
+              html.setAttribute('data-dsh-ui-motion-theme-switching', '');
+              html.setAttribute('data-dsh-ui-motion-radial', '');
+              let transition = null;
+              let committed = false;
+              try {
+                transition = document.startViewTransition(() => {
+                  committed = true;
+                  commitThemeDom();
+                });
+              } catch {
+                html.removeAttribute('data-dsh-ui-motion-radial');
+                if (!committed) commitThemeDom();
+                scheduleFenceRelease(2);
+                return;
+              }
+              activeViewTransition = transition;
+              const duration = prefsStore.get().preset === 'snappy' ? 320 : 480;
+              Promise.resolve(transition.ready).then(() => {
+                if (myTicket !== radialTicket) return;
+                if (typeof html.animate !== 'function') return;
+                activeRadialAnim = html.animate(
+                  {
+                    clipPath: [
+                      `circle(0px at ${cx}px ${cy}px)`,
+                      `circle(${endRadius.toFixed(2)}px at ${cx}px ${cy}px)`,
+                    ],
+                  },
+                  {
+                    duration,
+                    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    pseudoElement: '::view-transition-new(root)',
+                  },
+                );
+              }).catch(() => {});
+              Promise.resolve(transition.finished).catch(() => {}).then(() => {
+                if (myTicket !== radialTicket) return;
+                activeViewTransition = null;
+                activeRadialAnim = null;
+                html.removeAttribute('data-dsh-ui-motion-radial');
+                scheduleFenceRelease(1);
+              });
+              return;
+            }
+
             if (animate) {
               /*
                * DSH changes palette instantly. Our hundreds of micro-interaction
@@ -2022,29 +2164,9 @@ window.__ModuleLoader__.load({
                * the dial itself still animates through JS transforms.
                */
               html.setAttribute('data-dsh-ui-motion-theme-switching', '');
-              const ticket = ++transitionRelease;
-              requestAnimationFrame(() => requestAnimationFrame(() => {
-                if (ticket === transitionRelease) {
-                  html.removeAttribute('data-dsh-ui-motion-theme-switching');
-                }
-              }));
+              scheduleFenceRelease(2);
             }
-            if (body.hasAttribute('data-ds-dark-theme') === isLight) {
-              body.toggleAttribute('data-ds-dark-theme', !isLight);
-            }
-            button.dataset.mode = normalized;
-            button.setAttribute('aria-checked', String(isLight));
-            button.title = isLight ? strings.dialTitleLight : strings.dialTitleDark;
-            tip.textContent = isLight ? strings.dialTipLight : strings.dialTipDark;
-            motion.target = isLight ? 1 : 0;
-            pixelMotion.target = motion.target;
-            if (save) persist(normalized);
-            if (!animate || reducedMotion.matches || document.hidden) {
-              settleMotion();
-            } else if (!motion.frameId) {
-              motion.lastTime = performance.now();
-              motion.frameId = requestAnimationFrame(animateMotion);
-            }
+            commitThemeDom();
           };
           const syncPopoverState = () => {
             if (popover === null) return;
@@ -2166,10 +2288,20 @@ window.__ModuleLoader__.load({
             if (next !== mode) applyMode(next, { animate: true, save: false, radial: false });
           };
           const onReducedMotionChange = () => {
-            if (reducedMotion.matches) settleMotion();
+            if (reducedMotion.matches) {
+              cancelRadialTransition(true);
+              settleMotion();
+            }
           };
           const onVisibilityChange = () => {
-            if (document.hidden) settleMotion();
+            if (document.hidden) {
+              cancelRadialTransition(true);
+              settleMotion();
+            }
+          };
+          const onPageHide = () => {
+            cancelRadialTransition(true);
+            settleMotion();
           };
 
           let placementFrame = 0;
@@ -2196,7 +2328,7 @@ window.__ModuleLoader__.load({
           systemDarkMedia.addEventListener('change', onSystemDarkChange);
           reducedMotion.addEventListener('change', onReducedMotionChange);
           document.addEventListener('visibilitychange', onVisibilityChange);
-          window.addEventListener('pagehide', settleMotion);
+          window.addEventListener('pagehide', onPageHide);
           window.addEventListener('resize', schedulePlacement, { passive: true });
           if (wco && typeof wco.addEventListener === 'function') {
             wco.addEventListener('geometrychange', schedulePlacement);
@@ -2222,17 +2354,16 @@ window.__ModuleLoader__.load({
             systemDarkMedia.removeEventListener('change', onSystemDarkChange);
             reducedMotion.removeEventListener('change', onReducedMotionChange);
             document.removeEventListener('visibilitychange', onVisibilityChange);
-            window.removeEventListener('pagehide', settleMotion);
+            window.removeEventListener('pagehide', onPageHide);
             window.removeEventListener('resize', schedulePlacement);
             if (wco && typeof wco.removeEventListener === 'function') {
               wco.removeEventListener('geometrychange', schedulePlacement);
             }
             if (placementFrame !== 0) cancelAnimationFrame(placementFrame);
             placementFrame = 0;
+            cancelRadialTransition(true);
             if (motion.frameId) cancelAnimationFrame(motion.frameId);
             motion.frameId = 0;
-            transitionRelease += 1;
-            html.removeAttribute('data-dsh-ui-motion-theme-switching');
             button.remove();
             if (originalDark) {
               body.setAttribute('data-ds-dark-theme', originalDarkValue === null ? '' : originalDarkValue);

@@ -309,3 +309,188 @@ test('teardown removes open popover and all data-dsh-ui-motion-* attributes on h
   assert.equal(env.windowEmitter._listenerCount(), 0);
   assert.equal(env.documentEmitter._listenerCount(), 0);
 });
+
+test('uses View Transitions radial clip-path centered on Pixel Dial when enabled and supported', async () => {
+  let resolveReady;
+  let resolveFinished;
+  let calls = 0;
+  const env = createEnv({
+    dark: false,
+    innerWidth: 1280,
+    innerHeight: 800,
+    lang: 'en-US',
+    startViewTransition(cb) {
+      calls += 1;
+      cb();
+      return {
+        ready: new Promise((r) => { resolveReady = r; }),
+        finished: new Promise((r) => { resolveFinished = r; }),
+        skipTransition() { resolveFinished(); },
+      };
+    },
+  });
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial._rect = { left: 1056, top: 1, width: 76, height: 38, right: 1132, bottom: 39 };
+
+  dial.click();
+  assert.equal(calls, 1);
+  assert.equal(env.document.body.hasAttribute('data-ds-dark-theme'), true);
+  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-radial'), true);
+  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-theme-switching'), true);
+
+  resolveReady();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(env.document.documentElement.animations.length, 1);
+  const anim = env.document.documentElement.animations[0];
+  assert.equal(anim.options.pseudoElement, '::view-transition-new(root)');
+  assert.equal(anim.options.duration, 480);
+  assert.equal(anim.keyframes.clipPath[0], 'circle(0px at 1094px 20px)');
+  assert.match(anim.keyframes.clipPath[1], /^circle\(\d+(?:\.\d+)?px at 1094px 20px\)$/);
+  assert.equal(anim.keyframes.clipPath[1].includes('NaN'), false);
+
+  resolveFinished();
+  await Promise.resolve();
+  await Promise.resolve();
+  env.flushRaf(4, 16);
+  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-radial'), false);
+  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-theme-switching'), false);
+
+  // In snappy preset, duration scales to 320ms
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  env.document.body.querySelector('[role="radio"][data-preset="snappy"]').click();
+  dial.click();
+  resolveReady();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(env.document.documentElement.animations[1].options.duration, 320);
+  resolveFinished();
+  await Promise.resolve();
+  await Promise.resolve();
+  env.flushRaf(4, 16);
+
+  env.teardown();
+});
+
+test('falls back cleanly when startViewTransition is unavailable, disabled, or throws', async () => {
+  // Missing startViewTransition
+  const env1 = createEnv({ dark: false, lang: 'en-US' });
+  env1.runPlugin();
+  env1.document.body.querySelector('.dsh-ui-motion-dial').click();
+  assert.equal(env1.document.body.hasAttribute('data-ds-dark-theme'), true);
+  assert.equal(env1.document.documentElement.hasAttribute('data-dsh-ui-motion-radial'), false);
+  env1.flushRaf(4, 16);
+  assert.equal(env1.document.documentElement.hasAttribute('data-dsh-ui-motion-theme-switching'), false);
+  env1.teardown();
+
+  // Disabled via radialReveal=false
+  let called = 0;
+  const env2 = createEnv({
+    dark: false,
+    lang: 'en-US',
+    startViewTransition(cb) { called += 1; cb(); return { ready: Promise.resolve(), finished: Promise.resolve(), skipTransition() {} }; },
+  });
+  env2.runPlugin();
+  const dial2 = env2.document.body.querySelector('.dsh-ui-motion-dial');
+  dial2.dispatchEvent(new env2.Event('contextmenu'));
+  env2.document.body.querySelector('[role="switch"][data-pref="radialReveal"]').click();
+  dial2.click();
+  assert.equal(called, 0);
+  assert.equal(env2.document.body.hasAttribute('data-ds-dark-theme'), true);
+  env2.teardown();
+
+  // Throwing startViewTransition
+  const env3 = createEnv({
+    dark: false,
+    lang: 'en-US',
+    startViewTransition() { throw new Error('ViewTransition unavailable'); },
+  });
+  env3.runPlugin();
+  env3.document.body.querySelector('.dsh-ui-motion-dial').click();
+  assert.equal(env3.document.body.hasAttribute('data-ds-dark-theme'), true);
+  assert.equal(env3.document.documentElement.hasAttribute('data-dsh-ui-motion-radial'), false);
+  env3.flushRaf(4, 16);
+  assert.equal(env3.document.documentElement.hasAttribute('data-dsh-ui-motion-theme-switching'), false);
+  env3.teardown();
+});
+
+test('rapid double-click skips active View Transition and never leaves radial/switching attributes stuck', async () => {
+  const transitions = [];
+  const env = createEnv({
+    dark: false,
+    lang: 'en-US',
+    startViewTransition(cb) {
+      let resolveReady;
+      let resolveFinished;
+      const entry = {
+        skipped: false,
+        ready: new Promise((r) => { resolveReady = r; }),
+        finished: new Promise((r) => { resolveFinished = r; }),
+        skipTransition() {
+          entry.skipped = true;
+          resolveFinished();
+        },
+        _resolveReady() { resolveReady(); },
+        _resolveFinished() { resolveFinished(); },
+      };
+      transitions.push(entry);
+      cb();
+      return entry;
+    },
+  });
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+
+  dial.click();
+  dial.click();
+  assert.equal(transitions.length, 2);
+  assert.equal(transitions[0].skipped, true, 'first transition must be skipped on rapid second click');
+  assert.equal(env.document.body.hasAttribute('data-ds-dark-theme'), false);
+
+  transitions[1]._resolveReady();
+  transitions[1]._resolveFinished();
+  await Promise.resolve();
+  await Promise.resolve();
+  env.flushRaf(5, 16);
+  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-radial'), false);
+  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-theme-switching'), false);
+  env.teardown();
+});
+
+test('handles zero-sized Pixel Dial rect safely and cancels mid-flight View Transition on teardown', async () => {
+  let skipped = false;
+  let resolveReady;
+  const env = createEnv({
+    dark: false,
+    innerWidth: 1200,
+    innerHeight: 800,
+    lang: 'en-US',
+    startViewTransition(cb) {
+      cb();
+      return {
+        ready: new Promise((r) => { resolveReady = r; }),
+        finished: new Promise(() => {}),
+        skipTransition() { skipped = true; },
+      };
+    },
+  });
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial._rect = { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 };
+
+  dial.click();
+  resolveReady();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(env.document.documentElement.animations.length, 1);
+  const anim = env.document.documentElement.animations[0];
+  assert.equal(anim.keyframes.clipPath[0].includes('NaN'), false);
+  assert.equal(anim.keyframes.clipPath[1].includes('NaN'), false);
+
+  env.teardown();
+  assert.equal(skipped, true, 'teardown must skip active View Transition');
+  assert.equal(anim.cancelled, true, 'teardown must cancel active clipPath animation');
+  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-radial'), false);
+  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-theme-switching'), false);
+});
