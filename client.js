@@ -1474,41 +1474,61 @@ window.__ModuleLoader__.load({
   }
   .dsh-ui-motion-ripple {
     position: fixed;
-    width: 44px;
-    height: 44px;
-    margin: -22px 0 0 -22px;
+    width: 96px;
+    height: 96px;
+    margin: -48px 0 0 -48px;
     border-radius: 50%;
     pointer-events: none;
     z-index: 2147482999;
     background: radial-gradient(
       circle,
-      color-mix(in srgb, var(--dsh-ui-motion-accent) 32%, transparent) 0%,
-      color-mix(in srgb, var(--dsh-ui-motion-accent) 14%, transparent) 52%,
-      transparent 72%
+      rgba(255, 255, 255, 0.62) 0%,
+      rgba(255, 255, 255, 0.28) 34%,
+      rgba(255, 255, 255, 0.08) 60%,
+      transparent 78%
     );
     will-change: transform, opacity;
   }
+  .dsh-ui-motion-ripple::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 38px;
+    height: 38px;
+    margin: -19px 0 0 -19px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(
+      circle,
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(255, 255, 255, 0.42) 46%,
+      transparent 78%
+    );
+  }
 
-  /* 15. Ambient top-edge aurora glow, breathing gently during AI streaming. */
+  /* 15. Overhead silver-white skylight veil gliding with pointer X, breathing during AI streaming. */
   .dsh-ui-motion-ambient {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
-    height: 54px;
+    height: 64px;
     pointer-events: none;
     z-index: 2147482998;
-    opacity: 0.52;
+    opacity: 0.58;
     background:
       linear-gradient(
         90deg,
-        transparent 10%,
-        color-mix(in srgb, var(--dsh-ui-motion-accent) 34%, transparent) 50%,
-        transparent 90%
-      ) top / 100% 1.5px no-repeat,
+        transparent 6%,
+        rgba(148, 163, 184, 0.24) calc(var(--dsh-ui-motion-ambient-x, 50%) - 18%),
+        rgba(255, 255, 255, 0.82) var(--dsh-ui-motion-ambient-x, 50%),
+        rgba(148, 163, 184, 0.24) calc(var(--dsh-ui-motion-ambient-x, 50%) + 18%),
+        transparent 94%
+      ) top / 100% 1px no-repeat,
       radial-gradient(
-        52% 100% at 50% 0%,
-        color-mix(in srgb, var(--dsh-ui-motion-accent) 11%, transparent) 0%,
+        38% 100% at var(--dsh-ui-motion-ambient-x, 50%) 0%,
+        rgba(148, 163, 184, 0.12) 0%,
         transparent 100%
       );
     -webkit-mask-image: linear-gradient(
@@ -1528,108 +1548,6 @@ window.__ModuleLoader__.load({
     transition: opacity 420ms var(--dsh-ui-motion-ease);
   }
   body[data-ds-dark-theme] .dsh-ui-motion-ambient {
-    opacity: 0.78;
-  }
-  @keyframes dsh-ui-motion-aurora-breathe {
-    0%, 100% { opacity: 0.68; }
-    50% { opacity: 1; }
-  }
-  body:has(
-    [data-composer-card][data-streaming="true"],
-    [data-composer-card] button[class*="_primary"][data-state="stop"],
-    [data-composer-card] button[class*="_primary"][aria-label*="Stop" i],
-    [data-composer-card] button[class*="_primary"][aria-label*="停止"]
-  ) .dsh-ui-motion-ambient {
-    animation: dsh-ui-motion-aurora-breathe 3.2s ease-in-out infinite;
-  }
-
-  /*
-   * 16. Immersive Light Sense — HarmonyOS Frosted Crystal Optics (additive theme).
-   * Pure achromatic physical light scattered inside smoked/frosted glass with
-   * razor-sharp 1px–1.5px pure-white total-internal-reflection bevel rims.
-   * Strictly scoped under html[data-dsh-ui-motion-theme="immersive"] so
-   * Classic mode preserves 100% of v0.13 behavior unchanged.
-   */
-  html[data-dsh-ui-motion-theme="immersive"],
-  html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="balanced"] {
-    --dsh-ui-motion-light-radius: 176px;
-    --dsh-ui-motion-rim-radius: 152px;
-    --dsh-ui-motion-press-radius: 184px;
-    --dsh-ui-motion-rim-width: 1px;
-    --dsh-ui-motion-surface-opacity: 0.78;
-    --dsh-ui-motion-rim-opacity: 0.88;
-    --dsh-ui-motion-prox-opacity: 0.72;
-    --dsh-ui-motion-press-opacity: 0.92;
-  }
-  html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="weak"] {
-    --dsh-ui-motion-light-radius: 128px;
-    --dsh-ui-motion-rim-radius: 108px;
-    --dsh-ui-motion-press-radius: 136px;
-    --dsh-ui-motion-rim-width: 1px;
-    --dsh-ui-motion-surface-opacity: 0.45;
-    --dsh-ui-motion-rim-opacity: 0.56;
-    --dsh-ui-motion-prox-opacity: 0;
-    --dsh-ui-motion-press-opacity: 0.68;
-  }
-  html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="strong"] {
-    --dsh-ui-motion-light-radius: 236px;
-    --dsh-ui-motion-rim-radius: 204px;
-    --dsh-ui-motion-press-radius: 248px;
-    --dsh-ui-motion-rim-width: 1.5px;
-    --dsh-ui-motion-surface-opacity: 1;
-    --dsh-ui-motion-rim-opacity: 1;
-    --dsh-ui-motion-prox-opacity: 0.96;
-    --dsh-ui-motion-press-opacity: 1;
-  }
-  html[data-dsh-ui-motion-theme="immersive"] body {
-    --dsh-ui-motion-specular-core: #ffffff;
-    --dsh-ui-motion-specular-mid: rgba(148, 163, 184, 0.58);
-    --dsh-ui-motion-diffuse-core: rgba(255, 255, 255, 0.96);
-    --dsh-ui-motion-diffuse-tint: rgba(203, 213, 225, 0.44);
-    --dsh-ui-motion-press-core: #ffffff;
-    --dsh-ui-motion-press-mid: rgba(226, 232, 240, 0.78);
-    --dsh-ui-motion-press-edge: rgba(148, 163, 184, 0.24);
-    --dsh-ui-motion-glass-bg: rgba(241, 245, 249, 0.72);
-    --dsh-ui-motion-glass-rim: rgba(15, 23, 42, 0.11);
-  }
-  html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] {
-    --dsh-ui-motion-specular-core: #ffffff;
-    --dsh-ui-motion-specular-mid: rgba(255, 255, 255, 0.56);
-    --dsh-ui-motion-diffuse-core: rgba(255, 255, 255, 0.36);
-    --dsh-ui-motion-diffuse-tint: rgba(255, 255, 255, 0.14);
-    --dsh-ui-motion-press-core: rgba(255, 255, 255, 0.68);
-    --dsh-ui-motion-press-mid: rgba(255, 255, 255, 0.36);
-    --dsh-ui-motion-press-edge: rgba(255, 255, 255, 0.12);
-    --dsh-ui-motion-glass-bg: rgba(42, 44, 50, 0.58);
-    --dsh-ui-motion-glass-rim: rgba(255, 255, 255, 0.16);
-  }
-  html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="strong"] body[data-ds-dark-theme] {
-    --dsh-ui-motion-diffuse-core: rgba(255, 255, 255, 0.44);
-    --dsh-ui-motion-diffuse-tint: rgba(255, 255, 255, 0.18);
-    --dsh-ui-motion-press-core: rgba(255, 255, 255, 0.78);
-    --dsh-ui-motion-press-mid: rgba(255, 255, 255, 0.44);
-  }
-
-  /* Clean achromatic silver-white skylight veil gliding gently with pointer X. */
-  html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-ambient {
-    height: 64px;
-    opacity: 0.58;
-    background:
-      linear-gradient(
-        90deg,
-        transparent 6%,
-        rgba(148, 163, 184, 0.24) calc(var(--dsh-ui-motion-ambient-x, 50%) - 18%),
-        rgba(255, 255, 255, 0.82) var(--dsh-ui-motion-ambient-x, 50%),
-        rgba(148, 163, 184, 0.24) calc(var(--dsh-ui-motion-ambient-x, 50%) + 18%),
-        transparent 94%
-      ) top / 100% 1px no-repeat,
-      radial-gradient(
-        38% 100% at var(--dsh-ui-motion-ambient-x, 50%) 0%,
-        rgba(148, 163, 184, 0.12) 0%,
-        transparent 100%
-      );
-  }
-  html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] .dsh-ui-motion-ambient {
     opacity: 0.82;
     background:
       linear-gradient(
@@ -1647,19 +1565,95 @@ window.__ModuleLoader__.load({
         transparent 100%
       );
   }
-  html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="weak"] .dsh-ui-motion-ambient {
+  html[data-dsh-ui-motion-light="weak"] .dsh-ui-motion-ambient {
     opacity: 0.4;
   }
-  html[data-dsh-ui-motion-theme="immersive"][data-dsh-ui-motion-light="strong"] .dsh-ui-motion-ambient {
+  html[data-dsh-ui-motion-light="strong"] .dsh-ui-motion-ambient {
     height: 82px;
     opacity: 0.96;
   }
+  @keyframes dsh-ui-motion-aurora-breathe {
+    0%, 100% { opacity: 0.68; }
+    50% { opacity: 1; }
+  }
+  body:has(
+    [data-composer-card][data-streaming="true"],
+    [data-composer-card] button[class*="_primary"][data-state="stop"],
+    [data-composer-card] button[class*="_primary"][aria-label*="Stop" i],
+    [data-composer-card] button[class*="_primary"][aria-label*="停止"]
+  ) .dsh-ui-motion-ambient {
+    animation: dsh-ui-motion-aurora-breathe 3.2s ease-in-out infinite;
+  }
+
+  /*
+   * 16. Immersive Light Sense — HarmonyOS Frosted Crystal Optics.
+   * Pure achromatic physical light scattered inside smoked/frosted glass with
+   * razor-sharp 1px–1.5px pure-white total-internal-reflection bevel rims.
+   */
+  :root,
+  html[data-dsh-ui-motion-light="balanced"] {
+    --dsh-ui-motion-light-radius: 176px;
+    --dsh-ui-motion-rim-radius: 152px;
+    --dsh-ui-motion-press-radius: 184px;
+    --dsh-ui-motion-rim-width: 1px;
+    --dsh-ui-motion-surface-opacity: 0.78;
+    --dsh-ui-motion-rim-opacity: 0.88;
+    --dsh-ui-motion-prox-opacity: 0.72;
+    --dsh-ui-motion-press-opacity: 0.92;
+  }
+  html[data-dsh-ui-motion-light="weak"] {
+    --dsh-ui-motion-light-radius: 128px;
+    --dsh-ui-motion-rim-radius: 108px;
+    --dsh-ui-motion-press-radius: 136px;
+    --dsh-ui-motion-rim-width: 1px;
+    --dsh-ui-motion-surface-opacity: 0.45;
+    --dsh-ui-motion-rim-opacity: 0.56;
+    --dsh-ui-motion-prox-opacity: 0;
+    --dsh-ui-motion-press-opacity: 0.68;
+  }
+  html[data-dsh-ui-motion-light="strong"] {
+    --dsh-ui-motion-light-radius: 236px;
+    --dsh-ui-motion-rim-radius: 204px;
+    --dsh-ui-motion-press-radius: 248px;
+    --dsh-ui-motion-rim-width: 1.5px;
+    --dsh-ui-motion-surface-opacity: 1;
+    --dsh-ui-motion-rim-opacity: 1;
+    --dsh-ui-motion-prox-opacity: 0.96;
+    --dsh-ui-motion-press-opacity: 1;
+  }
+  body {
+    --dsh-ui-motion-specular-core: #ffffff;
+    --dsh-ui-motion-specular-mid: rgba(148, 163, 184, 0.58);
+    --dsh-ui-motion-diffuse-core: rgba(255, 255, 255, 0.96);
+    --dsh-ui-motion-diffuse-tint: rgba(203, 213, 225, 0.44);
+    --dsh-ui-motion-press-core: #ffffff;
+    --dsh-ui-motion-press-mid: rgba(226, 232, 240, 0.78);
+    --dsh-ui-motion-press-edge: rgba(148, 163, 184, 0.24);
+    --dsh-ui-motion-glass-bg: rgba(241, 245, 249, 0.72);
+    --dsh-ui-motion-glass-rim: rgba(15, 23, 42, 0.11);
+  }
+  body[data-ds-dark-theme] {
+    --dsh-ui-motion-specular-core: #ffffff;
+    --dsh-ui-motion-specular-mid: rgba(255, 255, 255, 0.56);
+    --dsh-ui-motion-diffuse-core: rgba(255, 255, 255, 0.36);
+    --dsh-ui-motion-diffuse-tint: rgba(255, 255, 255, 0.14);
+    --dsh-ui-motion-press-core: rgba(255, 255, 255, 0.68);
+    --dsh-ui-motion-press-mid: rgba(255, 255, 255, 0.36);
+    --dsh-ui-motion-press-edge: rgba(255, 255, 255, 0.12);
+    --dsh-ui-motion-glass-bg: rgba(42, 44, 50, 0.58);
+    --dsh-ui-motion-glass-rim: rgba(255, 255, 255, 0.16);
+  }
+  html[data-dsh-ui-motion-light="strong"] body[data-ds-dark-theme] {
+    --dsh-ui-motion-diffuse-core: rgba(255, 255, 255, 0.44);
+    --dsh-ui-motion-diffuse-tint: rgba(255, 255, 255, 0.18);
+    --dsh-ui-motion-press-core: rgba(255, 255, 255, 0.78);
+    --dsh-ui-motion-press-mid: rgba(255, 255, 255, 0.44);
+  }
 
   /* Smoked / frosted crystal surfaces with crisp 1px silver glass perimeter. */
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card],
-  html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-popover,
-  html[data-dsh-ui-motion-theme="immersive"] pre,
-  html[data-dsh-ui-motion-theme="immersive"] [role="dialog"] {
+  [data-composer-card],
+  pre,
+  [role="dialog"] {
     background: var(--dsh-ui-motion-glass-bg);
     backdrop-filter: blur(24px) saturate(1.35);
     -webkit-backdrop-filter: blur(24px) saturate(1.35);
@@ -1668,23 +1662,22 @@ window.__ModuleLoader__.load({
       inset 0 1px 0 rgba(255, 255, 255, 0.42),
       0 10px 28px -16px rgba(15, 23, 42, 0.18);
   }
-  html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] [data-composer-card],
-  html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] .dsh-ui-motion-popover,
-  html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] pre,
-  html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] [role="dialog"] {
+  body[data-ds-dark-theme] [data-composer-card],
+  body[data-ds-dark-theme] pre,
+  body[data-ds-dark-theme] [role="dialog"] {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.16),
       inset 0 -1px 0 rgba(255, 255, 255, 0.06),
       0 14px 36px -14px rgba(0, 0, 0, 0.56);
   }
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]:focus-within {
+  [data-composer-card]:focus-within {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.48),
       0 0 0 1px rgba(255, 255, 255, 0.22),
       0 16px 40px -16px rgba(0, 0, 0, 0.42);
   }
-  /* Pure crystal-white + cool ice-silver AI streaming conic beam in Immersive Light mode. */
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]::after {
+  /* Pure crystal-white + cool ice-silver AI streaming conic beam. */
+  [data-composer-card]::after {
     z-index: 2;
     padding: 1.5px;
     background: conic-gradient(
@@ -1697,58 +1690,39 @@ window.__ModuleLoader__.load({
       transparent 316deg
     );
   }
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]:focus-within::after {
+  [data-composer-card]:focus-within::after {
     opacity: 0.56;
   }
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card][data-streaming="true"]::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]:has(button[class*="_primary"][data-state="stop"])::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]:has(button[class*="_primary"][aria-label*="Stop" i])::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]:has(button[class*="_primary"][aria-label*="停止"])::after {
+  [data-composer-card][data-streaming="true"]::after,
+  [data-composer-card]:has(button[class*="_primary"][data-state="stop"])::after,
+  [data-composer-card]:has(button[class*="_primary"][aria-label*="Stop" i])::after,
+  [data-composer-card]:has(button[class*="_primary"][aria-label*="停止"])::after {
     opacity: 1;
     filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.45));
   }
-  html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-dial__track {
-    backdrop-filter: blur(18px) saturate(1.3);
-    -webkit-backdrop-filter: blur(18px) saturate(1.3);
-    box-shadow:
-      inset 0 1px 2px rgba(15, 23, 42, 0.14),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.92),
-      0 0 10px -4px rgba(255, 255, 255, 0.55);
-  }
-  html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-dial[data-mode="dark"] .dsh-ui-motion-dial__track {
-    border-color: rgba(255, 255, 255, 0.2);
-    background: rgba(42, 44, 50, 0.64);
-    box-shadow:
-      inset 0 1px 3px rgba(0, 0, 0, 0.62),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.18),
-      0 0 10px -4px rgba(255, 255, 255, 0.28);
-  }
 
-  /* Optical stacking contexts (popover retains position: fixed). */
-  html[data-dsh-ui-motion-theme="immersive"] [role="treeitem"][data-row-key],
-  html[data-dsh-ui-motion-theme="immersive"] li[data-files-entry] > div:first-child:has(> button),
-  html[data-dsh-ui-motion-theme="immersive"] pre,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card],
-  html[data-dsh-ui-motion-theme="immersive"] [data-conversation-tabs] [role="tab"],
-  html[data-dsh-ui-motion-theme="immersive"] [role="menuitem"]:not([aria-disabled="true"]):not(:disabled) {
+  /* Optical stacking contexts (popover retains position: fixed in THEME_CSS). */
+  [role="treeitem"][data-row-key],
+  li[data-files-entry] > div:first-child:has(> button),
+  pre,
+  [data-composer-card],
+  [data-conversation-tabs] [role="tab"],
+  [role="menuitem"]:not([aria-disabled="true"]):not(:disabled) {
     position: relative;
-    isolation: isolate;
-  }
-  html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-popover {
     isolation: isolate;
   }
 
   /* Layer 1: Internal frosted-glass Gaussian white light scattering (clipped cleanly to radius). */
-  html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"]::before,
-  html[data-dsh-ui-motion-theme="immersive"] button[class*="_newSession"]::before,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"]::before,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_trigger"]::before,
-  html[data-dsh-ui-motion-theme="immersive"] button[aria-haspopup="menu"]:has(> [class*="_avatar"])::before,
-  html[data-dsh-ui-motion-theme="immersive"] [role="treeitem"][data-row-key]::before,
-  html[data-dsh-ui-motion-theme="immersive"] li[data-files-entry] > div:first-child:has(> button)::before,
-  html[data-dsh-ui-motion-theme="immersive"] pre::before,
-  html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-popover::before,
-  html[data-dsh-ui-motion-theme="immersive"] [role="menuitem"]:not([aria-disabled="true"]):not(:disabled)::before {
+  button[class*="_panelRow"]::before,
+  button[class*="_newSession"]::before,
+  [data-composer-card] button[class*="_add"]::before,
+  [data-composer-card] button[class*="_trigger"]::before,
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"])::before,
+  [role="treeitem"][data-row-key]::before,
+  li[data-files-entry] > div:first-child:has(> button)::before,
+  pre::before,
+  .dsh-ui-motion-popover::before,
+  [role="menuitem"]:not([aria-disabled="true"]):not(:disabled)::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -1764,7 +1738,7 @@ window.__ModuleLoader__.load({
     );
     transition: opacity var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease);
   }
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"]::before {
+  [data-composer-card] button[class*="_primary"]::before {
     background: radial-gradient(
       110px circle at var(--dsh-ui-motion-pointer-x, -999px) var(--dsh-ui-motion-pointer-y, -999px),
       rgba(255, 255, 255, 0.34) 0%,
@@ -1772,10 +1746,10 @@ window.__ModuleLoader__.load({
       transparent 76%
     );
   }
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"]:not(:disabled):hover {
+  [data-composer-card] button[class*="_primary"]:not(:disabled):hover {
     text-shadow: 0 1px 3px rgba(9, 14, 25, 0.42);
   }
-  html[data-dsh-ui-motion-theme="immersive"] [data-conversation-tabs] [role="tab"]::before {
+  [data-conversation-tabs] [role="tab"]::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -1800,17 +1774,17 @@ window.__ModuleLoader__.load({
   }
 
   /* Layer 2: Razor-sharp 1px–1.5px pure-white crystal total-internal-reflection bevel rim. */
-  html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"]::after,
-  html[data-dsh-ui-motion-theme="immersive"] button[class*="_newSession"]::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"]::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_trigger"]::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"]::after,
-  html[data-dsh-ui-motion-theme="immersive"] button[aria-haspopup="menu"]:has(> [class*="_avatar"])::after,
-  html[data-dsh-ui-motion-theme="immersive"] [role="treeitem"][data-row-key]::after,
-  html[data-dsh-ui-motion-theme="immersive"] li[data-files-entry] > div:first-child:has(> button)::after,
-  html[data-dsh-ui-motion-theme="immersive"] pre::after,
-  html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-popover::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]::before {
+  button[class*="_panelRow"]::after,
+  button[class*="_newSession"]::after,
+  [data-composer-card] button[class*="_add"]::after,
+  [data-composer-card] button[class*="_trigger"]::after,
+  [data-composer-card] button[class*="_primary"]::after,
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"])::after,
+  [role="treeitem"][data-row-key]::after,
+  li[data-files-entry] > div:first-child:has(> button)::after,
+  pre::after,
+  .dsh-ui-motion-popover::after,
+  [data-composer-card]::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -1832,7 +1806,7 @@ window.__ModuleLoader__.load({
     mask-composite: exclude;
     transition: opacity var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease);
   }
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"]::after {
+  [data-composer-card] button[class*="_primary"]::after {
     background: radial-gradient(
       var(--dsh-ui-motion-rim-radius, 152px) circle at var(--dsh-ui-motion-pointer-x, -999px) var(--dsh-ui-motion-pointer-y, -999px),
       #ffffff 0%,
@@ -1842,52 +1816,52 @@ window.__ModuleLoader__.load({
   }
 
   @media (hover: hover) and (pointer: fine) {
-    html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"]:hover::before,
-    html[data-dsh-ui-motion-theme="immersive"] button[class*="_newSession"]:hover::before,
-    html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"]:not(:disabled):hover::before,
-    html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_trigger"]:not(:disabled):hover::before,
-    html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"]:not(:disabled):hover::before,
-    html[data-dsh-ui-motion-theme="immersive"] button[aria-haspopup="menu"]:has(> [class*="_avatar"]):hover::before,
-    html[data-dsh-ui-motion-theme="immersive"] [role="treeitem"][data-row-key]:hover::before,
-    html[data-dsh-ui-motion-theme="immersive"] li[data-files-entry] > div:first-child:has(> button):hover::before,
-    html[data-dsh-ui-motion-theme="immersive"] pre:hover::before,
-    html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-popover:hover::before,
-    html[data-dsh-ui-motion-theme="immersive"] [data-conversation-tabs] [role="tab"]:hover::before,
-    html[data-dsh-ui-motion-theme="immersive"] [role="menuitem"]:not([aria-disabled="true"]):not(:disabled):hover::before {
+    button[class*="_panelRow"]:hover::before,
+    button[class*="_newSession"]:hover::before,
+    [data-composer-card] button[class*="_add"]:not(:disabled):hover::before,
+    [data-composer-card] button[class*="_trigger"]:not(:disabled):hover::before,
+    [data-composer-card] button[class*="_primary"]:not(:disabled):hover::before,
+    button[aria-haspopup="menu"]:has(> [class*="_avatar"]):hover::before,
+    [role="treeitem"][data-row-key]:hover::before,
+    li[data-files-entry] > div:first-child:has(> button):hover::before,
+    pre:hover::before,
+    .dsh-ui-motion-popover:hover::before,
+    [data-conversation-tabs] [role="tab"]:hover::before,
+    [role="menuitem"]:not([aria-disabled="true"]):not(:disabled):hover::before {
       opacity: var(--dsh-ui-motion-surface-opacity, 0.78);
     }
-    html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"]:hover::after,
-    html[data-dsh-ui-motion-theme="immersive"] button[class*="_newSession"]:hover::after,
-    html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"]:not(:disabled):hover::after,
-    html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_trigger"]:not(:disabled):hover::after,
-    html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"]:not(:disabled):hover::after,
-    html[data-dsh-ui-motion-theme="immersive"] button[aria-haspopup="menu"]:has(> [class*="_avatar"]):hover::after,
-    html[data-dsh-ui-motion-theme="immersive"] [role="treeitem"][data-row-key]:hover::after,
-    html[data-dsh-ui-motion-theme="immersive"] li[data-files-entry] > div:first-child:has(> button):hover::after,
-    html[data-dsh-ui-motion-theme="immersive"] pre:hover::after,
-    html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-popover:hover::after,
-    html[data-dsh-ui-motion-theme="immersive"] [data-composer-card]:hover::before {
+    button[class*="_panelRow"]:hover::after,
+    button[class*="_newSession"]:hover::after,
+    [data-composer-card] button[class*="_add"]:not(:disabled):hover::after,
+    [data-composer-card] button[class*="_trigger"]:not(:disabled):hover::after,
+    [data-composer-card] button[class*="_primary"]:not(:disabled):hover::after,
+    button[aria-haspopup="menu"]:has(> [class*="_avatar"]):hover::after,
+    [role="treeitem"][data-row-key]:hover::after,
+    li[data-files-entry] > div:first-child:has(> button):hover::after,
+    pre:hover::after,
+    .dsh-ui-motion-popover:hover::after,
+    [data-composer-card]:hover::before {
       opacity: var(--dsh-ui-motion-rim-opacity, 0.88);
     }
-    html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] button[class*="_panelRow"]:not([aria-current]:not([aria-current="false"])):hover,
-    html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] [role="treeitem"][data-row-key]:hover {
+    body[data-ds-dark-theme] button[class*="_panelRow"]:not(:disabled):not([aria-current]:not([aria-current="false"])):not([data-dsh-ui-motion-press-flash="1"]):hover,
+    body[data-ds-dark-theme] [role="treeitem"][data-row-key]:not([data-dsh-ui-motion-press-flash="1"]):hover {
       background-color: rgba(255, 255, 255, 0.06);
       box-shadow:
         inset 0 0 0 1px rgba(255, 255, 255, 0.12),
         0 8px 22px -12px rgba(255, 255, 255, 0.22);
     }
-    html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] button[class*="_panelRow"][aria-current]:not([aria-current="false"]):hover {
+    body[data-ds-dark-theme] button[class*="_panelRow"][aria-current]:not([aria-current="false"]):not(:disabled):not([data-dsh-ui-motion-press-flash="1"]):hover {
       box-shadow:
         inset 2px 0 0 var(--dsh-ui-motion-accent),
         inset 0 0 0 1px rgba(255, 255, 255, 0.14),
         0 8px 22px -12px rgba(255, 255, 255, 0.24);
     }
-    html[data-dsh-ui-motion-theme="immersive"] button[class*="_newSession"]:hover {
+    button[class*="_newSession"]:not(:disabled):not([data-dsh-ui-motion-press-flash="1"]):hover {
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.45),
         0 10px 26px -12px rgba(15, 23, 42, 0.24);
     }
-    html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] button[class*="_newSession"]:hover {
+    body[data-ds-dark-theme] button[class*="_newSession"]:not(:disabled):not([data-dsh-ui-motion-press-flash="1"]):hover {
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.24),
         0 10px 28px -10px rgba(255, 255, 255, 0.22);
@@ -1895,21 +1869,21 @@ window.__ModuleLoader__.load({
   }
 
   /* Neighbor spatial spill: silver-white bevel reflection + soft frosted bleed. */
-  html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_trigger"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
-  html[data-dsh-ui-motion-theme="immersive"] [role="treeitem"][data-row-key][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
-  html[data-dsh-ui-motion-theme="immersive"] li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-conversation-tabs] [role="tab"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before {
+  button[class*="_panelRow"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
+  [data-composer-card] button[class*="_add"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
+  [data-composer-card] button[class*="_trigger"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
+  [data-composer-card] button[class*="_primary"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
+  [role="treeitem"][data-row-key][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
+  li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
+  [data-conversation-tabs] [role="tab"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before {
     opacity: calc(var(--dsh-ui-motion-prox-opacity, 0.72) * var(--dsh-ui-motion-prox-strength, 0));
   }
-  html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_trigger"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
-  html[data-dsh-ui-motion-theme="immersive"] [role="treeitem"][data-row-key][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
-  html[data-dsh-ui-motion-theme="immersive"] li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before {
+  button[class*="_panelRow"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
+  [data-composer-card] button[class*="_add"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
+  [data-composer-card] button[class*="_trigger"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
+  [data-composer-card] button[class*="_primary"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
+  [role="treeitem"][data-row-key][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
+  li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before {
     opacity: calc(var(--dsh-ui-motion-prox-opacity, 0.72) * var(--dsh-ui-motion-prox-strength, 0) * 0.36);
   }
 
@@ -1918,13 +1892,13 @@ window.__ModuleLoader__.load({
    * internal scattering bloom (::before) + blazing #ffffff bevel refraction (::after)
    * + whisper transmitted glow underneath, keeping icons crisp on top.
    */
-  html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"][data-dsh-ui-motion-press-flash="1"]::before,
-  html[data-dsh-ui-motion-theme="immersive"] button[class*="_newSession"][data-dsh-ui-motion-press-flash="1"]::before,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_trigger"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
-  html[data-dsh-ui-motion-theme="immersive"] button[aria-haspopup="menu"]:has(> [class*="_avatar"])[data-dsh-ui-motion-press-flash="1"]::before,
-  html[data-dsh-ui-motion-theme="immersive"] [role="treeitem"][data-row-key][data-dsh-ui-motion-press-flash="1"]::before,
-  html[data-dsh-ui-motion-theme="immersive"] li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-press-flash="1"]::before {
+  button[class*="_panelRow"][data-dsh-ui-motion-press-flash="1"]::before,
+  button[class*="_newSession"][data-dsh-ui-motion-press-flash="1"]::before,
+  [data-composer-card] button[class*="_add"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
+  [data-composer-card] button[class*="_trigger"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"])[data-dsh-ui-motion-press-flash="1"]::before,
+  [role="treeitem"][data-row-key][data-dsh-ui-motion-press-flash="1"]::before,
+  li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-press-flash="1"]::before {
     opacity: var(--dsh-ui-motion-press-opacity, 0.92);
     background: radial-gradient(
       var(--dsh-ui-motion-press-radius, 184px) circle at var(--dsh-ui-motion-pointer-x, 50%) var(--dsh-ui-motion-pointer-y, 50%),
@@ -1935,7 +1909,7 @@ window.__ModuleLoader__.load({
     );
     transition: opacity 75ms var(--dsh-ui-motion-ease);
   }
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before {
+  [data-composer-card] button[class*="_primary"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before {
     opacity: 0.72;
     background: radial-gradient(
       128px circle at var(--dsh-ui-motion-pointer-x, 50%) var(--dsh-ui-motion-pointer-y, 50%),
@@ -1945,16 +1919,16 @@ window.__ModuleLoader__.load({
     );
     transition: opacity 75ms var(--dsh-ui-motion-ease);
   }
-  html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"][data-dsh-ui-motion-press-flash="1"]::after,
-  html[data-dsh-ui-motion-theme="immersive"] button[class*="_newSession"][data-dsh-ui-motion-press-flash="1"]::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_trigger"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
-  html[data-dsh-ui-motion-theme="immersive"] button[aria-haspopup="menu"]:has(> [class*="_avatar"])[data-dsh-ui-motion-press-flash="1"]::after,
-  html[data-dsh-ui-motion-theme="immersive"] [role="treeitem"][data-row-key][data-dsh-ui-motion-press-flash="1"]::after,
-  html[data-dsh-ui-motion-theme="immersive"] li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-press-flash="1"]::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-conversation-tabs] [role="tab"][data-dsh-ui-motion-press-flash="1"]::before,
-  html[data-dsh-ui-motion-theme="immersive"] [role="menuitem"]:not([aria-disabled="true"]):not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before {
+  button[class*="_panelRow"][data-dsh-ui-motion-press-flash="1"]::after,
+  button[class*="_newSession"][data-dsh-ui-motion-press-flash="1"]::after,
+  [data-composer-card] button[class*="_add"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
+  [data-composer-card] button[class*="_trigger"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
+  [data-composer-card] button[class*="_primary"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"])[data-dsh-ui-motion-press-flash="1"]::after,
+  [role="treeitem"][data-row-key][data-dsh-ui-motion-press-flash="1"]::after,
+  li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-press-flash="1"]::after,
+  [data-conversation-tabs] [role="tab"][data-dsh-ui-motion-press-flash="1"]::before,
+  [role="menuitem"]:not([aria-disabled="true"]):not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before {
     opacity: 1;
     background: radial-gradient(
       var(--dsh-ui-motion-press-radius, 184px) circle at var(--dsh-ui-motion-pointer-x, 50%) var(--dsh-ui-motion-pointer-y, 50%),
@@ -1966,46 +1940,15 @@ window.__ModuleLoader__.load({
     filter: brightness(1.22);
     transition-duration: 60ms;
   }
-  html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] [data-dsh-ui-motion-press-flash="1"] {
+  body[data-ds-dark-theme] [data-dsh-ui-motion-press-flash="1"] {
     color: #ffffff;
     text-shadow: 0 1px 5px rgba(0, 0, 0, 0.68);
     box-shadow:
       0 6px 24px -6px rgba(255, 255, 255, 0.26),
       inset 0 0 0 1px rgba(255, 255, 255, 0.28);
   }
-  html[data-dsh-ui-motion-theme="immersive"] body[data-ds-dark-theme] [data-dsh-ui-motion-press-flash="1"] svg {
+  body[data-ds-dark-theme] [data-dsh-ui-motion-press-flash="1"] svg {
     filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
-  }
-
-  /* Pure frosted-white crystal press bloom ripple (subtle, non-RGB). */
-  html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-ripple {
-    width: 96px;
-    height: 96px;
-    margin: -48px 0 0 -48px;
-    background: radial-gradient(
-      circle,
-      rgba(255, 255, 255, 0.62) 0%,
-      rgba(255, 255, 255, 0.28) 34%,
-      rgba(255, 255, 255, 0.08) 60%,
-      transparent 78%
-    );
-  }
-  html[data-dsh-ui-motion-theme="immersive"] .dsh-ui-motion-ripple::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 38px;
-    height: 38px;
-    margin: -19px 0 0 -19px;
-    border-radius: 50%;
-    pointer-events: none;
-    background: radial-gradient(
-      circle,
-      rgba(255, 255, 255, 0.94) 0%,
-      rgba(255, 255, 255, 0.42) 46%,
-      transparent 78%
-    );
   }
 }
 `;
@@ -2185,10 +2128,24 @@ window.__ModuleLoader__.load({
 
   @media (prefers-reduced-motion: no-preference) {
     .dsh-ui-motion-dial__track {
+      backdrop-filter: blur(18px) saturate(1.3);
+      -webkit-backdrop-filter: blur(18px) saturate(1.3);
+      box-shadow:
+        inset 0 1px 2px rgba(15, 23, 42, 0.14),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.92),
+        0 0 10px -4px rgba(255, 255, 255, 0.55);
       transition:
         border-color 180ms ease,
         background-color 180ms ease,
         box-shadow 220ms ease;
+    }
+    .dsh-ui-motion-dial[data-mode="dark"] .dsh-ui-motion-dial__track {
+      border-color: rgba(255, 255, 255, 0.2);
+      background: rgba(42, 44, 50, 0.64);
+      box-shadow:
+        inset 0 1px 3px rgba(0, 0, 0, 0.62),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.18),
+        0 0 10px -4px rgba(255, 255, 255, 0.28);
     }
     .dsh-ui-motion-dial:hover .dsh-ui-motion-dial__track,
     .dsh-ui-motion-dial:focus-visible .dsh-ui-motion-dial__track {
@@ -2266,24 +2223,32 @@ window.__ModuleLoader__.load({
   /* Preferences popover anchored beneath the Pixel Dial. */
   .dsh-ui-motion-popover {
     position: fixed;
+    isolation: isolate;
     top: 44px;
     right: var(--dsh-ui-motion-dial-right, 148px);
     z-index: 2147483001;
     width: 244px;
     padding: 10px;
-    border: 1px solid color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 13%, transparent);
+    border: 1px solid var(--dsh-ui-motion-glass-rim, color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 13%, transparent));
     border-radius: 12px;
-    background: color-mix(in srgb, var(--dsw-alias-bg-layer-2, #ffffff) 94%, transparent);
-    backdrop-filter: blur(18px) saturate(1.2);
-    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    background: var(--dsh-ui-motion-glass-bg, color-mix(in srgb, var(--dsw-alias-bg-layer-2, #ffffff) 94%, transparent));
+    backdrop-filter: blur(24px) saturate(1.35);
+    -webkit-backdrop-filter: blur(24px) saturate(1.35);
     box-shadow:
-      0 14px 36px -12px rgba(0, 0, 0, 0.36),
-      0 2px 8px -2px rgba(0, 0, 0, 0.14);
+      inset 0 1px 0 rgba(255, 255, 255, 0.42),
+      0 14px 36px -12px rgba(0, 0, 0, 0.32),
+      0 2px 8px -2px rgba(0, 0, 0, 0.12);
     color: var(--dsh-ui-motion-ink, var(--dsw-alias-label-primary, #0f1115));
     font: 500 12px/1.35 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     -webkit-app-region: no-drag;
     user-select: none;
     -webkit-user-select: none;
+  }
+  body[data-ds-dark-theme] .dsh-ui-motion-popover {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+      0 14px 36px -14px rgba(0, 0, 0, 0.56);
   }
   .dsh-ui-motion-popover__title {
     margin: 0 2px 8px;
@@ -2295,9 +2260,6 @@ window.__ModuleLoader__.load({
   }
   .dsh-ui-motion-popover__section {
     margin: 0 0 8px;
-  }
-  .dsh-ui-motion-popover__section[hidden] {
-    display: none;
   }
   .dsh-ui-motion-popover__label {
     margin: 0 2px 5px;
@@ -2446,9 +2408,6 @@ window.__ModuleLoader__.load({
         dialTipDark: '滑回白昼',
         popoverTitle: '界面动效',
         popoverAriaLabel: '界面动效偏好设置',
-        themeLabel: '动效主题',
-        themeClassic: '原版',
-        themeImmersive: '沉浸光感',
         lightLevelLabel: '光感强度',
         lightWeak: '弱',
         lightBalanced: '均衡',
@@ -2464,9 +2423,6 @@ window.__ModuleLoader__.load({
         dialTipDark: 'Switch to light',
         popoverTitle: 'UI Motion',
         popoverAriaLabel: 'UI Motion preferences',
-        themeLabel: 'Motion theme',
-        themeClassic: 'Classic',
-        themeImmersive: 'Immersive Light',
         lightLevelLabel: 'Light intensity',
         lightWeak: 'Subtle',
         lightBalanced: 'Balanced',
@@ -2616,10 +2572,8 @@ window.__ModuleLoader__.load({
     }
 
     const PREFS_KEY = 'dsh-ui-motion.prefs';
-    const MOTION_THEMES = Object.freeze(['classic', 'immersive']);
     const LIGHT_LEVELS = Object.freeze(['weak', 'balanced', 'strong']);
     const DEFAULT_PREFS = Object.freeze({
-      motionTheme: 'immersive',
       lightLevel: 'balanced',
       tactileSound: false,
       followSystem: false,
@@ -2628,7 +2582,6 @@ window.__ModuleLoader__.load({
     function sanitizePrefs(raw) {
       const obj = raw && typeof raw === 'object' ? raw : {};
       return {
-        motionTheme: MOTION_THEMES.includes(obj.motionTheme) ? obj.motionTheme : DEFAULT_PREFS.motionTheme,
         lightLevel: LIGHT_LEVELS.includes(obj.lightLevel) ? obj.lightLevel : DEFAULT_PREFS.lightLevel,
         tactileSound: typeof obj.tactileSound === 'boolean' ? obj.tactileSound : DEFAULT_PREFS.tactileSound,
         followSystem: typeof obj.followSystem === 'boolean' ? obj.followSystem : DEFAULT_PREFS.followSystem,
@@ -2772,12 +2725,7 @@ window.__ModuleLoader__.load({
         ctx.effect(() => {
           const html = document.documentElement;
           const syncHtmlAttrs = (prefs) => {
-            html.setAttribute('data-dsh-ui-motion-theme', prefs.motionTheme);
-            if (prefs.motionTheme === 'immersive') {
-              html.setAttribute('data-dsh-ui-motion-light', prefs.lightLevel);
-            } else {
-              html.removeAttribute('data-dsh-ui-motion-light');
-            }
+            html.setAttribute('data-dsh-ui-motion-light', prefs.lightLevel);
           };
           syncHtmlAttrs(prefsStore.get());
           const unsubPrefs = prefsStore.subscribe((next, prev) => {
@@ -2786,7 +2734,6 @@ window.__ModuleLoader__.load({
           });
           return () => {
             unsubPrefs();
-            html.removeAttribute('data-dsh-ui-motion-theme');
             html.removeAttribute('data-dsh-ui-motion-light');
             sound.dispose();
           };
@@ -2916,9 +2863,8 @@ window.__ModuleLoader__.load({
         }, 'ui-motion: tactile sound');
 
         /*
-         * Desktop chrome polish: ambient top-edge aurora glow, restrained
-         * click micro-ripple (upgraded to dual-layer optical diffusion in
-         * Immersive Light theme), and contact-point rim flare on direct
+         * Desktop chrome polish: WCO-masked overhead skylight veil, frosted-white
+         * press bloom ripple, and hold-aware contact-point rim flare on direct
          * interactive optical targets (excluding container surfaces).
          */
         ctx.effect(() => {
@@ -3010,7 +2956,7 @@ window.__ModuleLoader__.load({
           };
 
           const onAmbientMove = (event) => {
-            if (reducedMotion.matches || prefsStore.get().motionTheme !== 'immersive') return;
+            if (reducedMotion.matches) return;
             if (heldPressEl !== null && heldPressEl.isConnected) {
               stampPressCoords(heldPressEl, event.clientX, event.clientY);
             }
@@ -3038,11 +2984,8 @@ window.__ModuleLoader__.load({
             if (target === null || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
 
             const prefs = prefsStore.get();
-            const immersive = prefs.motionTheme === 'immersive';
-            if (immersive) {
-              const flashEl = target.closest(PRESS_FLASH_TARGETS);
-              if (flashEl !== null) startPressHold(flashEl, event.clientX, event.clientY);
-            }
+            const flashEl = target.closest(PRESS_FLASH_TARGETS);
+            if (flashEl !== null) startPressHold(flashEl, event.clientX, event.clientY);
 
             if (activeRipples.size >= 6) {
               removeRipple(activeRipples.values().next().value);
@@ -3054,19 +2997,12 @@ window.__ModuleLoader__.load({
             node.style.top = `${Math.round(event.clientY)}px`;
             document.body.appendChild(node);
 
-            const peakOpacity = !immersive
-              ? 0.55
-              : (prefs.lightLevel === 'weak' ? 0.52 : (prefs.lightLevel === 'strong' ? 0.9 : 0.72));
-            const duration = Math.round((immersive ? 380 : 280) / timeScale());
-            const keyframes = immersive
-              ? [
-                  { transform: 'scale(0.18)', opacity: peakOpacity },
-                  { transform: 'scale(1.26)', opacity: 0 },
-                ]
-              : [
-                  { transform: 'scale(0.18)', opacity: peakOpacity },
-                  { transform: 'scale(1.15)', opacity: 0 },
-                ];
+            const peakOpacity = prefs.lightLevel === 'weak' ? 0.52 : (prefs.lightLevel === 'strong' ? 0.9 : 0.72);
+            const duration = Math.round(380 / timeScale());
+            const keyframes = [
+              { transform: 'scale(0.18)', opacity: peakOpacity },
+              { transform: 'scale(1.26)', opacity: 0 },
+            ];
 
             const entry = { node, anim: null };
             activeRipples.add(entry);
@@ -3085,9 +3021,6 @@ window.__ModuleLoader__.load({
             }
           };
 
-          const unsubPrefs = prefsStore.subscribe((next) => {
-            if (next.motionTheme !== 'immersive') clearAllPressFlashes();
-          });
           const onReducedMotionChange = () => {
             if (reducedMotion.matches) {
               clearAllPressFlashes();
@@ -3102,7 +3035,6 @@ window.__ModuleLoader__.load({
           window.addEventListener('pointermove', onAmbientMove, { passive: true });
           window.addEventListener('blur', onPointerCancel);
           return () => {
-            unsubPrefs();
             reducedMotion.removeEventListener('change', onReducedMotionChange);
             window.removeEventListener('pointerdown', onPointerDown);
             window.removeEventListener('pointerup', onPointerUp);
@@ -3325,13 +3257,13 @@ window.__ModuleLoader__.load({
         /*
          * Pointer light & spatial proximity rim engine: one passive delegated
          * listener feeds cursor coordinates, nested container sync, magnetic
-         * pull, and (in Immersive Light theme) bounded sibling proximity rims.
-         * Rects are cached in a WeakMap invalidated on scroll/resize; nothing
-         * runs while the pointer is still, and all state clears on teardown.
+         * pull, and bounded sibling proximity rims. Rects are cached in a
+         * WeakMap invalidated on scroll/resize/click/input; nothing runs while
+         * the pointer is still, and all state clears on teardown.
          */
         ctx.effect(() => {
           const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-          const CLASSIC_TARGETS = [
+          const TARGETS = [
             'button[class*="_panelRow"]',
             'button[class*="_newSession"]',
             '[data-composer-card] button[class*="_add"]',
@@ -3339,9 +3271,6 @@ window.__ModuleLoader__.load({
             '[data-composer-card] button[class*="_primary"]',
             'button[aria-haspopup="menu"]:has(> [class*="_avatar"])',
             '.dsh-ui-motion-dial',
-          ].join(', ');
-          const IMMERSIVE_TARGETS = [
-            CLASSIC_TARGETS,
             '[role="treeitem"][data-row-key]',
             'li[data-files-entry] > div:first-child:has(> button)',
             '[data-conversation-tabs] [role="tab"]',
@@ -3483,7 +3412,6 @@ window.__ModuleLoader__.load({
           const paint = () => {
             frame = 0;
             const prefs = prefsStore.get();
-            const immersive = prefs.motionTheme === 'immersive';
 
             if (active !== null && !active.isConnected) {
               active = null;
@@ -3499,7 +3427,7 @@ window.__ModuleLoader__.load({
                 active.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - activeBounds.left)}px`);
                 active.style.setProperty('--dsh-ui-motion-pointer-y', `${Math.round(pointerY - activeBounds.top)}px`);
               }
-              if (immersive && activeAncestor !== null) {
+              if (activeAncestor !== null) {
                 const ancBounds = getCachedRect(activeAncestor);
                 activeAncestor.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - ancBounds.left)}px`);
                 activeAncestor.style.setProperty('--dsh-ui-motion-pointer-y', `${Math.round(pointerY - ancBounds.top)}px`);
@@ -3516,7 +3444,7 @@ window.__ModuleLoader__.load({
               }
             }
 
-            if (!immersive || prefs.lightLevel === 'weak') {
+            if (prefs.lightLevel === 'weak') {
               clearProximity();
               return;
             }
@@ -3556,10 +3484,8 @@ window.__ModuleLoader__.load({
           const onPointerMove = (event) => {
             if (reducedMotion.matches || !(event.target instanceof Element)) return;
             const prefs = prefsStore.get();
-            const immersive = prefs.motionTheme === 'immersive';
-            const target = event.target.closest(immersive ? IMMERSIVE_TARGETS : CLASSIC_TARGETS);
+            const target = event.target.closest(TARGETS);
             if (target === null) {
-              if (!immersive) return;
               const gapGroup = prefs.lightLevel === 'weak' ? null : resolveProximityGroup(event.target, null);
               if (gapGroup === null) {
                 active = null;
@@ -3577,10 +3503,10 @@ window.__ModuleLoader__.load({
               return;
             }
             active = target;
-            activeAncestor = immersive && target.parentElement
+            activeAncestor = target.parentElement
               ? target.parentElement.closest(OPTICAL_CONTAINERS)
               : null;
-            proxHit = immersive ? event.target : null;
+            proxHit = event.target;
             touched.add(target);
             if (activeAncestor !== null) touched.add(activeAncestor);
             pointerX = event.clientX;
@@ -3618,18 +3544,7 @@ window.__ModuleLoader__.load({
           };
 
           const unsubPrefs = prefsStore.subscribe((next) => {
-            if (next.motionTheme !== 'immersive') {
-              if (frame !== 0) {
-                cancelAnimationFrame(frame);
-                frame = 0;
-              }
-              active = null;
-              activeAncestor = null;
-              proxHit = null;
-              clearProximity();
-            } else if (next.lightLevel === 'weak') {
-              clearProximity();
-            }
+            if (next.lightLevel === 'weak') clearProximity();
           });
           const onReducedMotionChange = () => {
             if (reducedMotion.matches) resetAllMagnetic();
@@ -4197,13 +4112,6 @@ window.__ModuleLoader__.load({
           const syncPopoverState = () => {
             if (popover === null) return;
             const prefs = prefsStore.get();
-            for (const radio of popover.querySelectorAll('[role="radio"][data-motion-theme]')) {
-              radio.setAttribute('aria-checked', String(radio.dataset.motionTheme === prefs.motionTheme));
-            }
-            const lightSection = popover.querySelector('[data-light-section]');
-            if (lightSection) {
-              lightSection.hidden = prefs.motionTheme !== 'immersive';
-            }
             for (const radio of popover.querySelectorAll('[role="radio"][data-light-level]')) {
               radio.setAttribute('aria-checked', String(radio.dataset.lightLevel === prefs.lightLevel));
             }
@@ -4252,13 +4160,6 @@ window.__ModuleLoader__.load({
             panel.style.setProperty('--dsh-ui-motion-dial-right', computeDialRight());
             panel.innerHTML = [
               `<div class="dsh-ui-motion-popover__title">${i18n.t('popoverTitle')}</div>`,
-              `<div class="dsh-ui-motion-popover__section">`,
-              `<div class="dsh-ui-motion-popover__label">${i18n.t('themeLabel')}</div>`,
-              `<div class="dsh-ui-motion-popover__segmented" role="radiogroup" data-pref-group="motionTheme" aria-label="${i18n.t('themeLabel')}">`,
-              `<button type="button" class="dsh-ui-motion-popover__seg" role="radio" data-motion-theme="classic">${i18n.t('themeClassic')}</button>`,
-              `<button type="button" class="dsh-ui-motion-popover__seg" role="radio" data-motion-theme="immersive">${i18n.t('themeImmersive')}</button>`,
-              `</div>`,
-              `</div>`,
               `<div class="dsh-ui-motion-popover__section" data-light-section>`,
               `<div class="dsh-ui-motion-popover__label">${i18n.t('lightLevelLabel')}</div>`,
               `<div class="dsh-ui-motion-popover__segmented" role="radiogroup" data-pref-group="lightLevel" aria-label="${i18n.t('lightLevelLabel')}">`,
@@ -4274,15 +4175,6 @@ window.__ModuleLoader__.load({
 
             panel.addEventListener('click', (event) => {
               if (!(event.target instanceof Element)) return;
-              const themeRadio = event.target.closest('[role="radio"][data-motion-theme]');
-              if (themeRadio !== null) {
-                const nextTheme = themeRadio.dataset.motionTheme;
-                if (nextTheme !== prefsStore.get().motionTheme) {
-                  prefsStore.update({ motionTheme: nextTheme });
-                  sound.playTick();
-                }
-                return;
-              }
               const levelRadio = event.target.closest('[role="radio"][data-light-level]');
               if (levelRadio !== null) {
                 const nextLevel = levelRadio.dataset.lightLevel;
@@ -4317,11 +4209,7 @@ window.__ModuleLoader__.load({
               if (idx === -1 || radios.length === 0) return;
               event.preventDefault();
               const nextRadio = radios[(idx + step + radios.length) % radios.length];
-              const groupKey = group.dataset.prefGroup;
-              const nextVal = groupKey === 'motionTheme'
-                ? nextRadio.dataset.motionTheme
-                : nextRadio.dataset.lightLevel;
-              prefsStore.update({ [groupKey]: nextVal });
+              prefsStore.update({ lightLevel: nextRadio.dataset.lightLevel });
               nextRadio.focus();
               sound.playTick();
             });

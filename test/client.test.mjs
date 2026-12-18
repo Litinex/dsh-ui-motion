@@ -196,45 +196,24 @@ test('opens/closes preferences popover via contextmenu, Alt+Click, ContextMenu k
   env.teardown();
 });
 
-test('exposes motionTheme and collapsible lightLevel radiogroups alongside tactileSound and followSystem switches', () => {
+test('exposes lightLevel radiogroup directly alongside tactileSound and followSystem switches without a motionTheme toggle', () => {
   const env = createEnv({ lang: 'en-US' });
   env.runPlugin();
   const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
   dial.dispatchEvent(new env.Event('contextmenu'));
   const popover = env.document.body.querySelector('.dsh-ui-motion-popover');
 
-  const themeGroup = popover.querySelector('[role="radiogroup"][data-pref-group="motionTheme"]');
-  assert.ok(themeGroup, 'motionTheme radiogroup should exist');
-  const themeRadios = themeGroup.querySelectorAll('[role="radio"][data-motion-theme]');
-  assert.deepEqual(themeRadios.map((r) => r.dataset.motionTheme), ['classic', 'immersive']);
-  assert.equal(themeRadios[0].getAttribute('aria-checked'), 'false');
-  assert.equal(themeRadios[1].getAttribute('aria-checked'), 'true');
+  assert.equal(popover.querySelector('[role="radiogroup"][data-pref-group="motionTheme"]'), null, 'motionTheme toggle must be removed');
+  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-theme'), false);
+  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-light'), 'balanced');
 
   const lightSection = popover.querySelector('[data-light-section]');
-  assert.ok(lightSection, 'collapsible light intensity section should exist');
-  assert.equal(lightSection.hidden, false, 'light intensity section should be visible in immersive theme');
+  assert.ok(lightSection, 'light intensity section should exist');
+  assert.equal(lightSection.hidden, false);
   const levelGroup = lightSection.querySelector('[role="radiogroup"][data-pref-group="lightLevel"]');
   const levelRadios = levelGroup.querySelectorAll('[role="radio"][data-light-level]');
   assert.deepEqual(levelRadios.map((r) => r.dataset.lightLevel), ['weak', 'balanced', 'strong']);
   assert.equal(levelRadios[1].getAttribute('aria-checked'), 'true');
-
-  // Switching to classic collapses lightSection and clears data-dsh-ui-motion-light
-  themeRadios[0].click();
-  assert.equal(lightSection.hidden, true, 'light intensity section must collapse in classic theme');
-  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-theme'), 'classic');
-  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-light'), false);
-  assert.deepEqual(JSON.parse(env.storageMap.get('dsh-ui-motion.prefs')), {
-    motionTheme: 'classic',
-    lightLevel: 'balanced',
-    tactileSound: false,
-    followSystem: false,
-  });
-
-  // Switching back to immersive restores lightSection and data-dsh-ui-motion-light
-  themeRadios[1].click();
-  assert.equal(lightSection.hidden, false);
-  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-theme'), 'immersive');
-  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-light'), 'balanced');
 
   // ArrowRight inside lightLevel radiogroup cycles balanced -> strong -> weak with focus movement
   levelRadios[1].focus();
@@ -252,7 +231,6 @@ test('exposes motionTheme and collapsible lightLevel radiogroups alongside tacti
   assert.deepEqual(switches.map((s) => s.dataset.pref), ['tactileSound', 'followSystem']);
   switches[0].click();
   assert.deepEqual(JSON.parse(env.storageMap.get('dsh-ui-motion.prefs')), {
-    motionTheme: 'immersive',
     lightLevel: 'weak',
     tactileSound: true,
     followSystem: false,
@@ -1216,57 +1194,52 @@ test('spawns micro-ripple on interactive pointerdown, ignores text/inputs/dial/r
   assert.equal(env.document.body.querySelectorAll('.dsh-ui-motion-ripple').length, 0, 'teardown must remove active ripples');
 });
 
-test('persists and sanitizes motionTheme/lightLevel from legacy or corrupt storage, syncs html attributes, and localizes popover labels', () => {
-  // Legacy v0.13 storage preserves tactileSound and defaults to immersive + balanced
-  const legacyStorage = new Map([['dsh-ui-motion.prefs', JSON.stringify({ tactileSound: true, followSystem: false })]]);
+test('persists and sanitizes lightLevel from legacy or corrupt storage, syncs html attribute, and localizes popover labels', () => {
+  // Legacy storage (including obsolete motionTheme) preserves tactileSound/lightLevel cleanly
+  const legacyStorage = new Map([['dsh-ui-motion.prefs', JSON.stringify({ motionTheme: 'classic', tactileSound: true, followSystem: false })]]);
   const envLegacy = createEnv({ storage: legacyStorage, lang: 'en-US' });
   envLegacy.runPlugin();
-  assert.equal(envLegacy.document.documentElement.getAttribute('data-dsh-ui-motion-theme'), 'immersive');
+  assert.equal(envLegacy.document.documentElement.hasAttribute('data-dsh-ui-motion-theme'), false);
   assert.equal(envLegacy.document.documentElement.getAttribute('data-dsh-ui-motion-light'), 'balanced');
   envLegacy.document.body.querySelector('.dsh-ui-motion-dial').dispatchEvent(new envLegacy.Event('contextmenu'));
   const enPopover = envLegacy.document.body.querySelector('.dsh-ui-motion-popover');
-  assert.match(enPopover.textContent, /Motion theme/);
-  assert.match(enPopover.textContent, /Classic/);
-  assert.match(enPopover.textContent, /Immersive Light/);
+  assert.doesNotMatch(enPopover.textContent, /Motion theme|Classic/);
   assert.match(enPopover.textContent, /Light intensity/);
   assert.match(enPopover.textContent, /Subtle/);
   assert.match(enPopover.textContent, /Balanced/);
   assert.match(enPopover.textContent, /Vivid/);
   assert.equal(enPopover.querySelector('[role="switch"][data-pref="tactileSound"]').getAttribute('aria-checked'), 'true');
   envLegacy.teardown();
-  assert.equal(envLegacy.document.documentElement.hasAttribute('data-dsh-ui-motion-theme'), false);
   assert.equal(envLegacy.document.documentElement.hasAttribute('data-dsh-ui-motion-light'), false);
 
   // Corrupt values sanitize cleanly to defaults and localize in zh-CN via ctx.locale
-  const corruptStorage = new Map([['dsh-ui-motion.prefs', JSON.stringify({ motionTheme: 'neon', lightLevel: 99, tactileSound: 'yes' })]]);
+  const corruptStorage = new Map([['dsh-ui-motion.prefs', JSON.stringify({ lightLevel: 99, tactileSound: 'yes' })]]);
   const envZh = createEnv({ storage: corruptStorage, lang: 'en-US', dshLocale: 'zh' });
   envZh.runPlugin();
-  assert.equal(envZh.document.documentElement.getAttribute('data-dsh-ui-motion-theme'), 'immersive');
+  assert.equal(envZh.document.documentElement.hasAttribute('data-dsh-ui-motion-theme'), false);
   assert.equal(envZh.document.documentElement.getAttribute('data-dsh-ui-motion-light'), 'balanced');
   envZh.document.body.querySelector('.dsh-ui-motion-dial').dispatchEvent(new envZh.Event('contextmenu'));
   const zhPopover = envZh.document.body.querySelector('.dsh-ui-motion-popover');
-  assert.match(zhPopover.textContent, /动效主题/);
-  assert.match(zhPopover.textContent, /原版/);
-  assert.match(zhPopover.textContent, /沉浸光感/);
+  assert.doesNotMatch(zhPopover.textContent, /动效主题|原版/);
   assert.match(zhPopover.textContent, /光感强度/);
   assert.match(zhPopover.textContent, /弱/);
   assert.match(zhPopover.textContent, /均衡/);
   assert.match(zhPopover.textContent, /强/);
   assert.equal(zhPopover.querySelector('[role="switch"][data-pref="tactileSound"]').getAttribute('aria-checked'), 'false');
   envZh.teardown();
-  assert.equal(envZh.document.documentElement.hasAttribute('data-dsh-ui-motion-theme'), false);
   assert.equal(envZh.document.documentElement.hasAttribute('data-dsh-ui-motion-light'), false);
 });
 
-test('scopes Immersive Light Sense pure-white frosted crystal CSS under immersive theme without breaking classic, composer, tabs, or menus', () => {
+test('applies Immersive Light Sense pure-white frosted crystal CSS as default without breaking composer, tabs, popover, or menus', () => {
   const env = createEnv({ lang: 'en-US' });
   env.runPlugin();
   const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
 
-  // Intensity tokens strictly in [0, 1] with distinct weak / balanced / strong values & bevel rim widths
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\[data-dsh-ui-motion-light="weak"\][\s\S]{0,420}--dsh-ui-motion-rim-opacity:\s*0\.56/);
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\[data-dsh-ui-motion-light="balanced"\][\s\S]{0,420}--dsh-ui-motion-rim-opacity:\s*0\.88/);
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\[data-dsh-ui-motion-light="strong"\][\s\S]{0,420}--dsh-ui-motion-rim-opacity:\s*1\b/);
+  // No dual-theme gating remains; intensity tokens sit directly on :root / html[data-dsh-ui-motion-light]
+  assert.doesNotMatch(css, /data-dsh-ui-motion-theme="immersive"/);
+  assert.match(css, /html\[data-dsh-ui-motion-light="weak"\][\s\S]{0,420}--dsh-ui-motion-rim-opacity:\s*0\.56/);
+  assert.match(css, /html\[data-dsh-ui-motion-light="balanced"\][\s\S]{0,420}--dsh-ui-motion-rim-opacity:\s*0\.88/);
+  assert.match(css, /html\[data-dsh-ui-motion-light="strong"\][\s\S]{0,420}--dsh-ui-motion-rim-opacity:\s*1\b/);
   assert.match(css, /--dsh-ui-motion-rim-width:\s*1px/);
   assert.match(css, /--dsh-ui-motion-rim-width:\s*1\.5px/);
 
@@ -1274,24 +1247,24 @@ test('scopes Immersive Light Sense pure-white frosted crystal CSS under immersiv
   assert.match(css, /--dsh-ui-motion-specular-core:\s*#ffffff/);
   assert.match(css, /--dsh-ui-motion-press-core:/);
   assert.match(css, /--dsh-ui-motion-glass-bg:/);
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+body\[data-ds-dark-theme\]/);
+  assert.match(css, /body\[data-ds-dark-theme\][\s\S]{0,420}--dsh-ui-motion-glass-bg:/);
   assert.doesNotMatch(css, /\.dsh-ui-motion-light-field/);
   assert.doesNotMatch(css, /--dsh-ui-motion-prism-rose/);
 
   // 1px–1.5px masked pure-white bevel rim on dual-layer targets + non-conflicting composer ::before, tab ::before, menuitem ::before
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[role="treeitem"\]\[data-row-key\]::after/);
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+pre::after/);
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\.dsh-ui-motion-popover::after/);
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[data-composer-card\]::before/);
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[data-conversation-tabs\]\s+\[role="tab"\]::before/);
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[role="menuitem"\]:not\(\[aria-disabled="true"\]\):not\(:disabled\)::before/);
+  assert.match(css, /\[role="treeitem"\]\[data-row-key\]::after/);
+  assert.match(css, /pre::after/);
+  assert.match(css, /\.dsh-ui-motion-popover::after/);
+  assert.match(css, /\[data-composer-card\]::before/);
+  assert.match(css, /\[data-conversation-tabs\]\s+\[role="tab"\]::before/);
+  assert.match(css, /\[role="menuitem"\]:not\(\[aria-disabled="true"\]\):not\(:disabled\)::before/);
   assert.match(css, /mask-composite:\s*exclude/);
 
   // Proximity rim + surface spill, hold-aware press internal bloom + bevel surge, and frosted crystal ripple
   assert.match(css, /\[data-dsh-ui-motion-prox="1"\]:not\(:hover\)/);
   assert.match(css, /\[data-dsh-ui-motion-press-flash="1"\]/);
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\.dsh-ui-motion-ripple::after/);
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[data-composer-card\]\[data-streaming="true"\]::after/);
+  assert.match(css, /\.dsh-ui-motion-ripple::after/);
+  assert.match(css, /\[data-composer-card\]\[data-streaming="true"\]::after/);
 
   // Safety invariants: popover stays position: fixed; [role="menu"] itself never gets opacity/filter
   assert.doesNotMatch(css, /\.dsh-ui-motion-popover(?![_a-zA-Z0-9-])[^{]*\{[^}]*position:\s*relative/);
@@ -1386,7 +1359,7 @@ test('illuminates nearby siblings within proximity radius continuously across co
   assert.equal(rows[6].style.getPropertyValue('--dsh-ui-motion-pointer-x'), '');
 });
 
-test('syncs nested [data-composer-card] pointer coordinates while hovering child buttons and clears proximity immediately on switch to weak or classic', () => {
+test('syncs nested [data-composer-card] pointer coordinates while hovering child buttons and clears proximity immediately on switch to weak', () => {
   const env = createEnv({ lang: 'en-US' });
   const composer = env.document.createElement('div');
   composer.setAttribute('data-composer-card', '');
@@ -1421,24 +1394,21 @@ test('syncs nested [data-composer-card] pointer coordinates while hovering child
   env.document.body.querySelector('[role="radio"][data-light-level="weak"]').click();
   assert.equal(addBtn.hasAttribute('data-dsh-ui-motion-prox'), false, 'switching to weak must immediately clear proximity');
 
-  // Switching back to balanced, re-hovering, then switching to classic clears proximity & restores classic target list
+  // Switching back to balanced restores proximity and tracks pre optical surface directly
   env.document.body.querySelector('[role="radio"][data-light-level="balanced"]').click();
   sendBtn.dispatchEvent(new env.Event('pointermove', { clientX: 190, clientY: 486 }));
   env.flushRaf(1, 16);
   assert.equal(addBtn.getAttribute('data-dsh-ui-motion-prox'), '1');
-  env.document.body.querySelector('[role="radio"][data-motion-theme="classic"]').click();
-  assert.equal(addBtn.hasAttribute('data-dsh-ui-motion-prox'), false, 'switching to classic must immediately clear proximity');
-
-  // In classic mode, hovering pre must NOT write pointer coordinates (v0.13 classic scope preserved)
   pre.dispatchEvent(new env.Event('pointermove', { clientX: 150, clientY: 120 }));
   env.flushRaf(1, 16);
-  assert.equal(pre.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '');
+  assert.equal(pre.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '50px');
 
   env.teardown();
   assert.equal(composer.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '');
+  assert.equal(pre.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '');
 });
 
-test('applies press rim flare only to direct interactive optical controls (excluding pre/popover/composer containers) and scales immersive vs classic ripple', () => {
+test('applies hold-aware press rim flare only to direct interactive optical controls (excluding pre/popover/composer containers) and scales ripple by lightLevel', () => {
   const env = createEnv({ lang: 'en-US' });
   const row = env.document.createElement('button');
   row.className = 'sidebar_panelRow';
@@ -1461,7 +1431,7 @@ test('applies press rim flare only to direct interactive optical controls (exclu
 
   env.runPlugin();
 
-  // Immersive balanced: row press spawns 380ms crystal wave (opacity 0.72), stays lit while held, and decays 260ms after pointerup
+  // Balanced: row press spawns 380ms crystal wave (opacity 0.72), stays lit while held, and decays 260ms after pointerup
   row.dispatchEvent(new env.Event('pointerdown', { clientX: 65, clientY: 58, button: 0 }));
   const rip1 = env.document.body.querySelector('.dsh-ui-motion-ripple');
   assert.ok(rip1);
@@ -1491,24 +1461,19 @@ test('applies press rim flare only to direct interactive optical controls (exclu
   soundSwitch.dispatchEvent(new env.Event('pointerdown', { clientX: 20, clientY: 20, button: 0 }));
   assert.equal(popover.hasAttribute('data-dsh-ui-motion-press-flash'), false, 'popover container must not get press-flash');
 
-  // Switching to classic mid-flash clears press-flash immediately and restores 280ms / 0.55 classic ripple
-  row.dispatchEvent(new env.Event('pointerdown', { clientX: 65, clientY: 58, button: 0 }));
-  assert.equal(row.getAttribute('data-dsh-ui-motion-press-flash'), '1');
-  popover.querySelector('[role="radio"][data-motion-theme="classic"]').click();
-  assert.equal(row.hasAttribute('data-dsh-ui-motion-press-flash'), false, 'switching to classic must clear press-flash');
-
-  // Classic ripple check
+  // Weak vs Strong lightLevel scales ripple peak opacity
+  popover.querySelector('[role="radio"][data-light-level="weak"]').click();
   row.dispatchEvent(new env.Event('pointerdown', { clientX: 70, clientY: 60, button: 0 }));
-  const allRipples = env.document.body.querySelectorAll('.dsh-ui-motion-ripple');
-  const classicRip = allRipples[allRipples.length - 1];
-  assert.equal(classicRip.animations[0].options.duration, 280);
-  assert.equal(classicRip.animations[0].keyframes[0].opacity, 0.55);
-  assert.equal(row.hasAttribute('data-dsh-ui-motion-press-flash'), false, 'classic mode must not set press-flash');
+  const weakRip = env.document.body.querySelectorAll('.dsh-ui-motion-ripple');
+  assert.equal(weakRip[weakRip.length - 1].animations[0].keyframes[0].opacity, 0.52);
+
+  popover.querySelector('[role="radio"][data-light-level="strong"]').click();
+  row.dispatchEvent(new env.Event('pointerdown', { clientX: 70, clientY: 60, button: 0 }));
+  const strongRip = env.document.body.querySelectorAll('.dsh-ui-motion-ripple');
+  assert.equal(strongRip[strongRip.length - 1].animations[0].keyframes[0].opacity, 0.9);
+  assert.equal(row.getAttribute('data-dsh-ui-motion-press-flash'), '1');
 
   // Teardown strips active flash cleanly
-  popover.querySelector('[role="radio"][data-motion-theme="immersive"]').click();
-  row.dispatchEvent(new env.Event('pointerdown', { clientX: 65, clientY: 58, button: 0 }));
-  assert.equal(row.getAttribute('data-dsh-ui-motion-press-flash'), '1');
   env.teardown();
   assert.equal(row.hasAttribute('data-dsh-ui-motion-press-flash'), false);
 });
@@ -1534,12 +1499,12 @@ test('clears transient proximity and press-flash on prefers-reduced-motion ON an
   assert.equal(rowA.getAttribute('data-dsh-ui-motion-press-flash'), '1');
   assert.equal(env.document.body.querySelectorAll('.dsh-ui-motion-ripple').length, 1);
 
-  // Turning reduced motion ON clears transient artifacts immediately, keeps html theme attr
+  // Turning reduced motion ON clears transient artifacts immediately, keeps html light attr
   env.triggerMedia('(prefers-reduced-motion: reduce)', true);
   assert.equal(rowB.hasAttribute('data-dsh-ui-motion-prox'), false);
   assert.equal(rowA.hasAttribute('data-dsh-ui-motion-press-flash'), false);
   assert.equal(env.document.body.querySelectorAll('.dsh-ui-motion-ripple').length, 0);
-  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-theme'), 'immersive');
+  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-light'), 'balanced');
 
   // Turning reduced motion OFF recovers optical interactions without reloading plugin
   env.triggerMedia('(prefers-reduced-motion: reduce)', false);
@@ -1559,12 +1524,12 @@ test('press-flash CSS strictly outranks hover and proximity selectors without le
 
   assert.doesNotMatch(
     css,
-    /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[data-dsh-ui-motion-press-flash="1"\]::after/,
+    /(?:^|[\s,}])\[data-dsh-ui-motion-press-flash="1"\]::after/,
     'unscoped press-flash ::after must not exist (leaks onto tab underline and loses hover specificity)',
   );
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+button\[class\*="_panelRow"\]\[data-dsh-ui-motion-press-flash="1"\]::after/);
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[data-composer-card\]\s+button\[class\*="_primary"\]:not\(:disabled\)\[data-dsh-ui-motion-press-flash="1"\]::after/);
-  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[role="menuitem"\]:not\(\[aria-disabled="true"\]\):not\(:disabled\)\[data-dsh-ui-motion-press-flash="1"\]::before/);
+  assert.match(css, /button\[class\*="_panelRow"\]\[data-dsh-ui-motion-press-flash="1"\]::after/);
+  assert.match(css, /\[data-composer-card\]\s+button\[class\*="_primary"\]:not\(:disabled\)\[data-dsh-ui-motion-press-flash="1"\]::after/);
+  assert.match(css, /\[role="menuitem"\]:not\(\[aria-disabled="true"\]\):not\(:disabled\)\[data-dsh-ui-motion-press-flash="1"\]::before/);
   assert.match(css, /\[data-dsh-ui-motion-prox="1"\]:not\(:hover\):not\(\[data-dsh-ui-motion-press-flash="1"\]\)/);
 
   env.teardown();
@@ -1697,7 +1662,7 @@ test('tracks pointer X on overhead skylight aurora cleanly without mounting a sc
   assert.equal(winEnv.document.documentElement.style.getPropertyValue('--dsh-ui-motion-wco-right'), '138px');
 
   const css = winEnv.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
-  assert.match(css, /\.dsh-ui-motion-ambient[\s\S]{0,600}mask-image:[\s\S]{0,220}--dsh-ui-motion-wco-right/);
+  assert.match(css, /\.dsh-ui-motion-ambient\s*\{[^}]*mask-image:[^}]*--dsh-ui-motion-wco-right/);
 
   // Pointer near top-right caption buttons keeps aurora focal X safely left of the cutout
   winEnv.document.body.dispatchEvent(new winEnv.Event('pointermove', { clientX: 1180, clientY: 20 }));
