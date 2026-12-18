@@ -51,7 +51,7 @@ test('fixes right/center menu transform-origin, removes duplicate aria-current h
   env.runPlugin();
   const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
 
-  assert.match(css, /DSH UI Motion 0\.12/);
+  assert.match(css, /DSH UI Motion 0\.13/);
   assert.match(
     css,
     /\[role="menu"\]\[data-anchor-side="right"\]\[data-anchor-align="center"\]\s*\{\s*--dsh-ui-motion-menu-origin:\s*left center;\s*\}/,
@@ -892,4 +892,72 @@ test('tactile micro-sound is off by default, synthesizes Web Audio only when ena
   dialBlocked.click();
   assert.equal(envBlocked.document.body.hasAttribute('data-ds-dark-theme'), true);
   envBlocked.teardown();
+});
+
+test('injects @property conic alive-border CSS for composer streaming/focus and celebrates completed N/N tasks', () => {
+  const env = createEnv({ lang: 'en-US' });
+  const header = env.document.createElement('button');
+  header.className = 'task_header';
+  header.setAttribute('aria-expanded', 'false');
+  const lead = env.document.createElement('span');
+  lead.className = 'task_lead';
+  const progress = env.document.createElement('span');
+  progress.className = 'task_progress';
+  progress.textContent = '4 / 4 tasks completed';
+  header.appendChild(lead);
+  header.appendChild(progress);
+  env.document.body.appendChild(header);
+
+  env.runPlugin();
+  const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
+  assert.match(css, /@property --dsh-ui-motion-angle/);
+  assert.match(css, /\[data-composer-card\]\[data-streaming="true"\]::after/);
+
+  // Enable tactile sound to verify completion chime fires on 4/4
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  env.document.body.querySelector('[role="switch"][data-pref="tactileSound"]').click();
+  const oscBefore = env.audioLog.oscillators.length;
+
+  // Opening a 4 / 4 completed task header triggers micro-celebration class + chime, then cleans up
+  header.click();
+  assert.equal(lead.classList.contains('dsh-ui-motion-celebrate'), true);
+  assert.ok(env.audioLog.oscillators.length > oscBefore, 'completed N/N task should trigger harmonic chime when tactileSound is on');
+  env.advanceTimers(700);
+  assert.equal(lead.classList.contains('dsh-ui-motion-celebrate'), false);
+
+  // Incomplete 2 / 4 must NOT trigger micro-celebration
+  progress.textContent = '2 / 4 tasks completed';
+  header.click();
+  assert.equal(lead.classList.contains('dsh-ui-motion-celebrate'), false);
+
+  env.teardown();
+});
+
+test('guards malformed startViewTransition return value and honors optional __DSH_UI_MOTION_TIME_SCALE__', () => {
+  const env = createEnv({
+    dark: false,
+    lang: 'en-US',
+    startViewTransition(cb) {
+      cb();
+      return null; // malformed host polyfill
+    },
+  });
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.click();
+  assert.equal(env.document.body.hasAttribute('data-ds-dark-theme'), true);
+  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-radial'), false);
+  env.flushRaf(200, 16);
+  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-theme-switching'), false);
+
+  // Slow-mo time scale slows spring progression cleanly from rest (0 -> 1)
+  env.window.__DSH_UI_MOTION_TIME_SCALE__ = 0.25;
+  dial.click();
+  const thumb = dial.querySelector('.dsh-ui-motion-dial__thumb');
+  env.flushRaf(5, 16);
+  const posSlow = parseFloat(thumb.style.transform.match(/translate3d\(([^p]+)px/)[1]);
+  assert.ok(posSlow > 0 && posSlow < 8, `0.25x slow-mo should advance slowly from 0 in 5 frames, got ${posSlow}`);
+
+  env.teardown();
 });

@@ -3,11 +3,16 @@ window.__ModuleLoader__.load({
   factory() {
     const CSS = `
 /*
- * DSH UI Motion 0.12 — Luminous Kinetics.
+ * DSH UI Motion 0.13 — Luminous Physics.
  * Rest is quiet. Interaction is alive: light follows the pointer, springs
  * settle with intent, and new content materialises instead of merely fading.
  * Every rule sits inside no-preference, so reduced-motion users see native DSH.
  */
+@property --dsh-ui-motion-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
 @media (prefers-reduced-motion: no-preference) {
   :root {
     --dsh-ui-motion-press: 90ms;
@@ -590,6 +595,44 @@ window.__ModuleLoader__.load({
   }
 
   /* 7. Composer tools: tactile controls with a concentrated core of light. */
+  @keyframes dsh-ui-motion-conic-spin {
+    to { --dsh-ui-motion-angle: 360deg; }
+  }
+  [data-composer-card] {
+    position: relative;
+  }
+  [data-composer-card]::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1.5px;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: conic-gradient(
+      from var(--dsh-ui-motion-angle),
+      transparent 0deg,
+      color-mix(in srgb, var(--dsh-ui-motion-accent) 20%, transparent) 120deg,
+      var(--dsh-ui-motion-accent) 180deg,
+      color-mix(in srgb, var(--dsh-ui-motion-accent) 55%, #ffffff) 210deg,
+      transparent 280deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    transition: opacity 320ms var(--dsh-ui-motion-ease);
+  }
+  [data-composer-card]:focus-within::after {
+    opacity: 0.42;
+    animation: dsh-ui-motion-conic-spin 8s linear infinite;
+  }
+  [data-composer-card][data-streaming="true"]::after,
+  [data-composer-card]:has(button[class*="_primary"][data-state="stop"])::after,
+  [data-composer-card]:has(button[class*="_primary"][aria-label*="Stop" i])::after,
+  [data-composer-card]:has(button[class*="_primary"][aria-label*="停止"])::after {
+    opacity: 0.96;
+    animation: dsh-ui-motion-conic-spin 2.6s linear infinite;
+  }
   [data-composer-card] button[class*="_add"],
   [data-composer-card] button[class*="_trigger"],
   [data-composer-card] button[class*="_primary"] {
@@ -812,6 +855,26 @@ window.__ModuleLoader__.load({
     0% { opacity: 0.9; scale: 0.55; }
     55% { opacity: 0.55; scale: 1.35; }
     100% { opacity: 0; scale: 1.9; }
+  }
+  @keyframes dsh-ui-motion-celebrate-burst {
+    0% { opacity: 0.95; scale: 0.4; rotate: 0deg; }
+    65% { opacity: 0.7; scale: 1.85; rotate: 24deg; }
+    100% { opacity: 0; scale: 2.3; rotate: 38deg; }
+  }
+  .dsh-ui-motion-celebrate::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: repeating-conic-gradient(
+      from 0deg,
+      var(--dsh-ui-motion-accent) 0deg 8deg,
+      transparent 8deg 60deg
+    );
+    -webkit-mask: radial-gradient(circle, transparent 48%, #000 52%, #000 78%, transparent 82%);
+    mask: radial-gradient(circle, transparent 48%, #000 52%, #000 78%, transparent 82%);
+    animation: dsh-ui-motion-celebrate-burst 620ms var(--dsh-ui-motion-ease) forwards;
   }
   @keyframes dsh-ui-motion-progress-glow {
     0% { color: var(--dsh-ui-motion-accent); text-shadow: 0 0 12px color-mix(in srgb, var(--dsh-ui-motion-accent) 55%, transparent); }
@@ -1610,8 +1673,15 @@ window.__ModuleLoader__.load({
       return /mac/i.test(platform) ? '16px' : '148px';
     }
 
+    function timeScale() {
+      const raw = Number(window.__DSH_UI_MOTION_TIME_SCALE__);
+      if (!Number.isFinite(raw) || raw <= 0) return 1;
+      return Math.min(2, Math.max(0.1, raw));
+    }
+
     function animateMorphBar(bar, from, to, axis, duration, reduced) {
       if (!bar || !to) return;
+      const scaledDuration = Math.round(duration / timeScale());
       if (axis === 'x') {
         bar.style.left = `${to.left}px`;
         bar.style.width = `${to.width}px`;
@@ -1631,7 +1701,7 @@ window.__ModuleLoader__.load({
           { transform: `translate3d(${(dx * 0.14).toFixed(2)}px, 0, 0) scaleX(${(1 + Math.min(0.14, Math.abs(dx) / 900)).toFixed(3)})`, offset: 0.58 },
           { transform: 'translate3d(0, 0, 0) scaleX(1)' },
         ], {
-          duration,
+          duration: scaledDuration,
           easing: 'cubic-bezier(0.22, 1.28, 0.36, 1)',
         });
       } else {
@@ -1643,21 +1713,22 @@ window.__ModuleLoader__.load({
           { transform: `translate3d(0, ${(dy * 0.14).toFixed(2)}px, 0) scaleY(${(1 + Math.min(0.18, Math.abs(dy) / 600)).toFixed(3)})`, offset: 0.58 },
           { transform: 'translate3d(0, 0, 0) scaleY(1)' },
         ], {
-          duration,
+          duration: scaledDuration,
           easing: 'cubic-bezier(0.22, 1.28, 0.36, 1)',
         });
       }
     }
 
     function motionMs(name, fallback) {
+      let base = fallback;
       try {
         const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
         const value = parseFloat(raw);
-        if (!Number.isFinite(value)) return fallback;
-        return raw.endsWith('ms') ? value : value * 1000;
+        if (Number.isFinite(value)) base = raw.endsWith('ms') ? value : value * 1000;
       } catch {
-        return fallback;
+        base = fallback;
       }
+      return Math.round(base / timeScale());
     }
 
     const PREFS_KEY = 'dsh-ui-motion.prefs';
@@ -1847,7 +1918,27 @@ window.__ModuleLoader__.load({
           const resuming = new WeakSet();
           const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
           const openWatchers = new Set();
+          const celebrateTimers = new Set();
           let disposed = false;
+
+          const maybeCelebrate = (trigger) => {
+            const progress = trigger.querySelector('[class*="_progress"]');
+            const lead = trigger.querySelector('[class*="_lead"]');
+            if (!(progress instanceof Element) || !(lead instanceof Element)) return;
+            const m = (progress.textContent || '').match(/(\d+)\s*\/\s*(\d+)/);
+            if (!m) return;
+            const done = Number(m[1]);
+            const total = Number(m[2]);
+            if (total <= 0 || done !== total) return;
+            lead.classList.remove('dsh-ui-motion-celebrate');
+            lead.classList.add('dsh-ui-motion-celebrate');
+            sound.playComplete();
+            const tid = setTimeout(() => {
+              celebrateTimers.delete(tid);
+              lead.classList.remove('dsh-ui-motion-celebrate');
+            }, Math.round(650 / timeScale()));
+            celebrateTimers.add(tid);
+          };
 
           const animateList = (list, opening) => {
             const previous = activeAnimations.get(list);
@@ -1964,6 +2055,7 @@ window.__ModuleLoader__.load({
 
             const expanded = trigger.getAttribute('aria-expanded');
             if (expanded === 'false') {
+              maybeCelebrate(trigger);
               animateAfterOpen(trigger);
               return;
             }
@@ -1996,6 +2088,8 @@ window.__ModuleLoader__.load({
             disposed = true;
             window.removeEventListener('click', onClick, true);
             for (const cleanup of [...openWatchers]) cleanup();
+            for (const tid of celebrateTimers) clearTimeout(tid);
+            celebrateTimers.clear();
           };
         }, 'ui-motion: task disclosure animation');
 
@@ -2384,7 +2478,7 @@ window.__ModuleLoader__.load({
             && Math.abs(state.velocity) < 0.005;
           const animateMotion = (timestamp) => {
             motion.frameId = 0;
-            const elapsed = Math.min(0.05, Math.max(0, (timestamp - motion.lastTime) / 1000));
+            const elapsed = Math.min(0.05, Math.max(0, (timestamp - motion.lastTime) / 1000)) * timeScale();
             motion.lastTime = timestamp;
             // The glass disc is quick and critically settled; the pixel cloud
             // floats after it with a softer spring so the rearrangement reads.
@@ -2537,8 +2631,14 @@ window.__ModuleLoader__.load({
                 scheduleFenceRelease(2);
                 return;
               }
+              if (!transition || typeof transition !== 'object') {
+                html.removeAttribute('data-dsh-ui-motion-radial');
+                if (!committed) commitThemeDom();
+                scheduleFenceRelease(2);
+                return;
+              }
               activeViewTransition = transition;
-              const duration = prefsStore.get().preset === 'snappy' ? 320 : 480;
+              const duration = Math.round((prefsStore.get().preset === 'snappy' ? 320 : 480) / timeScale());
               Promise.resolve(transition.ready).then(() => {
                 if (disposed || myTicket !== radialTicket) return;
                 if (typeof html.animate !== 'function') return;
