@@ -494,3 +494,173 @@ test('handles zero-sized Pixel Dial rect safely and cancels mid-flight View Tran
   assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-radial'), false);
   assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-theme-switching'), false);
 });
+
+function mountMockPages(env) {
+  const panel = env.document.createElement('main');
+  panel.className = 'app_mainPanel';
+  const convA = env.document.createElement('div');
+  convA.setAttribute('data-conversation-content', '');
+  convA.setAttribute('data-conversation-session', 'sess-a');
+  const convB = env.document.createElement('div');
+  convB.setAttribute('data-conversation-content', '');
+  convB.setAttribute('data-conversation-session', 'sess-b');
+  convB.hidden = true;
+  panel.appendChild(convA);
+  panel.appendChild(convB);
+  env.document.body.appendChild(panel);
+  return { panel, convA, convB };
+}
+
+test('does not poll rAFs on idle clicks or trigger page transitions on streaming mutations without user intent', async () => {
+  const env = createEnv({ lang: 'en-US' });
+  const { panel, convA } = mountMockPages(env);
+  const input = env.document.createElement('input');
+  env.document.body.appendChild(input);
+  env.runPlugin();
+
+  // Clicking blank space or an input must schedule 0 rAF loops
+  env.resetRafTotal();
+  env.document.body.click();
+  input.click();
+  assert.equal(env.rafScheduledTotal, 0, 'idle/input clicks must not schedule rAF polling');
+
+  // Wait past auto-disconnect window so observer is idle
+  env.advanceTimers(800);
+
+  // Streaming DOM updates inside _mainPanel with no recent user navigation intent must not animate
+  const chunk = env.document.createElement('p');
+  chunk.textContent = 'streaming token';
+  convA.appendChild(chunk);
+  await Promise.resolve();
+  env.flushRaf(5, 16);
+  assert.equal(panel.animations.length, 0);
+
+  env.teardown();
+});
+
+test('animates page transitions on click, keyboard navigation, cached-page attribute toggles, and _mainPanel remounts', async () => {
+  const env = createEnv({ lang: 'en-US' });
+  const { panel, convA, convB } = mountMockPages(env);
+  const navBtn = env.document.createElement('button');
+  navBtn.className = 'sidebar_panelRow';
+  navBtn.textContent = 'Session B';
+  env.document.body.appendChild(navBtn);
+  env.runPlugin();
+
+  // 1. Click nav button + toggle cached page visibility via hidden attribute
+  navBtn.click();
+  convA.hidden = true;
+  convB.hidden = false;
+  await Promise.resolve();
+  env.flushRaf(2, 16);
+  assert.equal(panel.animations.length, 1, 'cached page hidden toggle should trigger page transition');
+  assert.equal(panel.animations[0].options.duration, 600);
+
+  // 2. Keyboard Alt+ArrowLeft (goingBack=true) + remount _mainPanel across scopes
+  navBtn.dispatchEvent(new env.Event('keydown', { key: 'ArrowLeft', altKey: true }));
+  panel.remove();
+  const globalPanel = env.document.createElement('main');
+  globalPanel.className = 'app_mainPanel';
+  globalPanel.setAttribute('data-global-panel', '');
+  const pluginPage = env.document.createElement('div');
+  pluginPage.setAttribute('data-plugin-panel', '');
+  const h1 = env.document.createElement('h1');
+  h1.textContent = 'Plugins';
+  pluginPage.appendChild(h1);
+  globalPanel.appendChild(pluginPage);
+  env.document.body.appendChild(globalPanel);
+  await Promise.resolve();
+  env.flushRaf(2, 16);
+  assert.equal(globalPanel.animations.length, 1, 'keyboard navigation + _mainPanel remount should animate new panel');
+
+  // 3. Same-scope Back navigation via Alt+ArrowLeft uses negative translate3d (-22px)
+  globalPanel.dispatchEvent(new env.Event('keydown', { key: 'ArrowLeft', altKey: true }));
+  h1.textContent = 'Overview';
+  await Promise.resolve();
+  env.flushRaf(2, 16);
+  assert.equal(globalPanel.animations.length, 2);
+  assert.match(globalPanel.animations[1].keyframes[0].transform, /translate3d\(-22px/);
+
+  env.teardown();
+});
+
+test('respects dial-only, pageTransitions=off, and snappy preset scaling on page transitions', async () => {
+  const env = createEnv({ lang: 'en-US' });
+  const { panel, convA, convB } = mountMockPages(env);
+  const navBtn = env.document.createElement('button');
+  env.document.body.appendChild(navBtn);
+  env.runPlugin();
+
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+
+  // Snappy preset scales duration to 330ms, blur to 4px, and travel to 14px
+  env.document.body.querySelector('[role="radio"][data-preset="snappy"]').click();
+  navBtn.click();
+  convA.hidden = true;
+  convB.hidden = false;
+  await Promise.resolve();
+  env.flushRaf(2, 16);
+  assert.equal(panel.animations.length, 1);
+  assert.equal(panel.animations[0].options.duration, 330);
+  assert.match(panel.animations[0].keyframes[0].filter, /blur\(4px\)/);
+  assert.match(panel.animations[0].keyframes[0].transform, /translate3d\(14px/);
+
+  // Turning pageTransitions OFF suppresses animation
+  env.document.body.querySelector('[role="switch"][data-pref="pageTransitions"]').click();
+  navBtn.click();
+  convB.hidden = true;
+  convA.hidden = false;
+  await Promise.resolve();
+  env.flushRaf(2, 16);
+  assert.equal(panel.animations.length, 1);
+
+  // Re-enable pageTransitions, switch to dial-only -> also suppresses animation
+  env.document.body.querySelector('[role="switch"][data-pref="pageTransitions"]').click();
+  env.document.body.querySelector('[role="radio"][data-preset="dial-only"]').click();
+  navBtn.click();
+  convA.hidden = true;
+  convB.hidden = false;
+  await Promise.resolve();
+  env.flushRaf(2, 16);
+  assert.equal(panel.animations.length, 1);
+
+  env.teardown();
+});
+
+test('caches pointer-light getBoundingClientRect per hovered target and invalidates on scroll/resize', () => {
+  const env = createEnv({ lang: 'en-US' });
+  const row = env.document.createElement('button');
+  row.className = 'sidebar_panelRow';
+  row._rect = { left: 10, top: 20, width: 200, height: 36, right: 210, bottom: 56 };
+  env.document.body.appendChild(row);
+  env.runPlugin();
+
+  row._rectCalls = 0;
+  for (let i = 0; i < 5; i += 1) {
+    row.dispatchEvent(new env.Event('pointermove', { clientX: 30 + i * 5, clientY: 35 }));
+    env.flushRaf(1, 16);
+  }
+  assert.equal(row._rectCalls, 1, 'rect should be read once and cached while moving on the same target');
+  assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '40px');
+  assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-y'), '15px');
+
+  // Scroll invalidates cache -> next pointermove re-reads rect
+  env.window.dispatchEvent(new env.Event('scroll', { bubbles: false }));
+  row._rect = { left: 10, top: 100, width: 200, height: 36, right: 210, bottom: 136 };
+  row.dispatchEvent(new env.Event('pointermove', { clientX: 50, clientY: 112 }));
+  env.flushRaf(1, 16);
+  assert.equal(row._rectCalls, 2);
+  assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-y'), '12px');
+
+  // Disabling pointerLight stops writing coordinates
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  env.document.body.querySelector('[role="switch"][data-pref="pointerLight"]').click();
+  row.dispatchEvent(new env.Event('pointermove', { clientX: 99, clientY: 120 }));
+  env.flushRaf(1, 16);
+  assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '40px');
+
+  env.teardown();
+  assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '');
+});

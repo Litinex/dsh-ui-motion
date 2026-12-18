@@ -1794,21 +1794,40 @@ window.__ModuleLoader__.load({
           const touched = new Set();
           let frame = 0;
           let active = null;
+          let activeBounds = null;
           let pointerX = 0;
           let pointerY = 0;
 
+          const invalidateBounds = () => {
+            activeBounds = null;
+          };
           const paint = () => {
             frame = 0;
-            if (active === null || !active.isConnected) return;
-            const bounds = active.getBoundingClientRect();
-            active.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - bounds.left)}px`);
-            active.style.setProperty('--dsh-ui-motion-pointer-y', `${Math.round(pointerY - bounds.top)}px`);
+            if (active === null || !active.isConnected) {
+              active = null;
+              activeBounds = null;
+              return;
+            }
+            if (!isGlobalMotionEnabled() || !prefsStore.get().pointerLight) return;
+            if (activeBounds === null) activeBounds = active.getBoundingClientRect();
+            active.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - activeBounds.left)}px`);
+            active.style.setProperty('--dsh-ui-motion-pointer-y', `${Math.round(pointerY - activeBounds.top)}px`);
           };
           const onPointerMove = (event) => {
-            if (reducedMotion.matches || !(event.target instanceof Element)) return;
+            if (
+              reducedMotion.matches
+              || !isGlobalMotionEnabled()
+              || !prefsStore.get().pointerLight
+              || !(event.target instanceof Element)
+            ) {
+              return;
+            }
             const target = event.target.closest(targets);
             if (target === null) return;
-            active = target;
+            if (target !== active) {
+              active = target;
+              activeBounds = null;
+            }
             touched.add(target);
             pointerX = event.clientX;
             pointerY = event.clientY;
@@ -1816,9 +1835,15 @@ window.__ModuleLoader__.load({
           };
 
           window.addEventListener('pointermove', onPointerMove, { passive: true });
+          window.addEventListener('scroll', invalidateBounds, { capture: true, passive: true });
+          window.addEventListener('resize', invalidateBounds, { passive: true });
           return () => {
             window.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('scroll', invalidateBounds, { capture: true });
+            window.removeEventListener('resize', invalidateBounds);
             if (frame !== 0) cancelAnimationFrame(frame);
+            active = null;
+            activeBounds = null;
             for (const element of touched) {
               element.style.removeProperty('--dsh-ui-motion-pointer-x');
               element.style.removeProperty('--dsh-ui-motion-pointer-y');
@@ -2375,16 +2400,38 @@ window.__ModuleLoader__.load({
 
         /*
          * Page hierarchy transitions. DSH is a client-state router (the URL
-         * stays dsh-app://app/), so page changes are recognised by the shape
-         * of the main panel immediately before and after a click, not by URL.
-         * This covers global panels, plugin list <-> detail at any depth,
-         * tabs inside a page, and switching conversations. The observer only
-         * inspects DOM around clicks; it never intercepts navigation.
+         * stays dsh-app://app/), so page changes are recognised by comparing
+         * visible page identity before and after a navigation intent (click or
+         * keyboard). The MutationObserver stays disconnected while idle — zero
+         * overhead during streaming responses or typing — and arms for up to
+         * 700ms after a navigation intent, coalescing checks to 1 rAF per wave.
          */
         ctx.effect(() => {
           const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-          let generation = 0;
+          const NAV_KEYS = new Set(['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape']);
+          const INTERACTIVE_SELECTOR = 'button, a, [role="button"], [role="tab"], [role="menuitem"], [role="treeitem"]';
+          const TEXT_INPUT_SELECTOR = 'input, textarea, [contenteditable="true"]';
+          const OBSERVE_OPTIONS = {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: [
+              'hidden',
+              'style',
+              'class',
+              'aria-hidden',
+              'aria-selected',
+              'data-phase',
+              'data-plugin-detail',
+              'data-conversation-session',
+              'data-global-panel',
+            ],
+          };
+
           let pendingFrame = 0;
+          let disarmTimer = 0;
+          let armedBefore = null;
+          let armedGoingBack = false;
           let pageAnimation = null;
 
           const snapshot = () => {
@@ -2445,9 +2492,17 @@ window.__ModuleLoader__.load({
             };
           };
 
-          const playPageEnter = (next, previous, clicked) => {
+          const isBackTarget = (target) => {
+            if (!(target instanceof Element)) return false;
+            const control = target.closest('button, a, [role="button"]');
+            if (control === null) return false;
+            const label = (control.getAttribute('aria-label') || control.textContent || '').trim();
+            return /^(返回|back\b|go back\b)/i.test(label) || control.matches('[class*="_crumb"]');
+          };
+
+          const playPageEnter = (next, previous, goingBack) => {
             const panel = next.panel;
-            if (!panel.isConnected) return;
+            if (!panel.isConnected || typeof panel.animate !== 'function') return;
             if (pageAnimation !== null) {
               try {
                 pageAnimation.cancel();
@@ -2456,15 +2511,13 @@ window.__ModuleLoader__.load({
               }
             }
 
-            const control = clicked.closest('button, a, [role="button"]');
-            const name = control === null
-              ? ''
-              : (control.getAttribute('aria-label') || control.textContent || '').trim();
-            const goingBack = /^(返回|back\b|go back\b)/i.test(name)
-              || (control !== null && control.matches('[class*="_crumb"]'));
+            const snappy = prefsStore.get().preset === 'snappy';
+            const travel = snappy ? 14 : 22;
+            const riseAmount = snappy ? 12 : 18;
+            const blurPx = snappy ? 4 : 10;
             const sameScope = previous.scope === next.scope;
-            const distance = sameScope ? (goingBack ? -22 : 22) : 0;
-            const rise = sameScope ? 0 : 18;
+            const distance = sameScope ? (goingBack ? -travel : travel) : 0;
+            const rise = sameScope ? 0 : riseAmount;
             const tiltX = sameScope ? '0deg' : '2.2deg';
             const tiltY = sameScope ? (goingBack ? '1.6deg' : '-1.6deg') : '0deg';
             const origin = sameScope ? (goingBack ? 'right center' : 'left center') : 'center bottom';
@@ -2473,7 +2526,7 @@ window.__ModuleLoader__.load({
               {
                 opacity: 0,
                 transform: `perspective(1400px) translate3d(${distance}px, ${rise}px, 0) rotateX(${tiltX}) rotateY(${tiltY}) scale(0.972)`,
-                filter: 'blur(10px) saturate(0.78)',
+                filter: `blur(${blurPx}px) saturate(0.78)`,
                 transformOrigin: origin,
               },
               {
@@ -2483,7 +2536,7 @@ window.__ModuleLoader__.load({
                 transformOrigin: origin,
               },
             ], {
-              duration: motionMs('--dsh-ui-motion-cinematic', 600),
+              duration: motionMs('--dsh-ui-motion-cinematic', snappy ? 330 : 600),
               easing: 'cubic-bezier(0.18, 1.24, 0.3, 1)',
             });
             const current = pageAnimation;
@@ -2492,35 +2545,88 @@ window.__ModuleLoader__.load({
             });
           };
 
-          const onClick = (event) => {
-            if (reducedMotion.matches || !(event.target instanceof Element)) return;
+          const disarm = () => {
+            observer.disconnect();
+            armedBefore = null;
+            armedGoingBack = false;
+            if (pendingFrame !== 0) {
+              cancelAnimationFrame(pendingFrame);
+              pendingFrame = 0;
+            }
+            if (disarmTimer !== 0) {
+              clearTimeout(disarmTimer);
+              disarmTimer = 0;
+            }
+          };
+
+          const checkSignature = () => {
+            pendingFrame = 0;
+            if (armedBefore === null) return;
+            const after = snapshot();
+            if (after !== null && after.signature !== armedBefore.signature) {
+              const previous = armedBefore;
+              const goingBack = armedGoingBack;
+              disarm();
+              playPageEnter(after, previous, goingBack);
+            }
+          };
+
+          const observer = new MutationObserver(() => {
+            if (armedBefore === null || pendingFrame !== 0) return;
+            pendingFrame = requestAnimationFrame(checkSignature);
+          });
+
+          const canRun = () => !reducedMotion.matches
+            && isGlobalMotionEnabled()
+            && prefsStore.get().pageTransitions;
+
+          const arm = (goingBack) => {
+            if (!canRun()) return;
             const before = snapshot();
             if (before === null) return;
+            disarm();
+            armedBefore = before;
+            armedGoingBack = goingBack;
+            observer.observe(document.body, OBSERVE_OPTIONS);
+            disarmTimer = setTimeout(disarm, 700);
+          };
 
-            const mine = ++generation;
-            let frames = 0;
-            const watch = () => {
-              if (mine !== generation) return;
-              const after = snapshot();
-              if (after !== null && after.signature !== before.signature) {
-                playPageEnter(after, before, event.target);
-                return;
-              }
-              frames += 1;
-              if (frames <= 45) {
-                pendingFrame = requestAnimationFrame(watch);
-              } else {
-                pendingFrame = 0;
-              }
-            };
-            pendingFrame = requestAnimationFrame(watch);
+          const onClick = (event) => {
+            if (!canRun() || !(event.target instanceof Element)) return;
+            if (event.target.closest('.dsh-ui-motion-dial, .dsh-ui-motion-popover')) return;
+            if (
+              event.target.closest(TEXT_INPUT_SELECTOR) !== null
+              && event.target.closest(INTERACTIVE_SELECTOR) === null
+            ) {
+              return;
+            }
+            arm(isBackTarget(event.target));
+          };
+
+          const onKeyDown = (event) => {
+            if (!canRun()) return;
+            const isBackShortcut = (event.altKey && event.key === 'ArrowLeft')
+              || (event.metaKey && event.key === '[');
+            if (!isBackShortcut && !NAV_KEYS.has(event.key)) return;
+            const target = event.target instanceof Element ? event.target : null;
+            if (target !== null && target.closest('.dsh-ui-motion-dial, .dsh-ui-motion-popover')) return;
+            if (
+              target !== null
+              && target.closest(TEXT_INPUT_SELECTOR) !== null
+              && !isBackShortcut
+              && event.key !== 'Escape'
+            ) {
+              return;
+            }
+            arm(isBackShortcut || isBackTarget(target));
           };
 
           window.addEventListener('click', onClick, true);
+          window.addEventListener('keydown', onKeyDown, true);
           return () => {
-            generation += 1;
-            if (pendingFrame !== 0) cancelAnimationFrame(pendingFrame);
+            disarm();
             window.removeEventListener('click', onClick, true);
+            window.removeEventListener('keydown', onKeyDown, true);
             if (pageAnimation !== null) {
               try {
                 pageAnimation.cancel();
