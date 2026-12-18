@@ -14,7 +14,7 @@ test('mounts stylesheet and 21-pixel dial, settles springs, and tears down clean
   assert.equal(dial.getAttribute('aria-checked'), 'true');
   assert.equal(dial.dataset.mode, 'light');
 
-  const pixels = dial.querySelectorAll('rect');
+  const pixels = dial.querySelectorAll('.dsh-ui-motion-dial__pixels rect');
   assert.equal(pixels.length, 21, '9x9 lattice should generate 21 SVG pixel blocks');
 
   const thumb = dial.querySelector('.dsh-ui-motion-dial__thumb');
@@ -842,4 +842,54 @@ test('applies subtle magnetic pull to hero buttons and dial, resets on pointerle
   env.teardown();
   assert.equal(sendBtn.style.getPropertyValue('--dsh-ui-motion-mag-x'), '');
   assert.equal(sendBtn.style.getPropertyValue('--dsh-ui-motion-mag-y'), '');
+});
+
+test('renders 4 dark-mode ambient starlight pixels inside the Pixel Dial track', () => {
+  const env = createEnv({ dark: true, lang: 'en-US' });
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  const stars = dial.querySelectorAll('.dsh-ui-motion-dial__stars rect');
+  assert.equal(stars.length, 4, 'dark trough should contain 4 microscopic SVG pixel stars');
+  // 21 morphing pixels remain intact inside the thumb
+  assert.equal(dial.querySelectorAll('.dsh-ui-motion-dial__pixels rect').length, 21);
+  env.teardown();
+});
+
+test('tactile micro-sound is off by default, synthesizes Web Audio only when enabled, and closes AudioContext on teardown', () => {
+  const env = createEnv({ dark: false, lang: 'en-US' });
+  env.runPlugin();
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+
+  // Default OFF: clicking dial creates 0 AudioContexts
+  dial.click();
+  assert.equal(env.audioLog.contexts.length, 0, 'AudioContext must not be created while tactileSound is off');
+
+  // Enable tactileSound via popover
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  const soundSwitch = env.document.body.querySelector('[role="switch"][data-pref="tactileSound"]');
+  assert.ok(soundSwitch, 'popover should expose tactileSound toggle');
+  assert.equal(soundSwitch.getAttribute('aria-checked'), 'false');
+  soundSwitch.click();
+  assert.equal(soundSwitch.getAttribute('aria-checked'), 'true');
+  assert.equal(env.audioLog.contexts.length, 1, 'enabling tactileSound lazily initializes AudioContext on user gesture');
+  const oscAfterEnable = env.audioLog.oscillators.length;
+  assert.ok(oscAfterEnable >= 1, 'enabling tactileSound should play a confirmation tick');
+
+  // Clicking dial plays synthesized dial click/chime
+  dial.click();
+  assert.ok(env.audioLog.oscillators.length > oscAfterEnable, 'dial toggle should play tactile micro-sound');
+
+  // Teardown closes AudioContext
+  env.teardown();
+  assert.equal(env.audioLog.closed, 1, 'teardown must close AudioContext cleanly');
+
+  // Missing or throwing AudioContext fails silently without breaking dial
+  const envBlocked = createEnv({ dark: false, audio: 'throw', lang: 'en-US' });
+  envBlocked.runPlugin();
+  const dialBlocked = envBlocked.document.body.querySelector('.dsh-ui-motion-dial');
+  dialBlocked.dispatchEvent(new envBlocked.Event('contextmenu'));
+  envBlocked.document.body.querySelector('[role="switch"][data-pref="tactileSound"]').click();
+  dialBlocked.click();
+  assert.equal(envBlocked.document.body.hasAttribute('data-ds-dark-theme'), true);
+  envBlocked.teardown();
 });

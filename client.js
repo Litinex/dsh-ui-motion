@@ -1211,6 +1211,28 @@ window.__ModuleLoader__.load({
       inset 0 1px 3px rgba(0, 0, 0, 0.62),
       inset 0 -1px 0 rgba(255, 255, 255, 0.08);
   }
+  .dsh-ui-motion-dial__stars {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    fill: color-mix(in srgb, var(--dsh-ui-motion-ink) 86%, var(--dsh-ui-motion-accent));
+  }
+  .dsh-ui-motion-dial__stars rect {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(0.2);
+  }
+  .dsh-ui-motion-dial[data-mode="dark"] .dsh-ui-motion-dial__stars rect {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  @keyframes dsh-ui-motion-star-twinkle {
+    0%, 100% { opacity: 0.34; transform: scale(0.85); }
+    50% { opacity: 0.92; transform: scale(1.12); }
+  }
   .dsh-ui-motion-dial__thumb {
     position: absolute;
     left: 6%;
@@ -1321,6 +1343,25 @@ window.__ModuleLoader__.load({
       box-shadow:
         0 3px 6px rgba(0, 0, 0, 0.52),
         inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+    .dsh-ui-motion-dial__stars rect {
+      transition: opacity 280ms ease, transform 360ms cubic-bezier(0.22, 1.28, 0.36, 1);
+    }
+    .dsh-ui-motion-dial[data-mode="dark"] .dsh-ui-motion-dial__stars rect:nth-child(1) {
+      transition-delay: 120ms;
+      animation: dsh-ui-motion-star-twinkle 3.4s ease-in-out 0.4s infinite;
+    }
+    .dsh-ui-motion-dial[data-mode="dark"] .dsh-ui-motion-dial__stars rect:nth-child(2) {
+      transition-delay: 200ms;
+      animation: dsh-ui-motion-star-twinkle 4.6s ease-in-out 1.1s infinite;
+    }
+    .dsh-ui-motion-dial[data-mode="dark"] .dsh-ui-motion-dial__stars rect:nth-child(3) {
+      transition-delay: 260ms;
+      animation: dsh-ui-motion-star-twinkle 3.9s ease-in-out 1.8s infinite;
+    }
+    .dsh-ui-motion-dial[data-mode="dark"] .dsh-ui-motion-dial__stars rect:nth-child(4) {
+      transition-delay: 320ms;
+      animation: dsh-ui-motion-star-twinkle 4.2s ease-in-out 0.9s infinite;
     }
     .dsh-ui-motion-dial__thumb,
     .dsh-ui-motion-dial__pixels {
@@ -1524,6 +1565,7 @@ window.__ModuleLoader__.load({
         togglePointerLight: '光标聚光',
         togglePageTransitions: '页面转场',
         toggleRadialReveal: '径向换肤',
+        toggleTactileSound: '轻触音效',
         toggleFollowSystem: '跟随系统外观',
       },
       en: {
@@ -1541,6 +1583,7 @@ window.__ModuleLoader__.load({
         togglePointerLight: 'Pointer light',
         togglePageTransitions: 'Page transitions',
         toggleRadialReveal: 'Radial theme reveal',
+        toggleTactileSound: 'Tactile sound',
         toggleFollowSystem: 'Follow system',
       },
     };
@@ -1623,6 +1666,7 @@ window.__ModuleLoader__.load({
       pointerLight: true,
       pageTransitions: true,
       radialReveal: true,
+      tactileSound: false,
       followSystem: false,
     });
     const VALID_PRESETS = new Set(['cinematic', 'snappy', 'dial-only']);
@@ -1634,7 +1678,79 @@ window.__ModuleLoader__.load({
         pointerLight: typeof obj.pointerLight === 'boolean' ? obj.pointerLight : DEFAULT_PREFS.pointerLight,
         pageTransitions: typeof obj.pageTransitions === 'boolean' ? obj.pageTransitions : DEFAULT_PREFS.pageTransitions,
         radialReveal: typeof obj.radialReveal === 'boolean' ? obj.radialReveal : DEFAULT_PREFS.radialReveal,
+        tactileSound: typeof obj.tactileSound === 'boolean' ? obj.tactileSound : DEFAULT_PREFS.tactileSound,
         followSystem: typeof obj.followSystem === 'boolean' ? obj.followSystem : DEFAULT_PREFS.followSystem,
+      };
+    }
+
+    function createSoundEngine(prefsStore) {
+      let audioCtx = null;
+      const getCtx = () => {
+        if (!prefsStore.get().tactileSound) return null;
+        if (audioCtx === null) {
+          const Ctor = window.AudioContext || window.webkitAudioContext;
+          if (typeof Ctor !== 'function') return null;
+          try {
+            audioCtx = new Ctor();
+          } catch {
+            return null;
+          }
+        }
+        try {
+          if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+            audioCtx.resume().catch?.(() => {});
+          }
+        } catch {
+          // Ignore resume errors on restricted hosts.
+        }
+        return audioCtx;
+      };
+      const tone = (ctx, type, f0, f1, peak, dur, delay = 0) => {
+        const now = (ctx.currentTime || 0) + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, f1), now + dur);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(peak, now + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.005);
+      };
+      return {
+        playDial(toLight) {
+          const ctx = getCtx();
+          if (!ctx) return;
+          try {
+            tone(ctx, 'triangle', 1200, 480, 0.042, 0.016);
+            tone(ctx, 'sine', toLight ? 520 : 480, toLight ? 690 : 340, 0.032, 0.044, 0.006);
+          } catch { /* silent fallback */ }
+        },
+        playTick() {
+          const ctx = getCtx();
+          if (!ctx) return;
+          try {
+            tone(ctx, 'sine', 920, 600, 0.03, 0.015);
+          } catch { /* silent fallback */ }
+        },
+        playComplete() {
+          const ctx = getCtx();
+          if (!ctx) return;
+          try {
+            tone(ctx, 'sine', 660, 680, 0.028, 0.075);
+            tone(ctx, 'sine', 990, 1020, 0.024, 0.095, 0.055);
+          } catch { /* silent fallback */ }
+        },
+        dispose() {
+          const current = audioCtx;
+          audioCtx = null;
+          if (current !== null) {
+            try { current.close?.(); } catch { /* already closed */ }
+          }
+        },
       };
     }
 
@@ -1688,11 +1804,15 @@ window.__ModuleLoader__.load({
     return {
       apply(ctx) {
         const prefsStore = createPrefsStore();
+        const sound = createSoundEngine(prefsStore);
         const isGlobalMotionEnabled = () => prefsStore.get().preset !== 'dial-only';
 
         ctx.effect(() => {
           prefsStore.applyAttributes();
-          return () => prefsStore.clearAttributes();
+          return () => {
+            sound.dispose();
+            prefsStore.clearAttributes();
+          };
         }, 'ui-motion: preferences');
 
         ctx.effect(() => {
@@ -2067,6 +2187,7 @@ window.__ModuleLoader__.load({
             if (!isGlobalMotionEnabled() || !(event.target instanceof Element)) return;
             const tab = event.target.closest('[data-conversation-tabs] [role="tab"]');
             if (tab !== null) {
+              sound.playTick();
               const tablist = tab.closest('[data-conversation-tabs]');
               if (tablist !== null) {
                 const currentSelected = tablist.querySelector('[role="tab"][aria-selected="true"]');
@@ -2293,6 +2414,12 @@ window.__ModuleLoader__.load({
           button.setAttribute('data-mode', mode);
           button.innerHTML = [
             '<span class="dsh-ui-motion-dial__track" aria-hidden="true">',
+            '<svg class="dsh-ui-motion-dial__stars" viewBox="0 0 76 34">',
+            '<rect x="46" y="8" width="1.6" height="1.6" rx="0.3"/>',
+            '<rect x="58" y="12" width="1.8" height="1.8" rx="0.3"/>',
+            '<rect x="50" y="21" width="1.4" height="1.4" rx="0.3"/>',
+            '<rect x="63" y="23" width="1.6" height="1.6" rx="0.3"/>',
+            '</svg>',
             '<span class="dsh-ui-motion-dial__thumb">',
             '<svg class="dsh-ui-motion-dial__pixels" viewBox="0 0 24 24"></svg>',
             '</span>',
@@ -2547,6 +2674,7 @@ window.__ModuleLoader__.load({
               `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="pointerLight"><span>${strings.togglePointerLight}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
               `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="pageTransitions"><span>${strings.togglePageTransitions}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
               `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="radialReveal"><span>${strings.toggleRadialReveal}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
+              `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="tactileSound"><span>${strings.toggleTactileSound}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
               '<div class="dsh-ui-motion-popover__divider" role="separator"></div>',
               `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="followSystem"><span>${strings.toggleFollowSystem}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
             ].join('');
@@ -2562,6 +2690,7 @@ window.__ModuleLoader__.load({
               const nextIdx = (idx + (event.key === 'ArrowRight' ? 1 : -1) + radios.length) % radios.length;
               const targetRadio = radios[nextIdx];
               prefsStore.update({ preset: targetRadio.dataset.preset });
+              sound.playTick();
               targetRadio.focus();
             });
 
@@ -2570,6 +2699,7 @@ window.__ModuleLoader__.load({
               const radio = event.target.closest('[role="radio"][data-preset]');
               if (radio !== null) {
                 prefsStore.update({ preset: radio.dataset.preset });
+                sound.playTick();
                 return;
               }
               const sw = event.target.closest('[role="switch"][data-pref]');
@@ -2577,6 +2707,7 @@ window.__ModuleLoader__.load({
                 const key = sw.dataset.pref;
                 const nextVal = !prefsStore.get()[key];
                 prefsStore.update({ [key]: nextVal });
+                sound.playTick();
                 if (key === 'followSystem' && nextVal) {
                   applyMode(systemDarkMedia.matches ? 'dark' : 'light', { animate: true, save: false, radial: false });
                 }
@@ -2603,6 +2734,7 @@ window.__ModuleLoader__.load({
               prefsStore.update({ followSystem: false });
             }
             const next = mode === 'light' ? 'dark' : 'light';
+            sound.playDial(next === 'light');
             applyMode(next, { animate: true, save: true, radial: true });
           };
           const onDialContextMenu = (event) => {

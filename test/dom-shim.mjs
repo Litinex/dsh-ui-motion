@@ -260,6 +260,51 @@ export function createEnv(options = {}) {
   const activeObservers = new Set();
   const mediaQueries = new Map();
   const animations = [];
+  const audioLog = { contexts: [], oscillators: [], gains: [], closed: 0 };
+
+  class MockAudioContext {
+    constructor() {
+      if (options.audio === 'throw') throw new Error('AudioContext blocked');
+      this.state = 'running';
+      this.currentTime = 0;
+      this.destination = {};
+      audioLog.contexts.push(this);
+    }
+    resume() {
+      this.state = 'running';
+      return Promise.resolve();
+    }
+    createOscillator() {
+      const osc = {
+        type: 'sine',
+        frequency: {
+          setValueAtTime() {},
+          exponentialRampToValueAtTime() {},
+        },
+        connect() { return this; },
+        start() { this.started = true; },
+        stop() { this.stopped = true; },
+      };
+      audioLog.oscillators.push(osc);
+      return osc;
+    }
+    createGain() {
+      const gain = {
+        gain: {
+          setValueAtTime() {},
+          exponentialRampToValueAtTime() {},
+        },
+        connect() { return this; },
+      };
+      audioLog.gains.push(gain);
+      return gain;
+    }
+    close() {
+      audioLog.closed += 1;
+      this.state = 'closed';
+      return Promise.resolve();
+    }
+  }
 
   const envFlags = {
     reducedMotion: Boolean(options.reducedMotion),
@@ -711,6 +756,7 @@ export function createEnv(options = {}) {
     document: doc,
     navigator: navigatorObj,
     localStorage,
+    AudioContext: options.audio === 'none' ? undefined : MockAudioContext,
     innerWidth: options.innerWidth ?? 1280,
     innerHeight: options.innerHeight ?? 800,
     performance: { now: () => nowMs },
@@ -874,6 +920,7 @@ export function createEnv(options = {}) {
     Event: MockEvent,
     storageMap,
     animations,
+    audioLog,
     activeObservers,
     rafQueue,
     timers,
