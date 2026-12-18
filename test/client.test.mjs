@@ -196,20 +196,67 @@ test('opens/closes preferences popover via contextmenu, Alt+Click, ContextMenu k
   env.teardown();
 });
 
-test('exposes only tactileSound and followSystem switches with no preset picker', () => {
+test('exposes motionTheme and collapsible lightLevel radiogroups alongside tactileSound and followSystem switches', () => {
   const env = createEnv({ lang: 'en-US' });
   env.runPlugin();
   const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
   dial.dispatchEvent(new env.Event('contextmenu'));
   const popover = env.document.body.querySelector('.dsh-ui-motion-popover');
 
-  assert.equal(popover.querySelector('[role="radiogroup"]'), null, 'preset picker must be removed');
-  assert.equal(popover.querySelectorAll('[role="radio"]').length, 0, 'no preset radio buttons should exist');
+  const themeGroup = popover.querySelector('[role="radiogroup"][data-pref-group="motionTheme"]');
+  assert.ok(themeGroup, 'motionTheme radiogroup should exist');
+  const themeRadios = themeGroup.querySelectorAll('[role="radio"][data-motion-theme]');
+  assert.deepEqual(themeRadios.map((r) => r.dataset.motionTheme), ['classic', 'immersive']);
+  assert.equal(themeRadios[0].getAttribute('aria-checked'), 'false');
+  assert.equal(themeRadios[1].getAttribute('aria-checked'), 'true');
+
+  const lightSection = popover.querySelector('[data-light-section]');
+  assert.ok(lightSection, 'collapsible light intensity section should exist');
+  assert.equal(lightSection.hidden, false, 'light intensity section should be visible in immersive theme');
+  const levelGroup = lightSection.querySelector('[role="radiogroup"][data-pref-group="lightLevel"]');
+  const levelRadios = levelGroup.querySelectorAll('[role="radio"][data-light-level]');
+  assert.deepEqual(levelRadios.map((r) => r.dataset.lightLevel), ['weak', 'balanced', 'strong']);
+  assert.equal(levelRadios[1].getAttribute('aria-checked'), 'true');
+
+  // Switching to classic collapses lightSection and clears data-dsh-ui-motion-light
+  themeRadios[0].click();
+  assert.equal(lightSection.hidden, true, 'light intensity section must collapse in classic theme');
+  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-theme'), 'classic');
+  assert.equal(env.document.documentElement.hasAttribute('data-dsh-ui-motion-light'), false);
+  assert.deepEqual(JSON.parse(env.storageMap.get('dsh-ui-motion.prefs')), {
+    motionTheme: 'classic',
+    lightLevel: 'balanced',
+    tactileSound: false,
+    followSystem: false,
+  });
+
+  // Switching back to immersive restores lightSection and data-dsh-ui-motion-light
+  themeRadios[1].click();
+  assert.equal(lightSection.hidden, false);
+  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-theme'), 'immersive');
+  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-light'), 'balanced');
+
+  // ArrowRight inside lightLevel radiogroup cycles balanced -> strong -> weak with focus movement
+  levelRadios[1].focus();
+  levelRadios[1].dispatchEvent(new env.Event('keydown', { key: 'ArrowRight' }));
+  assert.equal(levelRadios[2].getAttribute('aria-checked'), 'true');
+  assert.equal(env.document.activeElement, levelRadios[2]);
+  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-light'), 'strong');
+
+  levelRadios[2].dispatchEvent(new env.Event('keydown', { key: 'ArrowRight' }));
+  assert.equal(levelRadios[0].getAttribute('aria-checked'), 'true');
+  assert.equal(env.document.activeElement, levelRadios[0]);
+  assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-light'), 'weak');
+
   const switches = popover.querySelectorAll('[role="switch"][data-pref]');
   assert.deepEqual(switches.map((s) => s.dataset.pref), ['tactileSound', 'followSystem']);
-
   switches[0].click();
-  assert.deepEqual(JSON.parse(env.storageMap.get('dsh-ui-motion.prefs')), { tactileSound: true, followSystem: false });
+  assert.deepEqual(JSON.parse(env.storageMap.get('dsh-ui-motion.prefs')), {
+    motionTheme: 'immersive',
+    lightLevel: 'weak',
+    tactileSound: true,
+    followSystem: false,
+  });
 
   env.teardown();
 });
@@ -656,8 +703,8 @@ test('moves focus into preferences popover on open and stops Escape propagation'
 
   dial.dispatchEvent(new env.Event('keydown', { key: 'F10', shiftKey: true }));
   const popover = env.document.body.querySelector('.dsh-ui-motion-popover[role="dialog"]');
-  const firstSwitch = popover.querySelector('[role="switch"]');
-  assert.equal(env.document.activeElement, firstSwitch, 'opening popover should move focus to the first switch');
+  const activeRadio = popover.querySelector('[role="radio"][aria-checked="true"]');
+  assert.equal(env.document.activeElement, activeRadio, 'opening popover should move focus to the active theme radio');
 
   let windowSawEscape = false;
   env.window.addEventListener('keydown', (e) => {
@@ -665,7 +712,7 @@ test('moves focus into preferences popover on open and stops Escape propagation'
   }, false);
 
   const escEvt = new env.Event('keydown', { key: 'Escape' });
-  firstSwitch.dispatchEvent(escEvt);
+  activeRadio.dispatchEvent(escEvt);
   assert.equal(env.document.body.querySelector('.dsh-ui-motion-popover'), null);
   assert.equal(env.document.activeElement, dial);
   assert.equal(windowSawEscape, false, 'Escape closing popover must not propagate to host window handlers');
@@ -1167,4 +1214,46 @@ test('spawns micro-ripple on interactive pointerdown, ignores text/inputs/dial/r
   assert.equal(env.document.body.querySelectorAll('.dsh-ui-motion-ripple').length, 1);
   env.teardown();
   assert.equal(env.document.body.querySelectorAll('.dsh-ui-motion-ripple').length, 0, 'teardown must remove active ripples');
+});
+
+test('persists and sanitizes motionTheme/lightLevel from legacy or corrupt storage, syncs html attributes, and localizes popover labels', () => {
+  // Legacy v0.13 storage preserves tactileSound and defaults to immersive + balanced
+  const legacyStorage = new Map([['dsh-ui-motion.prefs', JSON.stringify({ tactileSound: true, followSystem: false })]]);
+  const envLegacy = createEnv({ storage: legacyStorage, lang: 'en-US' });
+  envLegacy.runPlugin();
+  assert.equal(envLegacy.document.documentElement.getAttribute('data-dsh-ui-motion-theme'), 'immersive');
+  assert.equal(envLegacy.document.documentElement.getAttribute('data-dsh-ui-motion-light'), 'balanced');
+  envLegacy.document.body.querySelector('.dsh-ui-motion-dial').dispatchEvent(new envLegacy.Event('contextmenu'));
+  const enPopover = envLegacy.document.body.querySelector('.dsh-ui-motion-popover');
+  assert.match(enPopover.textContent, /Motion theme/);
+  assert.match(enPopover.textContent, /Classic/);
+  assert.match(enPopover.textContent, /Immersive Light/);
+  assert.match(enPopover.textContent, /Light intensity/);
+  assert.match(enPopover.textContent, /Subtle/);
+  assert.match(enPopover.textContent, /Balanced/);
+  assert.match(enPopover.textContent, /Vivid/);
+  assert.equal(enPopover.querySelector('[role="switch"][data-pref="tactileSound"]').getAttribute('aria-checked'), 'true');
+  envLegacy.teardown();
+  assert.equal(envLegacy.document.documentElement.hasAttribute('data-dsh-ui-motion-theme'), false);
+  assert.equal(envLegacy.document.documentElement.hasAttribute('data-dsh-ui-motion-light'), false);
+
+  // Corrupt values sanitize cleanly to defaults and localize in zh-CN via ctx.locale
+  const corruptStorage = new Map([['dsh-ui-motion.prefs', JSON.stringify({ motionTheme: 'neon', lightLevel: 99, tactileSound: 'yes' })]]);
+  const envZh = createEnv({ storage: corruptStorage, lang: 'en-US', dshLocale: 'zh' });
+  envZh.runPlugin();
+  assert.equal(envZh.document.documentElement.getAttribute('data-dsh-ui-motion-theme'), 'immersive');
+  assert.equal(envZh.document.documentElement.getAttribute('data-dsh-ui-motion-light'), 'balanced');
+  envZh.document.body.querySelector('.dsh-ui-motion-dial').dispatchEvent(new envZh.Event('contextmenu'));
+  const zhPopover = envZh.document.body.querySelector('.dsh-ui-motion-popover');
+  assert.match(zhPopover.textContent, /动效主题/);
+  assert.match(zhPopover.textContent, /原版/);
+  assert.match(zhPopover.textContent, /沉浸光感/);
+  assert.match(zhPopover.textContent, /光感强度/);
+  assert.match(zhPopover.textContent, /弱/);
+  assert.match(zhPopover.textContent, /均衡/);
+  assert.match(zhPopover.textContent, /强/);
+  assert.equal(zhPopover.querySelector('[role="switch"][data-pref="tactileSound"]').getAttribute('aria-checked'), 'false');
+  envZh.teardown();
+  assert.equal(envZh.document.documentElement.hasAttribute('data-dsh-ui-motion-theme'), false);
+  assert.equal(envZh.document.documentElement.hasAttribute('data-dsh-ui-motion-light'), false);
 });

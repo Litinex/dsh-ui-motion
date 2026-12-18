@@ -1790,7 +1790,7 @@ window.__ModuleLoader__.load({
     top: 44px;
     right: var(--dsh-ui-motion-dial-right, 148px);
     z-index: 2147483001;
-    width: 236px;
+    width: 244px;
     padding: 10px;
     border: 1px solid color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 13%, transparent);
     border-radius: 12px;
@@ -1807,12 +1807,69 @@ window.__ModuleLoader__.load({
     -webkit-user-select: none;
   }
   .dsh-ui-motion-popover__title {
-    margin: 0 2px 6px;
+    margin: 0 2px 8px;
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     opacity: 0.66;
+  }
+  .dsh-ui-motion-popover__section {
+    margin: 0 0 8px;
+  }
+  .dsh-ui-motion-popover__section[hidden] {
+    display: none;
+  }
+  .dsh-ui-motion-popover__label {
+    margin: 0 2px 5px;
+    font-size: 11px;
+    font-weight: 600;
+    opacity: 0.72;
+  }
+  .dsh-ui-motion-popover__segmented {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 8%, transparent);
+  }
+  .dsh-ui-motion-popover__seg {
+    appearance: none;
+    padding: 5px 6px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 11.5px;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 0.78;
+  }
+  .dsh-ui-motion-popover__seg:hover:not([aria-checked="true"]) {
+    opacity: 1;
+    background: color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 6%, transparent);
+  }
+  .dsh-ui-motion-popover__seg[aria-checked="true"] {
+    opacity: 1;
+    font-weight: 600;
+    color: var(--dsh-ui-motion-accent, #4176e6);
+    background: color-mix(in srgb, var(--dsh-ui-motion-accent, #4176e6) 14%, var(--dsw-alias-bg-layer-2, #ffffff));
+    border-color: color-mix(in srgb, var(--dsh-ui-motion-accent, #4176e6) 36%, transparent);
+    box-shadow: 0 1px 4px -1px rgba(0, 0, 0, 0.14);
+  }
+  .dsh-ui-motion-popover__seg:focus-visible {
+    outline: 2px solid var(--dsh-ui-motion-accent, #4176e6);
+    outline-offset: -1px;
+  }
+  .dsh-ui-motion-popover__divider {
+    height: 1px;
+    margin: 6px 2px;
+    background: color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 10%, transparent);
   }
   .dsh-ui-motion-popover__row {
     appearance: none;
@@ -1910,6 +1967,13 @@ window.__ModuleLoader__.load({
         dialTipDark: '滑回白昼',
         popoverTitle: '界面动效',
         popoverAriaLabel: '界面动效偏好设置',
+        themeLabel: '动效主题',
+        themeClassic: '原版',
+        themeImmersive: '沉浸光感',
+        lightLevelLabel: '光感强度',
+        lightWeak: '弱',
+        lightBalanced: '均衡',
+        lightStrong: '强',
         toggleTactileSound: '轻触音效',
         toggleFollowSystem: '跟随系统外观',
       },
@@ -1921,6 +1985,13 @@ window.__ModuleLoader__.load({
         dialTipDark: 'Switch to light',
         popoverTitle: 'UI Motion',
         popoverAriaLabel: 'UI Motion preferences',
+        themeLabel: 'Motion theme',
+        themeClassic: 'Classic',
+        themeImmersive: 'Immersive Light',
+        lightLevelLabel: 'Light intensity',
+        lightWeak: 'Subtle',
+        lightBalanced: 'Balanced',
+        lightStrong: 'Vivid',
         toggleTactileSound: 'Tactile sound',
         toggleFollowSystem: 'Follow system',
       },
@@ -2059,7 +2130,11 @@ window.__ModuleLoader__.load({
     }
 
     const PREFS_KEY = 'dsh-ui-motion.prefs';
+    const MOTION_THEMES = Object.freeze(['classic', 'immersive']);
+    const LIGHT_LEVELS = Object.freeze(['weak', 'balanced', 'strong']);
     const DEFAULT_PREFS = Object.freeze({
+      motionTheme: 'immersive',
+      lightLevel: 'balanced',
       tactileSound: false,
       followSystem: false,
     });
@@ -2067,6 +2142,8 @@ window.__ModuleLoader__.load({
     function sanitizePrefs(raw) {
       const obj = raw && typeof raw === 'object' ? raw : {};
       return {
+        motionTheme: MOTION_THEMES.includes(obj.motionTheme) ? obj.motionTheme : DEFAULT_PREFS.motionTheme,
+        lightLevel: LIGHT_LEVELS.includes(obj.lightLevel) ? obj.lightLevel : DEFAULT_PREFS.lightLevel,
         tactileSound: typeof obj.tactileSound === 'boolean' ? obj.tactileSound : DEFAULT_PREFS.tactileSound,
         followSystem: typeof obj.followSystem === 'boolean' ? obj.followSystem : DEFAULT_PREFS.followSystem,
       };
@@ -2207,11 +2284,24 @@ window.__ModuleLoader__.load({
         const i18n = createTranslator(ctx);
 
         ctx.effect(() => {
-          const unsubSound = prefsStore.subscribe((next, prev) => {
+          const html = document.documentElement;
+          const syncHtmlAttrs = (prefs) => {
+            html.setAttribute('data-dsh-ui-motion-theme', prefs.motionTheme);
+            if (prefs.motionTheme === 'immersive') {
+              html.setAttribute('data-dsh-ui-motion-light', prefs.lightLevel);
+            } else {
+              html.removeAttribute('data-dsh-ui-motion-light');
+            }
+          };
+          syncHtmlAttrs(prefsStore.get());
+          const unsubPrefs = prefsStore.subscribe((next, prev) => {
+            syncHtmlAttrs(next);
             if (prev.tactileSound && !next.tactileSound) sound.dispose();
           });
           return () => {
-            unsubSound();
+            unsubPrefs();
+            html.removeAttribute('data-dsh-ui-motion-theme');
+            html.removeAttribute('data-dsh-ui-motion-light');
             sound.dispose();
           };
         }, 'ui-motion: preferences');
@@ -3258,6 +3348,16 @@ window.__ModuleLoader__.load({
           const syncPopoverState = () => {
             if (popover === null) return;
             const prefs = prefsStore.get();
+            for (const radio of popover.querySelectorAll('[role="radio"][data-motion-theme]')) {
+              radio.setAttribute('aria-checked', String(radio.dataset.motionTheme === prefs.motionTheme));
+            }
+            const lightSection = popover.querySelector('[data-light-section]');
+            if (lightSection) {
+              lightSection.hidden = prefs.motionTheme !== 'immersive';
+            }
+            for (const radio of popover.querySelectorAll('[role="radio"][data-light-level]')) {
+              radio.setAttribute('aria-checked', String(radio.dataset.lightLevel === prefs.lightLevel));
+            }
             for (const sw of popover.querySelectorAll('[role="switch"][data-pref]')) {
               const key = sw.dataset.pref;
               sw.setAttribute('aria-checked', String(Boolean(prefs[key])));
@@ -3303,12 +3403,46 @@ window.__ModuleLoader__.load({
             panel.style.setProperty('--dsh-ui-motion-dial-right', computeDialRight());
             panel.innerHTML = [
               `<div class="dsh-ui-motion-popover__title">${i18n.t('popoverTitle')}</div>`,
+              `<div class="dsh-ui-motion-popover__section">`,
+              `<div class="dsh-ui-motion-popover__label">${i18n.t('themeLabel')}</div>`,
+              `<div class="dsh-ui-motion-popover__segmented" role="radiogroup" data-pref-group="motionTheme" aria-label="${i18n.t('themeLabel')}">`,
+              `<button type="button" class="dsh-ui-motion-popover__seg" role="radio" data-motion-theme="classic">${i18n.t('themeClassic')}</button>`,
+              `<button type="button" class="dsh-ui-motion-popover__seg" role="radio" data-motion-theme="immersive">${i18n.t('themeImmersive')}</button>`,
+              `</div>`,
+              `</div>`,
+              `<div class="dsh-ui-motion-popover__section" data-light-section>`,
+              `<div class="dsh-ui-motion-popover__label">${i18n.t('lightLevelLabel')}</div>`,
+              `<div class="dsh-ui-motion-popover__segmented" role="radiogroup" data-pref-group="lightLevel" aria-label="${i18n.t('lightLevelLabel')}">`,
+              `<button type="button" class="dsh-ui-motion-popover__seg" role="radio" data-light-level="weak">${i18n.t('lightWeak')}</button>`,
+              `<button type="button" class="dsh-ui-motion-popover__seg" role="radio" data-light-level="balanced">${i18n.t('lightBalanced')}</button>`,
+              `<button type="button" class="dsh-ui-motion-popover__seg" role="radio" data-light-level="strong">${i18n.t('lightStrong')}</button>`,
+              `</div>`,
+              `</div>`,
+              `<div class="dsh-ui-motion-popover__divider" aria-hidden="true"></div>`,
               `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="tactileSound"><span>${i18n.t('toggleTactileSound')}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
               `<button type="button" class="dsh-ui-motion-popover__row" role="switch" data-pref="followSystem"><span>${i18n.t('toggleFollowSystem')}</span><span class="dsh-ui-motion-popover__pill" aria-hidden="true"></span></button>`,
             ].join('');
 
             panel.addEventListener('click', (event) => {
               if (!(event.target instanceof Element)) return;
+              const themeRadio = event.target.closest('[role="radio"][data-motion-theme]');
+              if (themeRadio !== null) {
+                const nextTheme = themeRadio.dataset.motionTheme;
+                if (nextTheme !== prefsStore.get().motionTheme) {
+                  prefsStore.update({ motionTheme: nextTheme });
+                  sound.playTick();
+                }
+                return;
+              }
+              const levelRadio = event.target.closest('[role="radio"][data-light-level]');
+              if (levelRadio !== null) {
+                const nextLevel = levelRadio.dataset.lightLevel;
+                if (nextLevel !== prefsStore.get().lightLevel) {
+                  prefsStore.update({ lightLevel: nextLevel });
+                  sound.playTick();
+                }
+                return;
+              }
               const sw = event.target.closest('[role="switch"][data-pref]');
               if (sw !== null && !sw.disabled) {
                 const key = sw.dataset.pref;
@@ -3321,10 +3455,34 @@ window.__ModuleLoader__.load({
               }
             });
 
+            panel.addEventListener('keydown', (event) => {
+              if (!(event.target instanceof Element)) return;
+              const step = event.key === 'ArrowRight' || event.key === 'ArrowDown'
+                ? 1
+                : (event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0);
+              if (step === 0) return;
+              const group = event.target.closest('[role="radiogroup"][data-pref-group]');
+              if (group === null) return;
+              const radios = [...group.querySelectorAll('[role="radio"]')];
+              const idx = radios.indexOf(event.target.closest('[role="radio"]'));
+              if (idx === -1 || radios.length === 0) return;
+              event.preventDefault();
+              const nextRadio = radios[(idx + step + radios.length) % radios.length];
+              const groupKey = group.dataset.prefGroup;
+              const nextVal = groupKey === 'motionTheme'
+                ? nextRadio.dataset.motionTheme
+                : nextRadio.dataset.lightLevel;
+              prefsStore.update({ [groupKey]: nextVal });
+              nextRadio.focus();
+              sound.playTick();
+            });
+
             popover = panel;
             body.appendChild(panel);
             syncPopoverState();
-            const focusTarget = panel.querySelector('[role="switch"]') || panel.querySelector('button');
+            const focusTarget = panel.querySelector('[role="radio"][aria-checked="true"]')
+              || panel.querySelector('[role="switch"]')
+              || panel.querySelector('button');
             focusTarget?.focus();
             document.addEventListener('pointerdown', onOutsidePointerDown, true);
             window.addEventListener('keydown', onPopoverKeyDown, true);
