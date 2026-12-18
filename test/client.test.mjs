@@ -1541,3 +1541,140 @@ test('clears transient proximity and press-flash on prefers-reduced-motion ON an
 
   env.teardown();
 });
+
+test('press-flash CSS strictly outranks hover and proximity selectors without leaking onto tab ::after', () => {
+  const env = createEnv({ lang: 'en-US' });
+  env.runPlugin();
+  const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
+
+  assert.doesNotMatch(
+    css,
+    /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[data-dsh-ui-motion-press-flash="1"\]::after/,
+    'unscoped press-flash ::after must not exist (leaks onto tab underline and loses hover specificity)',
+  );
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+button\[class\*="_panelRow"\]\[data-dsh-ui-motion-press-flash="1"\]::after/);
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[data-composer-card\]\s+button\[class\*="_primary"\]:not\(:disabled\)\[data-dsh-ui-motion-press-flash="1"\]::after/);
+  assert.match(css, /html\[data-dsh-ui-motion-theme="immersive"\]\s+\[role="menuitem"\]:not\(\[aria-disabled="true"\]\):not\(:disabled\)\[data-dsh-ui-motion-press-flash="1"\]::before/);
+  assert.match(css, /\[data-dsh-ui-motion-prox="1"\]:not\(:hover\):not\(\[data-dsh-ui-motion-press-flash="1"\]\)/);
+
+  env.teardown();
+});
+
+test('keeps proximity continuous across gaps inside nested file-tree subdirectories', () => {
+  const env = createEnv({ lang: 'en-US' });
+  const outerUl = env.document.createElement('ul');
+  const outerSiblingLi = env.document.createElement('li');
+  outerSiblingLi.setAttribute('data-files-entry', 'file');
+  const outerRow = env.document.createElement('div');
+  const outerBtn = env.document.createElement('button');
+  outerRow.appendChild(outerBtn);
+  outerRow._rect = { left: 10, top: 20, width: 180, height: 28, right: 190, bottom: 48 };
+  outerSiblingLi.appendChild(outerRow);
+
+  const dirLi = env.document.createElement('li');
+  dirLi.setAttribute('data-files-entry', 'directory');
+  const dirRow = env.document.createElement('div');
+  dirRow.appendChild(env.document.createElement('button'));
+  dirRow._rect = { left: 10, top: 52, width: 180, height: 28, right: 190, bottom: 80 };
+  dirLi.appendChild(dirRow);
+
+  const innerUl = env.document.createElement('ul');
+  const file1Li = env.document.createElement('li');
+  file1Li.setAttribute('data-files-entry', 'file');
+  const file1Row = env.document.createElement('div');
+  file1Row.appendChild(env.document.createElement('button'));
+  file1Row._rect = { left: 26, top: 84, width: 164, height: 28, right: 190, bottom: 112 };
+  file1Li.appendChild(file1Row);
+
+  const file2Li = env.document.createElement('li');
+  file2Li.setAttribute('data-files-entry', 'file');
+  const file2Row = env.document.createElement('div');
+  file2Row.appendChild(env.document.createElement('button'));
+  file2Row._rect = { left: 26, top: 118, width: 164, height: 28, right: 190, bottom: 146 };
+  file2Li.appendChild(file2Row);
+
+  innerUl.appendChild(file1Li);
+  innerUl.appendChild(file2Li);
+  dirLi.appendChild(innerUl);
+  outerUl.appendChild(outerSiblingLi);
+  outerUl.appendChild(dirLi);
+  env.document.body.appendChild(outerUl);
+
+  env.runPlugin();
+
+  // Hover file1Row, then cross into the gap directly on innerUl (y=115 between file1 and file2)
+  file1Row.dispatchEvent(new env.Event('pointermove', { clientX: 80, clientY: 98 }));
+  env.flushRaf(1, 16);
+  assert.equal(file2Row.getAttribute('data-dsh-ui-motion-prox'), '1');
+
+  innerUl.dispatchEvent(new env.Event('pointermove', { clientX: 80, clientY: 115 }));
+  env.flushRaf(1, 16);
+  assert.equal(file1Row.getAttribute('data-dsh-ui-motion-prox'), '1', 'inner file1 must stay lit across nested ul gap');
+  assert.equal(file2Row.getAttribute('data-dsh-ui-motion-prox'), '1', 'inner file2 must stay lit across nested ul gap');
+  assert.equal(outerRow.hasAttribute('data-dsh-ui-motion-prox'), false, 'outer list sibling must not be evaluated for nested ul gap');
+
+  env.teardown();
+});
+
+test('preserves the last neighbor on container gap hover near the bottom of a >12-item list', () => {
+  const env = createEnv({ lang: 'en-US' });
+  const sidebar = env.document.createElement('div');
+  const rows = [];
+  for (let i = 0; i < 15; i += 1) {
+    const row = env.document.createElement('button');
+    row.className = 'sidebar_panelRow';
+    const top = 100 + i * 44;
+    row._rect = { left: 10, top, width: 200, height: 40, right: 210, bottom: top + 40 };
+    sidebar.appendChild(row);
+    rows.push(row);
+  }
+  env.document.body.appendChild(sidebar);
+  env.runPlugin();
+
+  // Hover row #13 (top=672..712), then cross into gap on sidebar between row #13 and row #14 (y=714)
+  rows[13].dispatchEvent(new env.Event('pointermove', { clientX: 60, clientY: 692 }));
+  env.flushRaf(1, 16);
+  assert.equal(rows[14].getAttribute('data-dsh-ui-motion-prox'), '1');
+
+  sidebar.dispatchEvent(new env.Event('pointermove', { clientX: 60, clientY: 714 }));
+  env.flushRaf(1, 16);
+  assert.equal(rows[14].getAttribute('data-dsh-ui-motion-prox'), '1', 'last item in >12 list must stay lit across bottom gap');
+
+  env.teardown();
+});
+
+test('invalidates cached pointer-light rects on layout-shifting click and input events', () => {
+  const env = createEnv({ lang: 'en-US' });
+  const row = env.document.createElement('button');
+  row.className = 'sidebar_panelRow';
+  row._rect = { left: 10, top: 20, width: 200, height: 36, right: 210, bottom: 56 };
+  const textarea = env.document.createElement('textarea');
+  env.document.body.appendChild(row);
+  env.document.body.appendChild(textarea);
+
+  env.runPlugin();
+  row._rectCalls = 0;
+
+  row.dispatchEvent(new env.Event('pointermove', { clientX: 50, clientY: 32 }));
+  env.flushRaf(1, 16);
+  assert.equal(row._rectCalls, 1);
+  assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-y'), '12px');
+
+  // Click shifts layout -> next move re-reads rect
+  env.document.body.dispatchEvent(new env.Event('click'));
+  row._rect = { left: 10, top: 100, width: 200, height: 36, right: 210, bottom: 136 };
+  row.dispatchEvent(new env.Event('pointermove', { clientX: 50, clientY: 118 }));
+  env.flushRaf(1, 16);
+  assert.equal(row._rectCalls, 2);
+  assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-y'), '18px');
+
+  // Input shifts layout -> next move re-reads rect
+  textarea.dispatchEvent(new env.Event('input'));
+  row._rect = { left: 10, top: 160, width: 200, height: 36, right: 210, bottom: 196 };
+  row.dispatchEvent(new env.Event('pointermove', { clientX: 50, clientY: 170 }));
+  env.flushRaf(1, 16);
+  assert.equal(row._rectCalls, 3);
+  assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-y'), '10px');
+
+  env.teardown();
+});

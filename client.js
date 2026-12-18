@@ -1731,20 +1731,27 @@ window.__ModuleLoader__.load({
   }
 
   /* Spatial proximity rim illumination on nearby group neighbors. */
-  html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"][data-dsh-ui-motion-prox="1"]:not(:hover)::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"][data-dsh-ui-motion-prox="1"]:not(:hover)::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_trigger"][data-dsh-ui-motion-prox="1"]:not(:hover)::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"][data-dsh-ui-motion-prox="1"]:not(:hover)::after,
-  html[data-dsh-ui-motion-theme="immersive"] [role="treeitem"][data-row-key][data-dsh-ui-motion-prox="1"]:not(:hover)::after,
-  html[data-dsh-ui-motion-theme="immersive"] li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-prox="1"]:not(:hover)::after,
-  html[data-dsh-ui-motion-theme="immersive"] [data-conversation-tabs] [role="tab"][data-dsh-ui-motion-prox="1"]:not(:hover)::before {
+  html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_trigger"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
+  html[data-dsh-ui-motion-theme="immersive"] [role="treeitem"][data-row-key][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
+  html[data-dsh-ui-motion-theme="immersive"] li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
+  html[data-dsh-ui-motion-theme="immersive"] [data-conversation-tabs] [role="tab"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before {
     opacity: calc(var(--dsh-ui-motion-prox-opacity, 0.58) * var(--dsh-ui-motion-prox-strength, 0));
   }
 
-  /* Contact-point specular rim flare on press (direct interactive controls only). */
-  html[data-dsh-ui-motion-theme="immersive"] [data-dsh-ui-motion-press-flash="1"]::after,
+  /* Contact-point specular rim flare on press (scoped to outrank :hover and avoid tab ::after). */
+  html[data-dsh-ui-motion-theme="immersive"] button[class*="_panelRow"][data-dsh-ui-motion-press-flash="1"]::after,
+  html[data-dsh-ui-motion-theme="immersive"] button[class*="_newSession"][data-dsh-ui-motion-press-flash="1"]::after,
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_add"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_trigger"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
+  html[data-dsh-ui-motion-theme="immersive"] [data-composer-card] button[class*="_primary"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
+  html[data-dsh-ui-motion-theme="immersive"] button[aria-haspopup="menu"]:has(> [class*="_avatar"])[data-dsh-ui-motion-press-flash="1"]::after,
+  html[data-dsh-ui-motion-theme="immersive"] [role="treeitem"][data-row-key][data-dsh-ui-motion-press-flash="1"]::after,
+  html[data-dsh-ui-motion-theme="immersive"] li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-press-flash="1"]::after,
   html[data-dsh-ui-motion-theme="immersive"] [data-conversation-tabs] [role="tab"][data-dsh-ui-motion-press-flash="1"]::before,
-  html[data-dsh-ui-motion-theme="immersive"] [role="menuitem"][data-dsh-ui-motion-press-flash="1"]::before {
+  html[data-dsh-ui-motion-theme="immersive"] [role="menuitem"]:not([aria-disabled="true"]):not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before {
     opacity: 1;
     filter: brightness(1.18);
     transition-duration: 70ms;
@@ -3105,14 +3112,15 @@ window.__ModuleLoader__.load({
           };
           const sliceNeighbors = (list, anchorIdx, excludeEl) => {
             const cap = 12;
+            const extra = excludeEl !== null && anchorIdx >= 0 ? 1 : 0;
             let start = 0;
             let end = list.length;
             if (list.length > cap) {
               const center = anchorIdx >= 0 ? anchorIdx : 0;
               start = Math.max(0, center - 6);
-              end = Math.min(list.length, start + cap + (anchorIdx >= 0 ? 1 : 0));
-              if (end - start < cap + (anchorIdx >= 0 ? 1 : 0)) {
-                start = Math.max(0, end - (cap + (anchorIdx >= 0 ? 1 : 0)));
+              end = Math.min(list.length, start + cap + extra);
+              if (end - start < cap + extra) {
+                start = Math.max(0, end - (cap + extra));
               }
             }
             const out = [];
@@ -3140,9 +3148,10 @@ window.__ModuleLoader__.load({
                 return { container: tablist, items: sliceNeighbors(items, idx, activeEl), anchorIdx: idx };
               }
             }
-            const fileLi = hitEl.closest('li[data-files-entry]');
-            const fileList = fileLi?.parentElement
-              || (hitEl.tagName === 'UL' && [...hitEl.children].some((c) => c.hasAttribute('data-files-entry')) ? hitEl : null);
+            const directFileList = hitEl.tagName === 'UL' && [...hitEl.children].some((c) => c.hasAttribute('data-files-entry'))
+              ? hitEl
+              : null;
+            const fileList = directFileList || hitEl.closest('li[data-files-entry]')?.parentElement || null;
             if (fileList !== null) {
               const items = [];
               for (const li of fileList.children) {
@@ -3335,6 +3344,8 @@ window.__ModuleLoader__.load({
           window.addEventListener('blur', resetAllMagnetic);
           window.addEventListener('scroll', invalidateBounds, { capture: true, passive: true });
           window.addEventListener('resize', invalidateBounds, { passive: true });
+          window.addEventListener('click', invalidateBounds, { capture: true, passive: true });
+          window.addEventListener('input', invalidateBounds, { capture: true, passive: true });
           return () => {
             unsubPrefs();
             reducedMotion.removeEventListener('change', onReducedMotionChange);
@@ -3344,6 +3355,8 @@ window.__ModuleLoader__.load({
             window.removeEventListener('blur', resetAllMagnetic);
             window.removeEventListener('scroll', invalidateBounds, { capture: true });
             window.removeEventListener('resize', invalidateBounds);
+            window.removeEventListener('click', invalidateBounds, { capture: true });
+            window.removeEventListener('input', invalidateBounds, { capture: true });
             if (frame !== 0) cancelAnimationFrame(frame);
             active = null;
             activeAncestor = null;
