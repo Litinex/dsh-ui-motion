@@ -6,7 +6,9 @@
 
 A dependency-free motion system and built-in day/night Pixel Dial for [DeepSeek Harness](https://github.com/deepseek-ai).
 
-[DSH 0.3.x](#compatibility) · [Zero runtime dependencies](#tiny-by-design) · [One client module ≈ 24 kB gzipped](#tiny-by-design) · [No network, no telemetry](#privacy-and-lifecycle)
+[DSH 0.3.x](#compatibility) · [Zero runtime dependencies](#tiny-by-design) · [One client module ≈ 39 kB tarball](#tiny-by-design) · [No network, no telemetry](#privacy-and-lifecycle)
+
+**English** | [简体中文](./README.zh-CN.md)
 
 </div>
 
@@ -15,6 +17,14 @@ A dependency-free motion system and built-in day/night Pixel Dial for [DeepSeek 
 `dsh-ui-motion` is a single local plugin that makes DeepSeek Harness feel alive without carrying a UI framework of its own. It is written as one readable client module plus two small locale files. No fonts, images, runtimes, build step, network requests, or analytics are involved.
 
 It is deliberately small in surface area and deliberately expressive in the moments that matter: a click, a switch, a disclosure, a page change.
+
+## Preview
+
+| Night Mode · Starlight Pixel Dial · Alive Border · Spring Telemetry | Daylight Mode · Morphing Tabs · Magnetic Glow · Disclosures |
+| :---: | :---: |
+| ![Dark mode showcase with Starlight Pixel Dial, frosted right-click popover, AI streaming conic Alive Border, and Spring Telemetry HUD](./docs/assets/preview-dark-en.png) | ![Light mode showcase with Pixel Dial, ambient top aurora, magnetic New session halo, glowing Diff tab underline, and expanded disclosures](./docs/assets/preview-light.png) |
+
+> Captured directly from the standalone Chromium interactive showcase ([`demo/index.html`](./demo/index.html)) running the real `client.js` bundle.
 
 ## Highlights
 
