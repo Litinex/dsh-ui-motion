@@ -2,11 +2,11 @@
 
 # dsh-ui-motion
 
-**Minimal motion. Tiny footprint. Maximum feel.**
+**Minimal motion. Maximum feel.**
 
 A dependency-free motion system and built-in day/night Pixel Dial for [DeepSeek Harness](https://github.com/deepseek-ai).
 
-[DSH 0.3.x](#compatibility) · [Zero runtime dependencies](#tiny-by-design) · [One client module ≈ 39 kB tarball](#tiny-by-design) · [No network, no telemetry](#privacy-and-lifecycle)
+[DSH 0.3.x](#compatibility) · [Zero runtime dependencies](#zero-dependency-architecture) · [No build step](#zero-dependency-architecture) · [No network, no telemetry](#privacy-and-lifecycle)
 
 **English** | [简体中文](./README.zh-CN.md)
 
@@ -14,9 +14,9 @@ A dependency-free motion system and built-in day/night Pixel Dial for [DeepSeek 
 
 ---
 
-`dsh-ui-motion` is a single local plugin that makes DeepSeek Harness feel alive without carrying a UI framework of its own. It is written as one readable client module plus two small locale files. No fonts, images, runtimes, build step, network requests, or analytics are involved.
+`dsh-ui-motion` is a local plugin that makes DeepSeek Harness feel alive without carrying a UI framework of its own. No external runtimes, build step, network requests, or analytics are involved.
 
-It is deliberately small in surface area and deliberately expressive in the moments that matter: a click, a switch, a disclosure, a page change.
+It is quiet at rest and expressive in the moments that matter: a click, a switch, a disclosure, a copy, a page change.
 
 ## Preview
 
@@ -203,12 +203,11 @@ The current release removes those extra costs:
 
 DSH still performs its own one-time token recalculation (≈39ms in the baseline). The optimizations target only the additional work introduced by this plugin.
 
-## Tiny by design
+## Zero-dependency architecture
 
-- **One runtime file** — `index.js` is an empty marker; all behavior lives in `client.js`.
-- **Zero dependencies** — no React copy, no external packages, no network calls.
-- **Small transfer** — the readable, comment-rich client is about 156KB raw (~39KB tarball) with zero runtime packages.
-- **No preprocessor/build output required** — the module is directly loadable as shipped.
+- **Self-contained client module** — `index.js` is an empty marker; all behavior lives in `client.js`.
+- **Zero runtime dependencies** — no React copy, no external packages, no network calls.
+- **No build step required** — directly loadable as shipped.
 - **Data stays local** — only two `localStorage` keys (`dsh-ui-motion.theme` and `dsh-ui-motion.prefs`) are written locally. Nothing leaves the machine.
 
 ## Privacy and lifecycle
