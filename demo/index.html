@@ -3,31 +3,29 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>dsh-ui-motion v0.12 Interactive Showcase</title>
+  <title>dsh-ui-motion v0.13 — Luminous Physics Showcase</title>
   <style>
-    :root {
-      color-scheme: light;
-    }
+    :root { color-scheme: light; }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
       font: 14px/1.5 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-      --dsw-alias-bg-layer-1: #f6f7fb;
+      --dsw-alias-bg-layer-1: #f5f7fb;
       --dsw-alias-bg-layer-2: #ffffff;
-      --dsw-alias-label-primary: #111827;
+      --dsw-alias-label-primary: #0f172a;
       --dsw-alias-label-secondary: #64748b;
       --dsw-alias-state-business-primary: #4176e6;
       --dsw-alias-interactive-bg-hover: rgba(38, 49, 72, 0.06);
       --dsw-alias-interactive-bg-hover-solid: #eef1f6;
       --dsw-alias-interactive-bg-active: rgba(38, 49, 72, 0.1);
-      --dsw-alias-border-l3: rgba(15, 23, 42, 0.12);
+      --dsw-alias-border-l3: rgba(15, 23, 42, 0.11);
       background: var(--dsw-alias-bg-layer-1);
       color: var(--dsw-alias-label-primary);
     }
     body[data-ds-dark-theme] {
-      --dsw-alias-bg-layer-1: #0b101b;
-      --dsw-alias-bg-layer-2: #121a2b;
+      --dsw-alias-bg-layer-1: #090e19;
+      --dsw-alias-bg-layer-2: #111827;
       --dsw-alias-label-primary: #eef2ff;
       --dsw-alias-label-secondary: #94a3b8;
       --dsw-alias-state-business-primary: #6c9bff;
@@ -58,6 +56,21 @@
       border-radius: 999px;
       font-size: 11px;
       color: var(--dsw-alias-state-business-primary);
+      background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 13%, transparent);
+    }
+    .titlebar__pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--dsw-alias-border-l3);
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-primary);
+      cursor: pointer;
+    }
+    .titlebar__pill[aria-pressed="true"] {
+      border-color: var(--dsw-alias-state-business-primary);
+      color: var(--dsw-alias-state-business-primary);
       background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent);
     }
     .titlebar__controls {
@@ -65,7 +78,7 @@
       align-items: center;
       gap: 6px;
       margin-right: 12px;
-      opacity: 0.45;
+      opacity: 0.42;
       font-size: 12px;
       letter-spacing: 8px;
       user-select: none;
@@ -73,7 +86,7 @@
 
     .shell {
       display: grid;
-      grid-template-columns: 248px minmax(0, 1fr) 264px;
+      grid-template-columns: 248px minmax(0, 1fr) 292px;
       height: calc(100vh - 40px);
     }
     .sidebar, .details {
@@ -140,8 +153,14 @@
       mask: radial-gradient(circle at 50% 50%, #000 42%, transparent 45%) center/16px 16px no-repeat;
       border-radius: 4px;
     }
+    .session-list {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
     .session-row {
-      padding: 7px 10px;
+      padding: 7px 10px 7px 12px;
       border-radius: 8px;
       cursor: pointer;
       display: flex;
@@ -178,10 +197,7 @@
       justify-content: space-between;
       gap: 12px;
     }
-    .app_titleRow h1 {
-      margin: 0;
-      font-size: 18px;
-    }
+    .app_titleRow h1 { margin: 0; font-size: 18px; }
     [data-conversation-tabs] {
       display: flex;
       gap: 16px;
@@ -208,11 +224,7 @@
       background: var(--dsw-alias-state-business-primary);
     }
 
-    .task-box {
-      display: flex;
-      flex-direction: column;
-      row-gap: 8px;
-    }
+    .task-box { display: flex; flex-direction: column; row-gap: 8px; }
     .task_header {
       display: inline-flex;
       align-items: center;
@@ -236,6 +248,16 @@
       border: 1px solid var(--dsw-alias-border-l3);
       font-size: 13px;
     }
+    .stream-output {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--dsw-alias-bg-layer-2);
+      border: 1px solid var(--dsw-alias-border-l3);
+      font-size: 13px;
+      color: var(--dsw-alias-label-secondary);
+      min-height: 60px;
+      white-space: pre-wrap;
+    }
 
     [data-composer-card] {
       margin-top: auto;
@@ -258,11 +280,7 @@
       color: inherit;
       font: inherit;
     }
-    .composer-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .composer-bar { display: flex; align-items: center; gap: 8px; }
     .composer_add, .composer_trigger, .composer_primary {
       padding: 6px 10px;
       border-radius: 9px;
@@ -282,6 +300,9 @@
       background: var(--dsw-alias-state-business-primary);
       color: #fff;
       font-weight: 600;
+    }
+    .composer_primary[data-state="stop"] {
+      background: #e11d48;
     }
     .mock-menu {
       position: absolute;
@@ -330,15 +351,7 @@
       gap: 6px;
     }
 
-    .fold-section {
-      border-bottom: 1px solid var(--dsw-alias-border-l3);
-      padding-bottom: 8px;
-    }
-    .fold_head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
+    .fold-section { border-bottom: 1px solid var(--dsw-alias-border-l3); padding-bottom: 8px; }
     .fold_head button {
       width: 100%;
       display: flex;
@@ -348,19 +361,52 @@
       font-weight: 600;
       font-size: 13px;
     }
-    .fold_body {
-      padding: 4px 2px;
-      color: var(--dsw-alias-label-secondary);
-      font-size: 12px;
+    .fold_body { padding: 4px 2px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+
+    /* Live Spring Telemetry Oscilloscope HUD */
+    .hud-card {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--dsw-alias-border-l3);
+      background: var(--dsw-alias-bg-layer-1);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
+    .hud-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--dsw-alias-label-secondary);
+    }
+    .hud-canvas {
+      width: 100%;
+      height: 112px;
+      border-radius: 8px;
+      background: var(--dsw-alias-bg-layer-2);
+      border: 1px solid var(--dsw-alias-border-l3);
+      display: block;
+    }
+    .hud-legend {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--dsw-alias-label-secondary);
+    }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; }
   </style>
 </head>
 <body>
   <header class="titlebar">
     <div class="titlebar__brand">
-      <span>DeepSeek Harness Mock</span>
-      <span class="titlebar__badge">dsh-ui-motion v0.12 demo</span>
-      <span style="font-weight:400;color:var(--dsw-alias-label-secondary);font-size:12px;">Click Pixel Dial for radial reveal · Right-click (or Alt+Click) for presets</span>
+      <span>DeepSeek Harness</span>
+      <span class="titlebar__badge">dsh-ui-motion v0.13</span>
+      <button type="button" class="titlebar__pill" id="btn-slowmo" aria-pressed="false">0.25× Slow-Mo</button>
+      <span style="font-weight:400;color:var(--dsw-alias-label-secondary);font-size:12px;">Click Dial for radial reveal · Right-click for presets &amp; tactile sound</span>
     </div>
     <div class="titlebar__controls" aria-hidden="true">— □ ×</div>
   </header>
@@ -369,7 +415,7 @@
     <aside class="sidebar">
       <button type="button" class="dsh_newSession" id="btn-new-session">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-        <span>New session</span>
+        <span>New session (magnetic)</span>
       </button>
 
       <div class="section-label">Panels</div>
@@ -386,9 +432,12 @@
         <span>Purge (CSS mask icon)</span>
       </button>
 
-      <div class="section-label">Sessions</div>
-      <div role="treeitem" data-row-key="session:a" aria-selected="true" class="session-row" tabindex="0" data-nav="session-a">Radial View Transitions</div>
-      <div role="treeitem" data-row-key="session:b" aria-selected="false" class="session-row" tabindex="0" data-nav="session-b">Spring Physics Tuning</div>
+      <div class="section-label">Sessions (morphing beam)</div>
+      <div class="session-list">
+        <div role="treeitem" data-row-key="session:a" aria-selected="true" class="session-row" tabindex="0" data-nav="session-a">Luminous Physics Lab</div>
+        <div role="treeitem" data-row-key="session:b" aria-selected="false" class="session-row" tabindex="0" data-nav="session-b">Spring Telemetry Notes</div>
+        <div role="treeitem" data-row-key="session:c" aria-selected="false" class="session-row" tabindex="0" data-nav="session-a">Zero-Dep Audio Synth</div>
+      </div>
 
       <div class="demo-controls">
         <button type="button" class="demo-btn" id="btn-toggle-plugin">Disable plugin</button>
@@ -397,10 +446,9 @@
     </aside>
 
     <main class="app_mainPanel" id="main-panel">
-      <!-- View: Conversation A -->
       <div data-conversation-content data-conversation-session="sess-a" id="view-session-a" style="display:flex;flex-direction:column;gap:14px;flex:1;">
         <div class="app_titleRow">
-          <h1>Radial View Transitions</h1>
+          <h1>Luminous Physics Lab</h1>
         </div>
         <div data-conversation-tabs role="tablist">
           <button type="button" role="tab" aria-selected="true">Chat</button>
@@ -416,42 +464,42 @@
           </button>
         </div>
 
-        <div data-composer-card>
-          <textarea placeholder="Try hovering composer buttons for pointer spotlight, or click + for material-safe menu..."></textarea>
+        <div class="stream-output" id="stream-output">Click "Simulate AI" below to ignite the 1px conic specular Alive Border while tokens stream in — and toggle 0.25× Slow-Mo in the titlebar to inspect the dual-spring pixel morphing!</div>
+
+        <div data-composer-card id="composer-card">
+          <textarea placeholder="Focus here for subtle alive-border breath, hover Send for magnetic pull, or click Simulate AI..."></textarea>
           <div class="composer-bar">
             <button type="button" class="composer_add" id="btn-add" aria-expanded="false" aria-label="Add">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
             </button>
-            <button type="button" class="composer_trigger">
-              <span class="composer_triggerIcon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg></span>
-              <span>Model</span>
+            <button type="button" class="composer_trigger" id="btn-stream">
+              <span class="composer_triggerIcon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg></span>
+              <span>Simulate AI</span>
             </button>
-            <button type="button" class="composer_primary">
-              <span>Send</span>
+            <button type="button" class="composer_primary" id="btn-send">
+              <span id="btn-send-label">Send</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
             </button>
           </div>
         </div>
       </div>
 
-      <!-- View: Conversation B -->
-      <div data-conversation-content data-conversation-session="sess-b" id="view-session-b" hidden style="display:flex;flex-direction:column;gap:14px;flex:1;">
+      <div data-conversation-content data-conversation-session="sess-b" id="view-session-b" hidden style="display:none;flex-direction:column;gap:14px;flex:1;">
         <div class="app_titleRow">
-          <h1>Spring Physics Tuning</h1>
+          <h1>Spring Telemetry Notes</h1>
         </div>
         <div class="detail-card">
-          <p style="margin:0;color:var(--dsw-alias-label-secondary);">Switch back and forth between sessions (by click or keyboard Enter / Alt+Left) to preview directional page transitions in Cinematic vs. Snappy mode.</p>
+          <p style="margin:0;color:var(--dsw-alias-label-secondary);">Switch sessions by click or keyboard (<code>Enter</code> / <code>Alt+←</code>) to compare Cinematic vs. Snappy directional perspective transitions.</p>
         </div>
       </div>
 
-      <!-- View: Plugins List -->
-      <div data-plugin-panel id="view-plugins" hidden>
+      <div data-plugin-panel id="view-plugins" hidden style="display:none;">
         <div class="app_titleRow">
           <h1 data-plugin-header-part="title">Plugins</h1>
         </div>
         <div class="plugin-grid" style="margin-top:14px;">
           <button type="button" class="plugin-card" data-nav="detail">
-            <strong>dsh-ui-motion v0.12</strong>
+            <strong>dsh-ui-motion v0.13</strong>
             <span style="color:var(--dsw-alias-label-secondary);font-size:12px;">Click to drill into detail view →</span>
           </button>
           <button type="button" class="plugin-card" data-nav="detail">
@@ -461,19 +509,31 @@
         </div>
       </div>
 
-      <!-- View: Plugin Detail -->
-      <div data-plugin-detail="dsh-ui-motion" id="view-detail" hidden>
+      <div data-plugin-detail="dsh-ui-motion" id="view-detail" hidden style="display:none;">
         <div class="app_titleRow">
-          <button type="button" class="demo-btn" data-nav="plugins">← Back</button>
+          <button type="button" class="demo-btn" data-nav="plugins" aria-label="Back">← Back</button>
           <h1 data-plugin-header-part="title">dsh-ui-motion</h1>
         </div>
         <div class="detail-card" style="margin-top:14px;">
-          <p style="margin:0;">Right-click the top-right Pixel Dial to test <strong>Cinematic</strong>, <strong>Snappy</strong>, <strong>Dial Only</strong>, individual toggles, and <strong>Follow system</strong>.</p>
+          <p style="margin:0;">Right-click the top-right Pixel Dial to switch presets with the morphing segmented pill, enable <strong>Tactile sound</strong>, or click <strong>← Back</strong> to see the leftward return transition.</p>
         </div>
       </div>
     </main>
 
     <aside class="details">
+      <div class="hud-card">
+        <div class="hud-header">
+          <span>Spring Telemetry HUD</span>
+          <span id="hud-fps">IDLE</span>
+        </div>
+        <canvas class="hud-canvas" id="hud-canvas" width="248" height="112"></canvas>
+        <div class="hud-legend">
+          <span><span class="dot" style="background:#4176e6;"></span>Thumb ω=18</span>
+          <span><span class="dot" style="background:#f59e0b;"></span>Pixels ω=10</span>
+          <span id="hud-peak">Peak —</span>
+        </div>
+      </div>
+
       <section class="fold-section">
         <div class="fold_head">
           <button type="button" data-section-collapse>
@@ -483,31 +543,29 @@
         </div>
         <div class="fold_body">
           <div>Runtime: Chromium / DSH 0.3.x</div>
-          <div>Dependencies: 0</div>
+          <div>Dependencies: 0 · Tests: 26/26</div>
         </div>
       </section>
       <section class="fold-section" data-section-collapsed>
         <div class="fold_head">
           <button type="button" data-section-collapse>
-            <span>Background Tasks</span>
+            <span>Keyboard Shortcuts</span>
             <span data-section-fold-icon>▾</span>
           </button>
         </div>
         <div class="fold_body">
-          <div>No active background jobs.</div>
+          <div>Right-click / Alt+Click / Shift+F10 on Dial: Preferences</div>
+          <div>← / → inside presets: Morph selection</div>
         </div>
       </section>
     </aside>
   </div>
 
   <script>
-    // Minimal Cordis + ModuleLoader shim so ../client.js runs verbatim.
     let loadedPlugin = null;
     let disposers = [];
     window.__ModuleLoader__ = {
-      load(mod) {
-        loadedPlugin = mod.factory();
-      },
+      load(mod) { loadedPlugin = mod.factory(); },
     };
     function mountPlugin() {
       if (!loadedPlugin || disposers.length > 0) return;
@@ -525,6 +583,102 @@
   <script src="../client.js"></script>
   <script>
     mountPlugin();
+
+    // 0.25x Slow-Mo toggle
+    const slowMoBtn = document.getElementById('btn-slowmo');
+    slowMoBtn.addEventListener('click', () => {
+      const next = slowMoBtn.getAttribute('aria-pressed') !== 'true';
+      slowMoBtn.setAttribute('aria-pressed', String(next));
+      window.__DSH_UI_MOTION_TIME_SCALE__ = next ? 0.25 : 1;
+    });
+
+    // Live Spring Telemetry HUD (samples real thumb & pixel DOM transforms)
+    const canvas = document.getElementById('hud-canvas');
+    const ctx2d = canvas.getContext('2d');
+    const fpsEl = document.getElementById('hud-fps');
+    const peakEl = document.getElementById('hud-peak');
+    let hudRaf = 0;
+    let samples = [];
+
+    function drawHud() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx2d.clearRect(0, 0, w, h);
+      const isDark = document.body.hasAttribute('data-ds-dark-theme');
+      // Reference lines at y=0 and y=1
+      ctx2d.strokeStyle = isDark ? 'rgba(148,163,184,0.18)' : 'rgba(15,23,42,0.12)';
+      ctx2d.lineWidth = 1;
+      for (const norm of [0, 1]) {
+        const y = h - 18 - norm * (h - 36);
+        ctx2d.beginPath();
+        ctx2d.moveTo(0, y);
+        ctx2d.lineTo(w, y);
+        ctx2d.stroke();
+      }
+      if (samples.length < 2) return;
+      const plot = (key, color) => {
+        ctx2d.strokeStyle = color;
+        ctx2d.lineWidth = 2;
+        ctx2d.beginPath();
+        samples.forEach((s, idx) => {
+          const x = (idx / Math.max(1, samples.length - 1)) * w;
+          const y = h - 18 - s[key] * (h - 36);
+          if (idx === 0) ctx2d.moveTo(x, y);
+          else ctx2d.lineTo(x, y);
+        });
+        ctx2d.stroke();
+      };
+      plot('pixel', '#f59e0b');
+      plot('thumb', '#4176e6');
+    }
+
+    function readThumbNorm() {
+      const thumb = document.querySelector('.dsh-ui-motion-dial__thumb');
+      if (!thumb) return 0;
+      const m = (thumb.style.transform || '').match(/translate3d\(([-\d.]+)px/);
+      return m ? parseFloat(m[1]) / 36.48 : 0;
+    }
+
+    function readPixelNorm() {
+      const rect = document.querySelector('.dsh-ui-motion-dial__pixels rect');
+      if (!rect) return 0;
+      const m = (rect.getAttribute('transform') || '').match(/translate\(([-\d.]+)\s+([-\d.]+)\)/);
+      if (!m) return 0;
+      return Math.min(1.1, Math.max(-0.1, (parseFloat(m[1]) - 5) / 10));
+    }
+
+    function startTelemetry() {
+      if (hudRaf) cancelAnimationFrame(hudRaf);
+      samples = [];
+      let peak = 0;
+      const start = performance.now();
+      let last = start;
+      const maxMs = Math.round(1400 / (window.__DSH_UI_MOTION_TIME_SCALE__ || 1));
+      const tick = (now) => {
+        const dt = Math.max(1, now - last);
+        last = now;
+        const t = readThumbNorm();
+        const p = readPixelNorm();
+        peak = Math.max(peak, t);
+        samples.push({ thumb: t, pixel: p });
+        if (samples.length > 220) samples.shift();
+        fpsEl.textContent = `${Math.round(1000 / dt)} FPS`;
+        peakEl.textContent = `Peak ${peak.toFixed(4)}`;
+        drawHud();
+        if (now - start < maxMs) {
+          hudRaf = requestAnimationFrame(tick);
+        } else {
+          hudRaf = 0;
+          fpsEl.textContent = 'SETTLED';
+        }
+      };
+      hudRaf = requestAnimationFrame(tick);
+    }
+
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('.dsh-ui-motion-dial') && !e.altKey) startTelemetry();
+    });
+    drawHud();
 
     // Navigation wiring
     const panel = document.getElementById('main-panel');
@@ -565,14 +719,14 @@
       });
     });
 
-    // Conditional React-like Task Disclosure
+    // Conditional Task Disclosure (4/4 triggers celebration burst + chime!)
     const taskToggle = document.getElementById('task-toggle');
     const taskBox = document.getElementById('task-box');
     const TASKS = [
-      'Implement View Transitions radial theme reveal',
-      'Build right-click preferences popover',
-      'Replace 45-frame click polling with intent-armed observer',
-      'Verify 17/17 zero-dependency tests',
+      'Shared-element morphing pills + magnetic pull',
+      'Dark-mode starlight pixels + Web Audio tactile micro-sound',
+      'AI 1px conic specular Alive Border + completion starburst',
+      '26/26 zero-dependency tests verified',
     ];
     taskToggle.addEventListener('click', () => {
       const open = taskToggle.getAttribute('aria-expanded') === 'true';
@@ -588,9 +742,42 @@
       }
     });
 
-    // Material-safe mock menu on + button
+    // Simulate AI Streaming (ignites 1px conic Alive Border)
+    const composerCard = document.getElementById('composer-card');
+    const streamOut = document.getElementById('stream-output');
+    const sendBtn = document.getElementById('btn-send');
+    const sendLabel = document.getElementById('btn-send-label');
+    const streamBtn = document.getElementById('btn-stream');
+    let streamTimer = 0;
+
+    function stopStream() {
+      if (streamTimer) clearInterval(streamTimer);
+      streamTimer = 0;
+      composerCard.removeAttribute('data-streaming');
+      sendBtn.removeAttribute('data-state');
+      sendBtn.removeAttribute('aria-label');
+      sendLabel.textContent = 'Send';
+    }
+
+    function startStream() {
+      if (streamTimer) { stopStream(); return; }
+      const words = 'Streaming response from DeepSeek Harness… Notice the 1px conic specular border gliding around the composer card with zero JS polling and zero spurious page transitions while tokens arrive. '.split(' ');
+      let idx = 0;
+      streamOut.textContent = '';
+      composerCard.setAttribute('data-streaming', 'true');
+      sendBtn.setAttribute('data-state', 'stop');
+      sendBtn.setAttribute('aria-label', 'Stop');
+      sendLabel.textContent = 'Stop';
+      streamTimer = setInterval(() => {
+        if (idx >= words.length) { stopStream(); return; }
+        streamOut.textContent += (idx === 0 ? '' : ' ') + words[idx++];
+      }, 95);
+    }
+    streamBtn.addEventListener('click', startStream);
+    sendBtn.addEventListener('click', startStream);
+
+    // Material-safe menu
     const addBtn = document.getElementById('btn-add');
-    const composer = addBtn.closest('[data-composer-card]');
     let menuEl = null;
     addBtn.addEventListener('click', () => {
       if (menuEl) {
@@ -605,10 +792,10 @@
       menuEl.setAttribute('role', 'menu');
       menuEl.setAttribute('data-anchor-side', 'top');
       menuEl.innerHTML = '<div role="presentation"><button role="menuitem">Attach file</button><button role="menuitem">Insert screenshot</button><button role="menuitem">Connect MCP tool</button></div>';
-      composer.appendChild(menuEl);
+      composerCard.appendChild(menuEl);
     });
 
-    // Collapsible right sections
+    // Collapsible sections
     document.querySelectorAll('[data-section-collapse]').forEach((btn) => {
       btn.addEventListener('click', () => {
         btn.closest('section').toggleAttribute('data-section-collapsed');

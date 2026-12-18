@@ -1,8 +1,8 @@
 {
   "name": "dsh-ui-motion",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "private": true,
-  "description": "Luminous, spring-driven motion for DeepSeek Harness with a persistent titlebar Pixel Dial, radial View Transitions theme reveal, right-click motion presets/preferences popover, follow-system appearance, adaptive placement, and EN/ZH auto-localization.",
+  "description": "Luminous Physics for DeepSeek Harness: starlight Pixel Dial with radial View Transitions reveal, shared-element morphing pills, subtle magnetic pull, AI streaming conic alive-border, optional zero-dep Web Audio tactile micro-sound, right-click presets popover, adaptive placement, and EN/ZH auto-localization.",
   "type": "module",
   "license": "MIT",
   "author": "Litinex",

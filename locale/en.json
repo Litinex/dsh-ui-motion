@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "UI motion",
-    "description": "Luminous Kinetics with a performance-fenced Pixel Dial day/night switch, radial View Transitions theme reveal, and a right-click preferences popover. Choose between Cinematic, Snappy, and Dial Only presets, toggle pointer light, page transitions, and radial reveal independently, or follow system appearance. Adapts titlebar placement across Windows, macOS, and Window Controls Overlay layouts, auto-localizes EN/ZH controls, uses an intent-armed observer for click and keyboard page transitions with zero idle polling, and honors reduced-motion preferences."
+    "description": "Luminous Physics for DeepSeek Harness: a starlight Pixel Dial with radial View Transitions theme reveal, shared-element morphing pills for tabs, sidebar sessions, and presets, subtle magnetic pull on hero controls, a 1px conic specular alive-border during AI streaming, task completion starburst micro-celebration, and optional zero-dependency Web Audio tactile micro-sounds. Right-click the Pixel Dial for Cinematic, Snappy, or Dial Only presets, individual toggles, and Follow system appearance."
   }
 }
