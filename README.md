@@ -21,7 +21,8 @@ It is deliberately small in surface area and deliberately expressive in the mome
 - **Starlight Pixel Dial + radial reveal** — always available in the native titlebar row. A tactile thumb slides on a damped spring while 21 square SVG pixels rearrange between a crescent moon and a sun along paired curved paths, 4 microscopic SVG stars awaken in the dark trough, and the Chromium View Transitions API expands the new theme outward from the dial center (with automatic fallback to a two-frame transition fence).
 - **Shared-element morphing pills & subtle magnetic pull** — conversation tabs and sidebar session rows glide a single shared indicator with spring squash-and-stretch instead of fading separate blocks; hero actions (`New session`, `Send`, Pixel Dial) follow the pointer with a restrained 2.5–3px magnetic pull.
 - **AI Alive Border & task celebration** — `[data-composer-card]` stays quiet at rest and lights up a whisper-thin 1.5px rotating `@property` conic specular border when focused or while the agent is streaming; opening a completed `N / N` task header fires a brief 6-ray radial starburst.
-- **Optional zero-dependency tactile micro-sound** — off by default; enable **Tactile sound** in the right-click popover to synthesize subtle 15–45ms mechanical dial clicks, preset ticks, and completion chimes via native Web Audio API with zero audio files.
+- **Optional zero-dependency tactile micro-sound** — off by default; enable **Tactile sound** in the right-click popover to synthesize subtle mechanical dial clicks, airy watch-crown hover sweep detents, layered press sounds, code-copy chimes, and completion harmonics via native Web Audio API with zero audio files.
+- **Conversation, dialogs, chrome & ambient polish** — code-block specular hover & copy shimmer flash, spring `<details>` disclosures, sliding markdown link underlines, table/blockquote highlights, spring dialogs & toasts, slim floating scrollbars, luminous vertical resize handles, restrained click micro-ripples, and a whisper-quiet top-edge ambient aurora that breathes during AI streaming.
 - **Minimal right-click popover** — right-click (or `Alt+Click` / `Shift+F10` / `ContextMenu` key on) the Pixel Dial to toggle **Tactile sound** or **Follow system** appearance. Full cinematic motion (pointer light, page transitions, morphing indicators, and radial reveal) is always enabled automatically.
 - **Adaptive & localized** — titlebar placement adapts to `windowControlsOverlay`, macOS (`16px`), and Windows/Linux (`148px`); tooltips, ARIA labels, and the preferences popover follow the host language (`en` / `zh`).
 - **Light is part of the interaction** — a subtle spotlight follows the pointer across navigation rows, New session, composer controls, and the account button. It exists only while hovered.
@@ -196,7 +197,7 @@ DSH still performs its own one-time token recalculation (≈39ms in the baseline
 
 - **One runtime file** — `index.js` is an empty marker; all behavior lives in `client.js`.
 - **Zero dependencies** — no React copy, no external packages, no network calls.
-- **Small transfer** — the readable, comment-rich client is about 133KB raw (~35KB tarball) with zero runtime packages.
+- **Small transfer** — the readable, comment-rich client is about 156KB raw (~39KB tarball) with zero runtime packages.
 - **No preprocessor/build output required** — the module is directly loadable as shipped.
 - **Data stays local** — only two `localStorage` keys (`dsh-ui-motion.theme` and `dsh-ui-motion.prefs`) are written locally. Nothing leaves the machine.
 
@@ -220,7 +221,7 @@ Every feature is installed through a Cordis `ctx.effect` and returns a disposer.
 
 ## Verification & interactive preview
 
-- **Automated tests**: run `npm test` (`node --test test/*.test.mjs`, zero npm dependencies). 26 tests cover 21-pixel pairing, 4 dark-mode starlight pixels, spring convergence, slow-mo time scale, reduced motion, View Transitions radial reveal & fallback, malformed/async/rapid cancellation, shared-element morphing pills, magnetic pull, zero-dep Web Audio micro-sound & teardown, AI conic alive-border CSS & task celebration, preferences popover & corrupt storage recovery, Follow system sync, EN/ZH localization, adaptive placement, intent-armed page transitions, pointer-light rect caching, and complete Cordis teardown.
+- **Automated tests**: run `npm test` (`node --test test/*.test.mjs`, zero npm dependencies). 34 tests cover 21-pixel pairing, 4 dark-mode starlight pixels, spring convergence, slow-mo time scale, reduced motion, View Transitions radial reveal & fallback, malformed/async/rapid cancellation, shared-element morphing pills, magnetic pull, zero-dep Web Audio hover/press/copy/dial/completion micro-sound & teardown, AI conic alive-border CSS & task celebration, copy shimmer, click micro-ripples, ambient top glow, preferences popover & corrupt storage recovery, Follow system sync, DSH `ctx.locale` EN/ZH localization, adaptive placement, intent-armed page transitions, pointer-light rect caching, and complete Cordis teardown.
 - **Interactive demo & GIF recording**: open `demo/index.html` directly in any Chromium browser to exercise the Starlight Pixel Dial, radial reveal, right-click popover, tactile micro-sound, morphing pills, AI streaming alive-border, **`0.25× Slow-Mo` mode**, and live **Spring Telemetry HUD** oscilloscope. Neither `test/` nor `demo/` is included in the release tarball.
 
 ## Repository layout
