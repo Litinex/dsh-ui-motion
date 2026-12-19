@@ -44,14 +44,14 @@
 
 ### 方式一：通过 Release 压缩包安装（推荐）
 
-下载 [`dsh-ui-motion-0.14.0.tgz`](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.14.0/dsh-ui-motion-0.14.0.tgz) 并解压（npm 压缩包解压后会得到包含 `package.json` 的 `package/` 目录）：
+下载 [`dsh-ui-motion-0.14.1.tgz`](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.14.1/dsh-ui-motion-0.14.1.tgz) 并解压（npm 压缩包解压后会得到包含 `package.json` 的 `package/` 目录）：
 
 ```powershell
-mkdir "$HOME\dsh-ui-motion-0.14.0" -Force
-tar -xzf "$HOME\Downloads\dsh-ui-motion-0.14.0.tgz" -C "$HOME\dsh-ui-motion-0.14.0"
+mkdir "$HOME\dsh-ui-motion-0.14.1" -Force
+tar -xzf "$HOME\Downloads\dsh-ui-motion-0.14.1.tgz" -C "$HOME\dsh-ui-motion-0.14.1"
 ```
 
-在 DSH 中打开 **插件 → 添加插件（Plugins → Add plugin）**，选择 `$HOME\dsh-ui-motion-0.14.0\package` 并启用 **界面动效（UI motion）**。
+在 DSH 中打开 **插件 → 添加插件（Plugins → Add plugin）**，选择 `$HOME\dsh-ui-motion-0.14.1\package` 并启用 **界面动效（UI motion）**。
 
 ### 方式二：通过源码安装
 
@@ -89,7 +89,7 @@ git clone https://github.com/Litinex/dsh-ui-motion.git
 
 ## 自动化测试与本地预览
 
-- **自动化测试**：运行 `npm test`（`node --test test/*.test.mjs`，零依赖），共 **45 项测试**覆盖默认内置沉浸光感与三档强度（弱 / 均衡 / 强）持久化、纯白磨砂晶透 1px–1.5px 折光边与按住持续高光/松手衰减生命周期、Windows 原生标题栏按钮区天光幕羽化避让（静止 0 rAF）、跨缝隙容器级邻近光场（含嵌套目录子列表与长列表底端边界、12 近邻限界与 `scroll`/`resize`/`click`/`input` 矩形缓存失效）、嵌套输入框追光同步、按压光斑容器隔离、像素配对、4 颗暗色星光、双弹簧收敛、`0.25×` 慢放倍率、减弱动效即时清理与恢复、径向 View Transitions 换肤与异常处理、共享形变指示条、磁吸跟随、Web Audio 5 类微音效及卸载关闭、复制闪光、点击微涟漪、顶部微极光、宿主中英文 `ctx.locale` 联动与完整资源清理。
+- **自动化测试**：运行 `npm test`（`node --test test/*.test.mjs`，零依赖），共 **46 项测试**覆盖默认内置沉浸光感与三档强度（弱 / 均衡 / 强）持久化、像素拨盘自身折光边与压感回弹、紧凑工具栏图标与键盘 `:focus-visible` 晶透统一、按压光效严格内部裁切与按住持续高光/松手衰减、Windows 原生标题栏按钮区天光幕羽化避让（静止 0 rAF、高频移动 0 次 WCO 重复查询）、跨缝隙容器级邻近光场（含嵌套目录子列表与长列表底端边界、12 近邻限界与 `scroll`/`resize`/`click`/`input` 矩形缓存失效）、嵌套输入框追光同步、按压光斑容器隔离、像素配对、4 颗暗色星光、双弹簧收敛、`0.25×` 慢放倍率、减弱动效即时清理与恢复、径向 View Transitions 换肤与异常处理、共享形变指示条、磁吸跟随、Web Audio 5 类微音效及卸载关闭、复制闪光、回退微涟漪、顶部微极光、宿主中英文 `ctx.locale` 联动与完整资源清理。
 - **交互式预览页**：直接用任意 Chromium 浏览器打开 [`demo/index.html`](./demo/index.html)，即可免安装体验全部动效、`0.25× Slow-Mo` 慢动作观察以及右侧实时双弹簧示波器 HUD。
 
 ## 目录结构

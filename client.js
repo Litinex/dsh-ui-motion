@@ -63,9 +63,8 @@ window.__ModuleLoader__.load({
   }
 
   /*
-   * Pointer light. The delegated controller writes two pixel coordinates on
-   * the hovered control; this layer sits above its background but below its
-   * content and disappears when the pointer leaves. Nothing is painted at rest.
+   * Pointer light stacking contexts. Optical ::before/::after layers live in
+   * section 16; controls stay quiet at rest and illuminate only on interaction.
    */
   button[class*="_panelRow"],
   button[class*="_newSession"],
@@ -75,43 +74,6 @@ window.__ModuleLoader__.load({
   button[aria-haspopup="menu"]:has(> [class*="_avatar"]) {
     position: relative;
     isolation: isolate;
-  }
-  button[class*="_panelRow"]::before,
-  button[class*="_newSession"]::before,
-  [data-composer-card] button[class*="_add"]::before,
-  [data-composer-card] button[class*="_trigger"]::before,
-  [data-composer-card] button[class*="_primary"]::before,
-  button[aria-haspopup="menu"]:has(> [class*="_avatar"])::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0;
-    background: radial-gradient(
-      130px circle at var(--dsh-ui-motion-pointer-x, 50%) var(--dsh-ui-motion-pointer-y, 50%),
-      color-mix(in srgb, var(--dsh-ui-motion-accent) 24%, transparent),
-      transparent 68%
-    );
-    transition: opacity var(--dsh-ui-motion-reveal) var(--dsh-ui-motion-ease);
-  }
-  [data-composer-card] button[class*="_primary"]::before {
-    background: radial-gradient(
-      100px circle at var(--dsh-ui-motion-pointer-x, 50%) var(--dsh-ui-motion-pointer-y, 50%),
-      rgba(255, 255, 255, 0.45),
-      transparent 70%
-    );
-  }
-  @media (hover: hover) and (pointer: fine) {
-    button[class*="_panelRow"]:hover::before,
-    button[class*="_newSession"]:hover::before,
-    [data-composer-card] button[class*="_add"]:not(:disabled):hover::before,
-    [data-composer-card] button[class*="_trigger"]:not(:disabled):hover::before,
-    [data-composer-card] button[class*="_primary"]:not(:disabled):hover::before,
-    button[aria-haspopup="menu"]:has(> [class*="_avatar"]):hover::before {
-      opacity: 1;
-    }
   }
 
   /* 2. Tabs: the conversation underline now carries a trace of light. */
@@ -750,7 +712,7 @@ window.__ModuleLoader__.load({
     transition-duration: var(--dsh-ui-motion-press);
   }
 
-  /* 8. Compact toolbar controls: small lift, accent light in the icon only. */
+  /* 8. Compact toolbar controls: crisp lift and frosted crystal glass feedback. */
   @media (hover: hover) and (pointer: fine) {
     button[class*="_iconButton"]:not(:disabled):hover,
     button[data-context-menu-trigger]:not(:disabled):hover,
@@ -758,18 +720,23 @@ window.__ModuleLoader__.load({
     button[class*="_tabClose"]:not(:disabled):hover,
     button[class*="_searchButton"]:not(:disabled):hover,
     button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"]):hover {
-      color: var(--dsh-ui-motion-accent);
-      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 8%, var(--dsh-ui-motion-hover));
+      background-color: var(--dsh-ui-motion-hover);
       box-shadow:
-        0 5px 16px -10px color-mix(in srgb, var(--dsh-ui-motion-accent) 70%, transparent),
-        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 22%, transparent);
+        0 5px 16px -10px rgba(15, 23, 42, 0.22),
+        inset 0 0 0 1px rgba(15, 23, 42, 0.12);
       translate: 0 -1px;
       scale: 1.07;
     }
-    button[class*="_iconButton"]:not(:disabled):hover svg,
-    button[data-context-menu-trigger]:not(:disabled):hover svg,
-    button[class*="_searchButton"]:not(:disabled):hover svg {
-      filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 52%, transparent));
+    body[data-ds-dark-theme] button[class*="_iconButton"]:not(:disabled):hover,
+    body[data-ds-dark-theme] button[data-context-menu-trigger]:not(:disabled):hover,
+    body[data-ds-dark-theme] button[class*="_addTab"]:not(:disabled):hover,
+    body[data-ds-dark-theme] button[class*="_tabClose"]:not(:disabled):hover,
+    body[data-ds-dark-theme] button[class*="_searchButton"]:not(:disabled):hover,
+    body[data-ds-dark-theme] button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"]):hover {
+      background-color: rgba(255, 255, 255, 0.08);
+      box-shadow:
+        0 6px 18px -10px rgba(255, 255, 255, 0.22),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.16);
     }
   }
   button[class*="_iconButton"]:not(:disabled):active,
@@ -778,7 +745,6 @@ window.__ModuleLoader__.load({
   button[class*="_tabClose"]:not(:disabled):active,
   button[class*="_searchButton"]:not(:disabled):active,
   button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"]):active {
-    color: var(--dsh-ui-motion-accent);
     translate: 0 0;
     scale: 0.88;
     background-color: var(--dsh-ui-motion-active);
@@ -1195,10 +1161,10 @@ window.__ModuleLoader__.load({
   }
   @media (hover: hover) and (pointer: fine) {
     pre:hover {
-      border-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 30%, transparent);
+      border-color: rgba(15, 23, 42, 0.18);
       box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 22%, transparent),
-        0 14px 32px -20px color-mix(in srgb, var(--dsh-ui-motion-accent) 52%, transparent);
+        inset 0 1px 0 rgba(255, 255, 255, 0.52),
+        0 14px 32px -18px rgba(15, 23, 42, 0.24);
     }
   }
   @keyframes dsh-ui-motion-copy-flash {
@@ -1469,8 +1435,25 @@ window.__ModuleLoader__.load({
     [role="radio"],
     [tabindex]:not([tabindex="-1"])
   ):not(.dsh-ui-motion-dial):focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--dsh-ui-motion-accent) 68%, transparent);
+    outline: 1.5px solid rgba(15, 23, 42, 0.44);
     outline-offset: 2px;
+    box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.24);
+  }
+  body[data-ds-dark-theme] :where(
+    button,
+    a[href],
+    summary,
+    [role="button"],
+    [role="menuitem"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [tabindex]:not([tabindex="-1"])
+  ):not(.dsh-ui-motion-dial):focus-visible {
+    outline: 1.5px solid rgba(255, 255, 255, 0.78);
+    outline-offset: 2px;
+    box-shadow: 0 0 12px -2px rgba(255, 255, 255, 0.34);
   }
   .dsh-ui-motion-ripple {
     position: fixed;
@@ -1701,13 +1684,24 @@ window.__ModuleLoader__.load({
     filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.45));
   }
 
-  /* Optical stacking contexts (popover retains position: fixed in THEME_CSS). */
+  /* Optical stacking contexts (popover retains position: fixed in THEME_CSS; compact controls use 0-specificity :where so DSH position: absolute stays intact). */
   [role="treeitem"][data-row-key],
   li[data-files-entry] > div:first-child:has(> button),
   pre,
   [data-composer-card],
   [data-conversation-tabs] [role="tab"],
   [role="menuitem"]:not([aria-disabled="true"]):not(:disabled) {
+    position: relative;
+    isolation: isolate;
+  }
+  :where(
+    button[class*="_iconButton"]:not(:disabled),
+    button[data-context-menu-trigger]:not(:disabled),
+    button[class*="_addTab"]:not(:disabled),
+    button[class*="_tabClose"]:not(:disabled),
+    button[class*="_searchButton"]:not(:disabled),
+    button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"])
+  ) {
     position: relative;
     isolation: isolate;
   }
@@ -1718,6 +1712,12 @@ window.__ModuleLoader__.load({
   [data-composer-card] button[class*="_add"]::before,
   [data-composer-card] button[class*="_trigger"]::before,
   button[aria-haspopup="menu"]:has(> [class*="_avatar"])::before,
+  button[class*="_iconButton"]:not(:disabled)::before,
+  button[data-context-menu-trigger]:not(:disabled)::before,
+  button[class*="_addTab"]:not(:disabled)::before,
+  button[class*="_tabClose"]:not(:disabled)::before,
+  button[class*="_searchButton"]:not(:disabled)::before,
+  button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"])::before,
   [role="treeitem"][data-row-key]::before,
   li[data-files-entry] > div:first-child:has(> button)::before,
   pre::before,
@@ -1780,6 +1780,12 @@ window.__ModuleLoader__.load({
   [data-composer-card] button[class*="_trigger"]::after,
   [data-composer-card] button[class*="_primary"]::after,
   button[aria-haspopup="menu"]:has(> [class*="_avatar"])::after,
+  button[class*="_iconButton"]:not(:disabled)::after,
+  button[data-context-menu-trigger]:not(:disabled)::after,
+  button[class*="_addTab"]:not(:disabled)::after,
+  button[class*="_tabClose"]:not(:disabled)::after,
+  button[class*="_searchButton"]:not(:disabled)::after,
+  button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"])::after,
   [role="treeitem"][data-row-key]::after,
   li[data-files-entry] > div:first-child:has(> button)::after,
   pre::after,
@@ -1822,6 +1828,12 @@ window.__ModuleLoader__.load({
     [data-composer-card] button[class*="_trigger"]:not(:disabled):hover::before,
     [data-composer-card] button[class*="_primary"]:not(:disabled):hover::before,
     button[aria-haspopup="menu"]:has(> [class*="_avatar"]):hover::before,
+    button[class*="_iconButton"]:not(:disabled):hover::before,
+    button[data-context-menu-trigger]:not(:disabled):hover::before,
+    button[class*="_addTab"]:not(:disabled):hover::before,
+    button[class*="_tabClose"]:not(:disabled):hover::before,
+    button[class*="_searchButton"]:not(:disabled):hover::before,
+    button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"]):hover::before,
     [role="treeitem"][data-row-key]:hover::before,
     li[data-files-entry] > div:first-child:has(> button):hover::before,
     pre:hover::before,
@@ -1836,6 +1848,12 @@ window.__ModuleLoader__.load({
     [data-composer-card] button[class*="_trigger"]:not(:disabled):hover::after,
     [data-composer-card] button[class*="_primary"]:not(:disabled):hover::after,
     button[aria-haspopup="menu"]:has(> [class*="_avatar"]):hover::after,
+    button[class*="_iconButton"]:not(:disabled):hover::after,
+    button[data-context-menu-trigger]:not(:disabled):hover::after,
+    button[class*="_addTab"]:not(:disabled):hover::after,
+    button[class*="_tabClose"]:not(:disabled):hover::after,
+    button[class*="_searchButton"]:not(:disabled):hover::after,
+    button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"]):hover::after,
     [role="treeitem"][data-row-key]:hover::after,
     li[data-files-entry] > div:first-child:has(> button):hover::after,
     pre:hover::after,
@@ -1844,11 +1862,19 @@ window.__ModuleLoader__.load({
       opacity: var(--dsh-ui-motion-rim-opacity, 0.88);
     }
     body[data-ds-dark-theme] button[class*="_panelRow"]:not(:disabled):not([aria-current]:not([aria-current="false"])):not([data-dsh-ui-motion-press-flash="1"]):hover,
-    body[data-ds-dark-theme] [role="treeitem"][data-row-key]:not([data-dsh-ui-motion-press-flash="1"]):hover {
+    body[data-ds-dark-theme] [role="treeitem"][data-row-key]:not([data-dsh-ui-motion-press-flash="1"]):hover,
+    body[data-ds-dark-theme] li[data-files-entry] > div:first-child:has(> button):not([data-dsh-ui-motion-press-flash="1"]):hover {
       background-color: rgba(255, 255, 255, 0.06);
       box-shadow:
         inset 0 0 0 1px rgba(255, 255, 255, 0.12),
         0 8px 22px -12px rgba(255, 255, 255, 0.22);
+    }
+    body[data-ds-dark-theme] pre:hover {
+      border-color: rgba(255, 255, 255, 0.26);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+        0 14px 36px -14px rgba(0, 0, 0, 0.62);
     }
     body[data-ds-dark-theme] button[class*="_panelRow"][aria-current]:not([aria-current="false"]):not(:disabled):not([data-dsh-ui-motion-press-flash="1"]):hover {
       box-shadow:
@@ -1866,6 +1892,61 @@ window.__ModuleLoader__.load({
         inset 0 1px 0 rgba(255, 255, 255, 0.24),
         0 10px 28px -10px rgba(255, 255, 255, 0.22);
     }
+  }
+
+  /* Keyboard focus-visible: illuminate centered crystal bloom & 1px–1.5px bevel rim. */
+  button[class*="_panelRow"]:focus-visible:not(:hover),
+  button[class*="_newSession"]:focus-visible:not(:hover),
+  [data-composer-card] button[class*="_add"]:not(:disabled):focus-visible:not(:hover),
+  [data-composer-card] button[class*="_trigger"]:not(:disabled):focus-visible:not(:hover),
+  [data-composer-card] button[class*="_primary"]:not(:disabled):focus-visible:not(:hover),
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"]):focus-visible:not(:hover),
+  button[class*="_iconButton"]:not(:disabled):focus-visible:not(:hover),
+  button[data-context-menu-trigger]:not(:disabled):focus-visible:not(:hover),
+  button[class*="_addTab"]:not(:disabled):focus-visible:not(:hover),
+  button[class*="_tabClose"]:not(:disabled):focus-visible:not(:hover),
+  button[class*="_searchButton"]:not(:disabled):focus-visible:not(:hover),
+  button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"]):focus-visible:not(:hover),
+  [role="treeitem"][data-row-key]:focus-visible:not(:hover),
+  li[data-files-entry] > div:first-child:has(> button:focus-visible):not(:hover),
+  [data-conversation-tabs] [role="tab"]:focus-visible:not(:hover),
+  [role="menuitem"]:not([aria-disabled="true"]):not(:disabled):focus-visible:not(:hover) {
+    --dsh-ui-motion-pointer-x: 50%;
+    --dsh-ui-motion-pointer-y: 50%;
+  }
+  button[class*="_panelRow"]:focus-visible::before,
+  button[class*="_newSession"]:focus-visible::before,
+  [data-composer-card] button[class*="_add"]:not(:disabled):focus-visible::before,
+  [data-composer-card] button[class*="_trigger"]:not(:disabled):focus-visible::before,
+  [data-composer-card] button[class*="_primary"]:not(:disabled):focus-visible::before,
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"]):focus-visible::before,
+  button[class*="_iconButton"]:not(:disabled):focus-visible::before,
+  button[data-context-menu-trigger]:not(:disabled):focus-visible::before,
+  button[class*="_addTab"]:not(:disabled):focus-visible::before,
+  button[class*="_tabClose"]:not(:disabled):focus-visible::before,
+  button[class*="_searchButton"]:not(:disabled):focus-visible::before,
+  button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"]):focus-visible::before,
+  [role="treeitem"][data-row-key]:focus-visible::before,
+  li[data-files-entry] > div:first-child:has(> button:focus-visible)::before,
+  [data-conversation-tabs] [role="tab"]:focus-visible::before,
+  [role="menuitem"]:not([aria-disabled="true"]):not(:disabled):focus-visible::before {
+    opacity: calc(var(--dsh-ui-motion-surface-opacity, 0.78) * 0.85);
+  }
+  button[class*="_panelRow"]:focus-visible::after,
+  button[class*="_newSession"]:focus-visible::after,
+  [data-composer-card] button[class*="_add"]:not(:disabled):focus-visible::after,
+  [data-composer-card] button[class*="_trigger"]:not(:disabled):focus-visible::after,
+  [data-composer-card] button[class*="_primary"]:not(:disabled):focus-visible::after,
+  button[aria-haspopup="menu"]:has(> [class*="_avatar"]):focus-visible::after,
+  button[class*="_iconButton"]:not(:disabled):focus-visible::after,
+  button[data-context-menu-trigger]:not(:disabled):focus-visible::after,
+  button[class*="_addTab"]:not(:disabled):focus-visible::after,
+  button[class*="_tabClose"]:not(:disabled):focus-visible::after,
+  button[class*="_searchButton"]:not(:disabled):focus-visible::after,
+  button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"]):focus-visible::after,
+  [role="treeitem"][data-row-key]:focus-visible::after,
+  li[data-files-entry] > div:first-child:has(> button:focus-visible)::after {
+    opacity: var(--dsh-ui-motion-rim-opacity, 0.88);
   }
 
   /* Neighbor spatial spill: silver-white bevel reflection + soft frosted bleed. */
@@ -1897,6 +1978,12 @@ window.__ModuleLoader__.load({
   [data-composer-card] button[class*="_add"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
   [data-composer-card] button[class*="_trigger"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
   button[aria-haspopup="menu"]:has(> [class*="_avatar"])[data-dsh-ui-motion-press-flash="1"]::before,
+  button[class*="_iconButton"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
+  button[data-context-menu-trigger]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
+  button[class*="_addTab"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
+  button[class*="_tabClose"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
+  button[class*="_searchButton"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
+  button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"])[data-dsh-ui-motion-press-flash="1"]::before,
   [role="treeitem"][data-row-key][data-dsh-ui-motion-press-flash="1"]::before,
   li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-press-flash="1"]::before {
     opacity: var(--dsh-ui-motion-press-opacity, 0.92);
@@ -1925,6 +2012,12 @@ window.__ModuleLoader__.load({
   [data-composer-card] button[class*="_trigger"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
   [data-composer-card] button[class*="_primary"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
   button[aria-haspopup="menu"]:has(> [class*="_avatar"])[data-dsh-ui-motion-press-flash="1"]::after,
+  button[class*="_iconButton"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
+  button[data-context-menu-trigger]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
+  button[class*="_addTab"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
+  button[class*="_tabClose"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
+  button[class*="_searchButton"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
+  button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"])[data-dsh-ui-motion-press-flash="1"]::after,
   [role="treeitem"][data-row-key][data-dsh-ui-motion-press-flash="1"]::after,
   li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-press-flash="1"]::after,
   [data-conversation-tabs] [role="tab"][data-dsh-ui-motion-press-flash="1"]::before,
@@ -2005,8 +2098,11 @@ window.__ModuleLoader__.load({
     transform: translate3d(var(--dsh-ui-motion-mag-x, 0px), var(--dsh-ui-motion-mag-y, 0px), 0);
   }
   .dsh-ui-motion-dial:focus-visible {
-    outline: 2px solid var(--dsh-ui-motion-accent);
+    outline: 1.5px solid rgba(15, 23, 42, 0.44);
     outline-offset: 3px;
+  }
+  .dsh-ui-motion-dial[data-mode="dark"]:focus-visible {
+    outline-color: rgba(255, 255, 255, 0.78);
   }
   .dsh-ui-motion-dial__track {
     position: relative;
@@ -2102,29 +2198,6 @@ window.__ModuleLoader__.load({
       0 2px 3px rgba(24, 34, 48, 0.18),
       inset 0 1px 0 #ffffff;
   }
-  .dsh-ui-motion-dial__tip {
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    display: block;
-    padding: 6px 9px;
-    border: 1px solid color-mix(in srgb, var(--dsh-ui-motion-ink) 12%, transparent);
-    border-radius: 7px;
-    background: var(--dsw-alias-bg-layer-2, #ffffff);
-    box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.34);
-    color: var(--dsh-ui-motion-ink);
-    font: 500 12px/1.25 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-    letter-spacing: 0.06em;
-    white-space: nowrap;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
-  .dsh-ui-motion-dial:hover .dsh-ui-motion-dial__tip,
-  .dsh-ui-motion-dial:focus-visible .dsh-ui-motion-dial__tip {
-    opacity: 1;
-    visibility: visible;
-  }
 
   @media (prefers-reduced-motion: no-preference) {
     .dsh-ui-motion-dial__track {
@@ -2139,6 +2212,43 @@ window.__ModuleLoader__.load({
         background-color 180ms ease,
         box-shadow 220ms ease;
     }
+    .dsh-ui-motion-dial__track::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      padding: var(--dsh-ui-motion-rim-width, 1px);
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(
+        96px circle at var(--dsh-ui-motion-pointer-x, 50%) var(--dsh-ui-motion-pointer-y, 50%),
+        #ffffff 0%,
+        rgba(255, 255, 255, 0.56) 38%,
+        transparent 78%
+      );
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .dsh-ui-motion-dial:focus-visible:not(:hover) {
+      --dsh-ui-motion-pointer-x: 50%;
+      --dsh-ui-motion-pointer-y: 50%;
+    }
+    .dsh-ui-motion-dial:hover .dsh-ui-motion-dial__track::after,
+    .dsh-ui-motion-dial:focus-visible .dsh-ui-motion-dial__track::after {
+      opacity: var(--dsh-ui-motion-rim-opacity, 0.88);
+    }
+    .dsh-ui-motion-dial:active {
+      scale: 0.96;
+      transition-duration: var(--dsh-ui-motion-press, 90ms);
+    }
+    .dsh-ui-motion-dial:active .dsh-ui-motion-dial__track::after {
+      opacity: 1;
+      filter: brightness(1.2);
+      transition-duration: 60ms;
+    }
     .dsh-ui-motion-dial[data-mode="dark"] .dsh-ui-motion-dial__track {
       border-color: rgba(255, 255, 255, 0.2);
       background: rgba(42, 44, 50, 0.64);
@@ -2149,11 +2259,11 @@ window.__ModuleLoader__.load({
     }
     .dsh-ui-motion-dial:hover .dsh-ui-motion-dial__track,
     .dsh-ui-motion-dial:focus-visible .dsh-ui-motion-dial__track {
-      border-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 68%, transparent);
+      border-color: rgba(15, 23, 42, 0.22);
       box-shadow:
         inset 0 1px 3px rgba(15, 23, 42, 0.16),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.92),
-        0 0 0 2px color-mix(in srgb, var(--dsh-ui-motion-accent) 10%, transparent);
+        inset 0 -1px 0 rgba(255, 255, 255, 0.96),
+        0 0 12px -4px rgba(255, 255, 255, 0.72);
     }
     .dsh-ui-motion-dial[data-mode="light"]:hover .dsh-ui-motion-dial__track,
     .dsh-ui-motion-dial[data-mode="light"]:focus-visible .dsh-ui-motion-dial__track {
@@ -2161,11 +2271,12 @@ window.__ModuleLoader__.load({
     }
     .dsh-ui-motion-dial[data-mode="dark"]:hover .dsh-ui-motion-dial__track,
     .dsh-ui-motion-dial[data-mode="dark"]:focus-visible .dsh-ui-motion-dial__track {
-      background: color-mix(in srgb, var(--dsh-ui-motion-accent) 20%, #0a1020);
+      border-color: rgba(255, 255, 255, 0.32);
+      background: rgba(58, 61, 70, 0.72);
       box-shadow:
-        inset 0 1px 3px rgba(0, 0, 0, 0.66),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-        0 0 0 2px color-mix(in srgb, var(--dsh-ui-motion-accent) 12%, transparent);
+        inset 0 1px 3px rgba(0, 0, 0, 0.62),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.26),
+        0 0 12px -4px rgba(255, 255, 255, 0.36);
     }
     .dsh-ui-motion-dial[data-mode="light"]:hover .dsh-ui-motion-dial__thumb,
     .dsh-ui-motion-dial[data-mode="light"]:focus-visible .dsh-ui-motion-dial__thumb {
@@ -2175,10 +2286,11 @@ window.__ModuleLoader__.load({
     }
     .dsh-ui-motion-dial[data-mode="dark"]:hover .dsh-ui-motion-dial__thumb,
     .dsh-ui-motion-dial[data-mode="dark"]:focus-visible .dsh-ui-motion-dial__thumb {
-      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 30%, #101b30);
+      border-color: rgba(255, 255, 255, 0.36);
+      background-color: rgba(84, 88, 100, 0.88);
       box-shadow:
         0 3px 6px rgba(0, 0, 0, 0.52),
-        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
     }
     .dsh-ui-motion-dial__stars rect {
       transition: opacity 280ms ease, transform 360ms cubic-bezier(0.22, 1.28, 0.36, 1);
@@ -2206,18 +2318,6 @@ window.__ModuleLoader__.load({
         background-color 180ms ease,
         box-shadow 180ms ease,
         fill 180ms ease;
-    }
-    .dsh-ui-motion-dial__tip {
-      translate: 0 -3px;
-      transition:
-        opacity 140ms ease,
-        translate 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
-        visibility 0s linear 140ms;
-    }
-    .dsh-ui-motion-dial:hover .dsh-ui-motion-dial__tip,
-    .dsh-ui-motion-dial:focus-visible .dsh-ui-motion-dial__tip {
-      translate: 0 0;
-      transition-delay: 0s;
     }
   }
   /* Preferences popover anchored beneath the Pixel Dial. */
@@ -2303,10 +2403,6 @@ window.__ModuleLoader__.load({
     border-color: color-mix(in srgb, var(--dsh-ui-motion-accent, #4176e6) 36%, transparent);
     box-shadow: 0 1px 4px -1px rgba(0, 0, 0, 0.14);
   }
-  .dsh-ui-motion-popover__seg:focus-visible {
-    outline: 2px solid var(--dsh-ui-motion-accent, #4176e6);
-    outline-offset: -1px;
-  }
   .dsh-ui-motion-popover__divider {
     height: 1px;
     margin: 6px 2px;
@@ -2355,7 +2451,9 @@ window.__ModuleLoader__.load({
   }
   @media (prefers-reduced-motion: no-preference) {
     .dsh-ui-motion-dial {
-      transition: transform 240ms cubic-bezier(0.22, 1.28, 0.36, 1);
+      transition:
+        transform 240ms cubic-bezier(0.22, 1.28, 0.36, 1),
+        scale 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     .dsh-ui-motion-popover__pill {
       transition: background-color 160ms ease;
@@ -2370,9 +2468,14 @@ window.__ModuleLoader__.load({
   .dsh-ui-motion-popover__row[aria-checked="true"] .dsh-ui-motion-popover__pill::after {
     transform: translate3d(12px, 0, 0);
   }
-  .dsh-ui-motion-popover__row:focus-visible {
-    outline: 2px solid var(--dsh-ui-motion-accent, #4176e6);
+  .dsh-ui-motion-popover__row:focus-visible,
+  .dsh-ui-motion-popover__seg:focus-visible {
+    outline: 1.5px solid rgba(15, 23, 42, 0.44);
     outline-offset: -1px;
+  }
+  body[data-ds-dark-theme] .dsh-ui-motion-popover__row:focus-visible,
+  body[data-ds-dark-theme] .dsh-ui-motion-popover__seg:focus-visible {
+    outline-color: rgba(255, 255, 255, 0.78);
   }
   /* Radial View Transition reveal centered on the Pixel Dial. */
   html[data-dsh-ui-motion-radial]::view-transition-old(root),
@@ -2402,10 +2505,6 @@ window.__ModuleLoader__.load({
     const STRINGS = {
       zh: {
         dialAriaLabel: '浅色外观',
-        dialTitleLight: '当前是白昼外观，点击滑入黑夜（右键打开偏好）',
-        dialTitleDark: '当前是黑夜外观，点击滑回白昼（右键打开偏好）',
-        dialTipLight: '滑入黑夜',
-        dialTipDark: '滑回白昼',
         popoverTitle: '界面动效',
         popoverAriaLabel: '界面动效偏好设置',
         lightLevelLabel: '光感强度',
@@ -2417,10 +2516,6 @@ window.__ModuleLoader__.load({
       },
       en: {
         dialAriaLabel: 'Light appearance',
-        dialTitleLight: 'Light appearance — click for dark (right-click for options)',
-        dialTitleDark: 'Dark appearance — click for light (right-click for options)',
-        dialTipLight: 'Switch to dark',
-        dialTipDark: 'Switch to light',
         popoverTitle: 'UI Motion',
         popoverAriaLabel: 'UI Motion preferences',
         lightLevelLabel: 'Light intensity',
@@ -2721,6 +2816,7 @@ window.__ModuleLoader__.load({
         const prefsStore = createPrefsStore();
         const sound = createSoundEngine(prefsStore);
         const i18n = createTranslator(ctx);
+        let cachedWcoRight = computeTitlebarInsets().wcoRight;
 
         ctx.effect(() => {
           const html = document.documentElement;
@@ -2889,6 +2985,12 @@ window.__ModuleLoader__.load({
             '[data-composer-card] button[class*="_trigger"]',
             '[data-composer-card] button[class*="_primary"]',
             'button[aria-haspopup="menu"]:has(> [class*="_avatar"])',
+            'button[class*="_iconButton"]:not(:disabled)',
+            'button[data-context-menu-trigger]:not(:disabled)',
+            'button[class*="_addTab"]:not(:disabled)',
+            'button[class*="_tabClose"]:not(:disabled)',
+            'button[class*="_searchButton"]:not(:disabled)',
+            'button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"])',
             '[role="treeitem"][data-row-key]',
             'li[data-files-entry] > div:first-child:has(> button)',
             '[data-conversation-tabs] [role="tab"]',
@@ -2961,9 +3063,8 @@ window.__ModuleLoader__.load({
               stampPressCoords(heldPressEl, event.clientX, event.clientY);
             }
             const vw = Math.max(1, Number(window.innerWidth) || 1280);
-            const wcoRight = computeTitlebarInsets().wcoRight;
-            const maxPct = wcoRight > 0
-              ? Math.max(24, Math.min(76, ((vw - wcoRight - 140) / vw) * 100))
+            const maxPct = cachedWcoRight > 0
+              ? Math.max(24, Math.min(76, ((vw - cachedWcoRight - 140) / vw) * 100))
               : 88;
             const pct = Math.min(maxPct, Math.max(10, (event.clientX / vw) * 100));
             ambient.style.setProperty('--dsh-ui-motion-ambient-x', `${pct.toFixed(1)}%`);
@@ -2983,9 +3084,14 @@ window.__ModuleLoader__.load({
             const target = event.target.closest(RIPPLE_TARGETS);
             if (target === null || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
 
-            const prefs = prefsStore.get();
             const flashEl = target.closest(PRESS_FLASH_TARGETS);
-            if (flashEl !== null) startPressHold(flashEl, event.clientX, event.clientY);
+            if (flashEl !== null) {
+              // Keep optical press light strictly clipped inside frosted controls.
+              startPressHold(flashEl, event.clientX, event.clientY);
+              return;
+            }
+
+            const prefs = prefsStore.get();
 
             if (activeRipples.size >= 6) {
               removeRipple(activeRipples.values().next().value);
@@ -3270,6 +3376,12 @@ window.__ModuleLoader__.load({
             '[data-composer-card] button[class*="_trigger"]',
             '[data-composer-card] button[class*="_primary"]',
             'button[aria-haspopup="menu"]:has(> [class*="_avatar"])',
+            'button[class*="_iconButton"]:not(:disabled)',
+            'button[data-context-menu-trigger]:not(:disabled)',
+            'button[class*="_addTab"]:not(:disabled)',
+            'button[class*="_tabClose"]:not(:disabled)',
+            'button[class*="_searchButton"]:not(:disabled)',
+            'button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"])',
             '.dsh-ui-motion-dial',
             '[role="treeitem"][data-row-key]',
             'li[data-files-entry] > div:first-child:has(> button)',
@@ -3421,12 +3533,9 @@ window.__ModuleLoader__.load({
               activeAncestor = null;
             }
             if (active !== null) {
-              const isDial = active.matches('.dsh-ui-motion-dial');
               const activeBounds = getCachedRect(active);
-              if (!isDial) {
-                active.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - activeBounds.left)}px`);
-                active.style.setProperty('--dsh-ui-motion-pointer-y', `${Math.round(pointerY - activeBounds.top)}px`);
-              }
+              active.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - activeBounds.left)}px`);
+              active.style.setProperty('--dsh-ui-motion-pointer-y', `${Math.round(pointerY - activeBounds.top)}px`);
               if (activeAncestor !== null) {
                 const ancBounds = getCachedRect(activeAncestor);
                 activeAncestor.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(pointerX - ancBounds.left)}px`);
@@ -3940,11 +4049,9 @@ window.__ModuleLoader__.load({
             '<svg class="dsh-ui-motion-dial__pixels" viewBox="0 0 24 24"></svg>',
             '</span>',
             '</span>',
-            '<span class="dsh-ui-motion-dial__tip" aria-hidden="true"></span>',
           ].join('');
           pixels = createPixels(button.querySelector('.dsh-ui-motion-dial__pixels'));
           thumb = button.querySelector('.dsh-ui-motion-dial__thumb');
-          const tip = button.querySelector('.dsh-ui-motion-dial__tip');
 
           const scheduleFenceRelease = (frames = 2) => {
             const ticket = ++transitionRelease;
@@ -3999,10 +4106,7 @@ window.__ModuleLoader__.load({
 
           const syncDialLabels = () => {
             if (button === null) return;
-            const light = mode === 'light';
             button.setAttribute('aria-label', i18n.t('dialAriaLabel'));
-            button.title = light ? i18n.t('dialTitleLight') : i18n.t('dialTitleDark');
-            tip.textContent = light ? i18n.t('dialTipLight') : i18n.t('dialTipDark');
           };
 
           const applyMode = (next, options = {}) => {
@@ -4276,6 +4380,7 @@ window.__ModuleLoader__.load({
             placementFrame = 0;
             if (button === null) return;
             const { dialRight, wcoRight } = computeTitlebarInsets();
+            cachedWcoRight = wcoRight;
             html.style.setProperty('--dsh-ui-motion-wco-right', `${wcoRight}px`);
             button.style.setProperty('--dsh-ui-motion-dial-right', dialRight);
             if (popover !== null) popover.style.setProperty('--dsh-ui-motion-dial-right', dialRight);

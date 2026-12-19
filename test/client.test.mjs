@@ -64,23 +64,23 @@ test('fixes right/center menu transform-origin, removes duplicate aria-current h
   env.teardown();
 });
 
-test('auto-localizes Pixel Dial aria-label, title, and tip for en-US and zh-CN', () => {
+test('auto-localizes Pixel Dial aria-label for en-US and zh-CN without hover text tooltips', () => {
   const enEnv = createEnv({ lang: 'en-US', dark: false });
   enEnv.runPlugin();
   const enDial = enEnv.document.body.querySelector('.dsh-ui-motion-dial');
-  const enTip = enDial.querySelector('.dsh-ui-motion-dial__tip');
   assert.equal(enDial.getAttribute('aria-label'), 'Light appearance');
-  assert.match(enDial.title, /light/i);
-  assert.match(enTip.textContent, /dark/i);
+  assert.equal(enDial.querySelector('.dsh-ui-motion-dial__tip'), null, 'dial must not render a hover text tooltip');
+  assert.equal(enDial.getAttribute('title'), null, 'dial must not set native title tooltip');
+  assert.equal(enDial.title || '', '');
   enEnv.teardown();
 
   const zhEnv = createEnv({ lang: 'zh-CN', dark: false });
   zhEnv.runPlugin();
   const zhDial = zhEnv.document.body.querySelector('.dsh-ui-motion-dial');
-  const zhTip = zhDial.querySelector('.dsh-ui-motion-dial__tip');
   assert.equal(zhDial.getAttribute('aria-label'), '浅色外观');
-  assert.match(zhDial.title, /白昼/);
-  assert.equal(zhTip.textContent, '滑入黑夜');
+  assert.equal(zhDial.querySelector('.dsh-ui-motion-dial__tip'), null);
+  assert.equal(zhDial.getAttribute('title'), null);
+  assert.equal(zhDial.title || '', '');
   zhEnv.teardown();
 });
 
@@ -973,9 +973,8 @@ test('uses DSH ctx.locale service when available even if html[lang] is hardcoded
   const env = createEnv({ lang: 'en', dshLocale: 'zh', dark: false });
   env.runPlugin();
   const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
-  const tip = dial.querySelector('.dsh-ui-motion-dial__tip');
   assert.equal(dial.getAttribute('aria-label'), '浅色外观');
-  assert.equal(tip.textContent, '滑入黑夜');
+  assert.equal(dial.querySelector('.dsh-ui-motion-dial__tip'), null);
 
   dial.dispatchEvent(new env.Event('contextmenu'));
   const title = env.document.body.querySelector('.dsh-ui-motion-popover__title');
@@ -984,7 +983,7 @@ test('uses DSH ctx.locale service when available even if html[lang] is hardcoded
   // Switching DSH locale dynamically updates labels
   env.setDshLocale('en');
   assert.equal(dial.getAttribute('aria-label'), 'Light appearance');
-  assert.equal(tip.textContent, 'Switch to dark');
+  assert.equal(env.document.body.querySelector('.dsh-ui-motion-popover__title').textContent, 'UI Motion');
   env.teardown();
 });
 
@@ -1270,6 +1269,12 @@ test('applies Immersive Light Sense pure-white frosted crystal CSS as default wi
   assert.doesNotMatch(css, /\.dsh-ui-motion-popover(?![_a-zA-Z0-9-])[^{]*\{[^}]*position:\s*relative/);
   assert.doesNotMatch(css, /\[role="menu"\](?!\s*>\s*\[role="presentation"\])(?![^{]*\[role="menuitem"\])[^{]*\{[^}]*(?:opacity|filter):/);
 
+  // Unified frosted-crystal hover (no dead 130px blue spotlight, dark dial stays smoked glass, dark file-tree & pre match)
+  assert.doesNotMatch(css, /130px circle at var\(--dsh-ui-motion-pointer-x/);
+  assert.match(css, /\.dsh-ui-motion-dial\[data-mode="dark"\]:hover \.dsh-ui-motion-dial__track[\s\S]{0,180}rgba\(58,\s*61,\s*70,\s*0\.72\)/);
+  assert.match(css, /body\[data-ds-dark-theme\]\s+pre:hover/);
+  assert.match(css, /body\[data-ds-dark-theme\]\s+li\[data-files-entry\]\s*>\s*div:first-child:has\(>\s*button\)/);
+
   env.teardown();
 });
 
@@ -1408,7 +1413,7 @@ test('syncs nested [data-composer-card] pointer coordinates while hovering child
   assert.equal(pre.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '');
 });
 
-test('applies hold-aware press rim flare only to direct interactive optical controls (excluding pre/popover/composer containers) and scales ripple by lightLevel', () => {
+test('clips press light strictly inside optical controls (no external ripple) while scaling fallback ripple on plain controls by lightLevel', () => {
   const env = createEnv({ lang: 'en-US' });
   const row = env.document.createElement('button');
   row.className = 'sidebar_panelRow';
@@ -1431,12 +1436,9 @@ test('applies hold-aware press rim flare only to direct interactive optical cont
 
   env.runPlugin();
 
-  // Balanced: row press spawns 380ms crystal wave (opacity 0.72), stays lit while held, and decays 260ms after pointerup
+  // Optical control press stays strictly clipped inside the control (0 external .dsh-ui-motion-ripple nodes)
   row.dispatchEvent(new env.Event('pointerdown', { clientX: 65, clientY: 58, button: 0 }));
-  const rip1 = env.document.body.querySelector('.dsh-ui-motion-ripple');
-  assert.ok(rip1);
-  assert.equal(rip1.animations[0].options.duration, 380);
-  assert.equal(rip1.animations[0].keyframes[0].opacity, 0.72);
+  assert.equal(env.document.body.querySelectorAll('.dsh-ui-motion-ripple').length, 0, 'optical controls must clip press bloom internally without spawning outside ripple');
   assert.equal(row.getAttribute('data-dsh-ui-motion-press-flash'), '1');
   assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '45px');
   assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-y'), '18px');
@@ -1448,8 +1450,12 @@ test('applies hold-aware press rim flare only to direct interactive optical cont
   env.advanceTimers(280);
   assert.equal(row.hasAttribute('data-dsh-ui-motion-press-flash'), false, 'press-flash must decay after pointerup');
 
-  // Excluded container surfaces must NEVER get press-flash when child controls are pressed
+  // Plain button outside PRESS_FLASH_TARGETS still spawns 380ms crystal ripple (balanced: 0.72), without flashing container pre
   copyBtn.dispatchEvent(new env.Event('pointerdown', { clientX: 100, clientY: 140, button: 0 }));
+  const rip1 = env.document.body.querySelector('.dsh-ui-motion-ripple');
+  assert.ok(rip1);
+  assert.equal(rip1.animations[0].options.duration, 380);
+  assert.equal(rip1.animations[0].keyframes[0].opacity, 0.72);
   assert.equal(pre.hasAttribute('data-dsh-ui-motion-press-flash'), false, 'pre container must not get press-flash');
   textarea.dispatchEvent(new env.Event('pointerdown', { clientX: 50, clientY: 50, button: 0 }));
   assert.equal(composer.hasAttribute('data-dsh-ui-motion-press-flash'), false, 'composer container must not get press-flash');
@@ -1461,19 +1467,20 @@ test('applies hold-aware press rim flare only to direct interactive optical cont
   soundSwitch.dispatchEvent(new env.Event('pointerdown', { clientX: 20, clientY: 20, button: 0 }));
   assert.equal(popover.hasAttribute('data-dsh-ui-motion-press-flash'), false, 'popover container must not get press-flash');
 
-  // Weak vs Strong lightLevel scales ripple peak opacity
+  // Weak vs Strong lightLevel scales fallback ripple peak opacity on plain buttons
   popover.querySelector('[role="radio"][data-light-level="weak"]').click();
-  row.dispatchEvent(new env.Event('pointerdown', { clientX: 70, clientY: 60, button: 0 }));
+  copyBtn.dispatchEvent(new env.Event('pointerdown', { clientX: 70, clientY: 60, button: 0 }));
   const weakRip = env.document.body.querySelectorAll('.dsh-ui-motion-ripple');
   assert.equal(weakRip[weakRip.length - 1].animations[0].keyframes[0].opacity, 0.52);
 
   popover.querySelector('[role="radio"][data-light-level="strong"]').click();
-  row.dispatchEvent(new env.Event('pointerdown', { clientX: 70, clientY: 60, button: 0 }));
+  copyBtn.dispatchEvent(new env.Event('pointerdown', { clientX: 70, clientY: 60, button: 0 }));
   const strongRip = env.document.body.querySelectorAll('.dsh-ui-motion-ripple');
   assert.equal(strongRip[strongRip.length - 1].animations[0].keyframes[0].opacity, 0.9);
-  assert.equal(row.getAttribute('data-dsh-ui-motion-press-flash'), '1');
 
-  // Teardown strips active flash cleanly
+  // Teardown strips active optical hold flash cleanly
+  row.dispatchEvent(new env.Event('pointerdown', { clientX: 65, clientY: 58, button: 0 }));
+  assert.equal(row.getAttribute('data-dsh-ui-motion-press-flash'), '1');
   env.teardown();
   assert.equal(row.hasAttribute('data-dsh-ui-motion-press-flash'), false);
 });
@@ -1487,14 +1494,17 @@ test('clears transient proximity and press-flash on prefers-reduced-motion ON an
   const rowB = env.document.createElement('button');
   rowB.className = 'sidebar_panelRow';
   rowB._rect = { left: 10, top: 140, width: 200, height: 36, right: 210, bottom: 176 };
+  const plainBtn = env.document.createElement('button');
   sidebar.appendChild(rowA);
   sidebar.appendChild(rowB);
   env.document.body.appendChild(sidebar);
+  env.document.body.appendChild(plainBtn);
 
   env.runPlugin();
   rowA.dispatchEvent(new env.Event('pointermove', { clientX: 50, clientY: 118 }));
   env.flushRaf(1, 16);
   rowA.dispatchEvent(new env.Event('pointerdown', { clientX: 50, clientY: 118, button: 0 }));
+  plainBtn.dispatchEvent(new env.Event('pointerdown', { clientX: 80, clientY: 80, button: 0 }));
   assert.equal(rowB.getAttribute('data-dsh-ui-motion-prox'), '1');
   assert.equal(rowA.getAttribute('data-dsh-ui-motion-press-flash'), '1');
   assert.equal(env.document.body.querySelectorAll('.dsh-ui-motion-ripple').length, 1);
@@ -1684,19 +1694,80 @@ test('tracks pointer X on overhead skylight aurora cleanly without mounting a sc
   assert.equal(macEnv.document.documentElement.style.getPropertyValue('--dsh-ui-motion-wco-right'), '0px');
   macEnv.teardown();
 
-  // WCO geometry updates dynamically from right controls to left controls
+  // WCO geometry updates dynamically from right controls to left controls without polling on pointermove
   const wcoEnv = createEnv({
     platform: 'Win32',
     innerWidth: 1200,
     wco: { visible: true, rect: { x: 0, y: 0, width: 1050, height: 38 } },
   });
+  let wcoQueries = 0;
+  const origGetRect = wcoEnv.navigator.windowControlsOverlay.getTitlebarAreaRect;
+  wcoEnv.navigator.windowControlsOverlay.getTitlebarAreaRect = () => {
+    wcoQueries += 1;
+    return origGetRect();
+  };
   wcoEnv.runPlugin();
   assert.equal(wcoEnv.document.documentElement.style.getPropertyValue('--dsh-ui-motion-wco-right'), '150px');
+  const queriesAfterMount = wcoQueries;
+  wcoEnv.document.body.dispatchEvent(new wcoEnv.Event('pointermove', { clientX: 500, clientY: 40 }));
+  wcoEnv.document.body.dispatchEvent(new wcoEnv.Event('pointermove', { clientX: 1180, clientY: 20 }));
+  assert.equal(wcoQueries, queriesAfterMount, 'pointermove must reuse cached WCO inset without calling getTitlebarAreaRect');
+  assert.ok(parseFloat(wcoEnv.document.body.querySelector('.dsh-ui-motion-ambient').style.getPropertyValue('--dsh-ui-motion-ambient-x')) <= 76);
+
   wcoEnv.navigator.windowControlsOverlay._setState({
     visible: true,
     rect: { x: 78, y: 0, width: 1122, height: 38 },
   });
   wcoEnv.flushRaf(2, 16);
   assert.equal(wcoEnv.document.documentElement.style.getPropertyValue('--dsh-ui-motion-wco-right'), '0px');
+  wcoEnv.document.body.dispatchEvent(new wcoEnv.Event('pointermove', { clientX: 1180, clientY: 20 }));
+  assert.equal(wcoEnv.document.body.querySelector('.dsh-ui-motion-ambient').style.getPropertyValue('--dsh-ui-motion-ambient-x'), '88.0%');
   wcoEnv.teardown();
+});
+
+test('extends frosted-crystal bevel rim & press optics to Pixel Dial, compact toolbar icon buttons, and keyboard focus-visible', () => {
+  const env = createEnv({ lang: 'en-US' });
+  const iconBtn = env.document.createElement('button');
+  iconBtn.className = 'header_iconButton';
+  iconBtn._rect = { left: 200, top: 10, width: 32, height: 32, right: 232, bottom: 42 };
+  env.document.body.appendChild(iconBtn);
+
+  env.runPlugin();
+  const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
+
+  // Pixel Dial self-optics: bevel rim ::after + active press compression
+  assert.match(css, /\.dsh-ui-motion-dial__track::after/);
+  assert.match(css, /\.dsh-ui-motion-dial:active\s*\{[^}]*scale:\s*0\.96/);
+
+  // Compact toolbar icon buttons use 0-specificity :where() stacking context & frosted-crystal layers
+  assert.match(css, /:where\([\s\S]{0,420}button\[class\*="_iconButton"\]:not\(:disabled\)[\s\S]{0,420}\)\s*\{[^}]*position:\s*relative/);
+  assert.match(css, /button\[class\*="_iconButton"\]:not\(:disabled\)::after/);
+  assert.match(css, /button\[class\*="_iconButton"\]:not\(:disabled\)\[data-dsh-ui-motion-press-flash="1"\]::after/);
+
+  // Keyboard focus-visible uses unified achromatic crystal ring & centered optical bevel rim
+  assert.match(css, /body\[data-ds-dark-theme\]\s*:where\([\s\S]{0,300}\):not\(\.dsh-ui-motion-dial\):focus-visible\s*\{[^}]*rgba\(255,\s*255,\s*255,\s*0\.78\)/);
+  assert.match(css, /button\[class\*="_panelRow"\]:focus-visible:not\(:hover\)[^{]*\{[^}]*--dsh-ui-motion-pointer-x:\s*50%/);
+
+  // Runtime: Pixel Dial tracks pointer coordinates on hover for its 1px bevel rim
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial._rect = { left: 976, top: 1, width: 76, height: 38, right: 1052, bottom: 39 };
+  dial.dispatchEvent(new env.Event('pointermove', { clientX: 1000, clientY: 19 }));
+  env.flushRaf(1, 16);
+  assert.equal(dial.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '24px');
+  assert.equal(dial.style.getPropertyValue('--dsh-ui-motion-pointer-y'), '18px');
+
+  // Runtime: compact toolbar icon button tracks pointer coordinates and clips press bloom internally (0 external ripples)
+  iconBtn.dispatchEvent(new env.Event('pointermove', { clientX: 214, clientY: 22 }));
+  env.flushRaf(1, 16);
+  assert.equal(iconBtn.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '14px');
+  assert.equal(iconBtn.style.getPropertyValue('--dsh-ui-motion-pointer-y'), '12px');
+
+  iconBtn.dispatchEvent(new env.Event('pointerdown', { clientX: 214, clientY: 22, button: 0 }));
+  assert.equal(iconBtn.getAttribute('data-dsh-ui-motion-press-flash'), '1');
+  assert.equal(env.document.body.querySelectorAll('.dsh-ui-motion-ripple').length, 0);
+
+  env.teardown();
+  assert.equal(dial.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '');
+  assert.equal(iconBtn.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '');
+  assert.equal(iconBtn.hasAttribute('data-dsh-ui-motion-press-flash'), false);
 });

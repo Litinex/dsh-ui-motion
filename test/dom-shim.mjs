@@ -67,6 +67,12 @@ function matchSimple(el, raw) {
     }
   }
 
+  // Handle :disabled pseudo-class
+  if (/:disabled\b/.test(sel)) {
+    if (!el.disabled && !el.hasAttribute('disabled')) return false;
+    sel = sel.replace(/:disabled\b/g, '');
+  }
+
   // Extract attribute selectors [...]
   const attrRegex = /\[([^\]=~*^$|]+)(?:([*^$|]?=)["']?([^"'\]]*)["']?)?\]/g;
   let match;

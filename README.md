@@ -35,7 +35,7 @@ It is quiet at rest and expressive in the moments that matter: a click, a switch
 - **Optional zero-dependency tactile micro-sound** — off by default; enable **Tactile sound** in the right-click popover to synthesize subtle mechanical dial clicks, airy watch-crown hover sweep detents, layered press sounds, code-copy chimes, and completion harmonics via native Web Audio API with zero audio files.
 - **Conversation, dialogs, chrome & ambient polish** — code-block specular hover & copy shimmer flash, spring `<details>` disclosures, sliding markdown link underlines, table/blockquote highlights, spring dialogs & toasts, slim floating scrollbars, luminous vertical resize handles, restrained click micro-ripples, and a whisper-quiet top-edge ambient aurora that breathes during AI streaming.
 - **Right-click preferences popover** — right-click (or `Alt+Click` / `Shift+F10` / `ContextMenu` key on) the Pixel Dial to choose **Light intensity** (**Subtle / Balanced / Vivid**) and toggle **Tactile sound** or **Follow system** appearance.
-- **Adaptive & localized** — titlebar placement adapts to `windowControlsOverlay`, macOS (`16px`), and Windows/Linux (`148px`); tooltips, ARIA labels, and the preferences popover follow the host language (`en` / `zh`).
+- **Adaptive & localized** — titlebar placement adapts to `windowControlsOverlay`, macOS (`16px`), and Windows/Linux (`148px`); ARIA labels and the preferences popover follow the host language (`en` / `zh`).
 - **Light is part of the interaction** — a subtle spotlight follows the pointer across navigation rows, New session, composer controls, and the account button. It exists only while hovered.
 - **Spring-loaded task disclosure** — the task list opens with a true spring-height overshoot while each row de-blurs into place in a staggered cascade. Collapse fades rows away before folding shut. The header stays completely transparent: no painted card, plate, or overlay.
 - **Official and third-party plugin icons** — sidebar entries installed from the plugin market inherit the same spring, glow, and press feedback. Both SVG glyphs and CSS-mask/image glyphs (such as Purge) are supported through their glyph wrapper.
@@ -50,14 +50,14 @@ Requirements: a running **DeepSeek Harness 0.3.x** profile (built and tested on 
 
 ### From the release asset
 
-Download [`dsh-ui-motion-0.14.0.tgz`](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.14.0/dsh-ui-motion-0.14.0.tgz), then extract it — npm tarballs unpack into a `package/` folder containing `package.json`:
+Download [`dsh-ui-motion-0.14.1.tgz`](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.14.1/dsh-ui-motion-0.14.1.tgz), then extract it — npm tarballs unpack into a `package/` folder containing `package.json`:
 
 ```powershell
-mkdir "$HOME\dsh-ui-motion-0.14.0" -Force
-tar -xzf "$HOME\Downloads\dsh-ui-motion-0.14.0.tgz" -C "$HOME\dsh-ui-motion-0.14.0"
+mkdir "$HOME\dsh-ui-motion-0.14.1" -Force
+tar -xzf "$HOME\Downloads\dsh-ui-motion-0.14.1.tgz" -C "$HOME\dsh-ui-motion-0.14.1"
 ```
 
-Open **Plugins → Add plugin** and choose `$HOME\dsh-ui-motion-0.14.0\package`.
+Open **Plugins → Add plugin** and choose `$HOME\dsh-ui-motion-0.14.1\package`.
 
 ### From source
 
@@ -120,7 +120,7 @@ Inside the thumb, a `9×9` logical lattice generates **21 SVG `<rect>` blocks** 
 - **Radial View Transition**: clicking the Pixel Dial expands the new theme outward from the dial's center (`clip-path: circle(...)` on `::view-transition-new(root)`), while keeping the transition fence active during the DOM flip so no mass CSS transitions stall the frame. Rapid double-clicks cancel the in-flight transition cleanly; unsupported engines, reduced motion, or disabling the option fall back to the two-frame transition fence.
 - **Preferences popover**: right-click (or `Alt+Click` / `Shift+F10` / `ContextMenu`) the Pixel Dial to adjust **Light intensity** (**Subtle / Balanced / Vivid**) or toggle **Tactile sound** and **Follow system** (`prefers-color-scheme: dark`). Clicking the dial directly switches day/night appearance and turns Follow system off. Immersive Light optics and full cinematic motion stay on automatically (honoring `prefers-reduced-motion`).
 - Preferences are stored under `dsh-ui-motion.prefs` and `dsh-ui-motion.theme` in `localStorage` with safe fallback if storage is unavailable or corrupt.
-- The control is a real `<button role="switch">` with auto-localized (`en` / `zh`) `aria-label`, `aria-checked`, explanatory `title`, hover hint, keyboard support, and `:focus-visible` ring.
+- The control is a real `<button role="switch">` with auto-localized (`en` / `zh`) `aria-label`, `aria-checked`, keyboard support, and `:focus-visible` ring (no hover text tooltip).
 
 ## Motion across DeepSeek Harness
 
@@ -231,7 +231,7 @@ Every feature is installed through a Cordis `ctx.effect` and returns a disposer.
 
 ## Verification & interactive preview
 
-- **Automated tests**: run `npm test` (`node --test test/*.test.mjs`, zero npm dependencies). 45 tests cover built-in Immersive Light Sense persistence & 3-level intensity radiogroup (`Subtle / Balanced / Vivid`), pure-white frosted crystal 1px–1.5px bevel rim & hold-aware internal press bloom CSS/runtime, WCO-masked overhead skylight tracking (`0` idle rAFs), container-aware proximity rim illumination across gaps (including nested file-tree subdirectories and bottom-of-list boundaries) with 12-neighbor bounding & `WeakMap` rect caching invalidated on scroll/resize/click/input, nested composer coordinate sync, contact-point press bloom & container exclusions, 21-pixel pairing, 4 dark-mode starlight pixels, spring convergence, slow-mo time scale, reduced motion recovery, View Transitions radial reveal & fallback, malformed/async/rapid cancellation, shared-element morphing pills, magnetic pull, zero-dep Web Audio hover/press/copy/dial/completion micro-sound & teardown, AI conic alive-border CSS & task celebration, copy shimmer, click micro-ripples, ambient top glow, Follow system sync, DSH `ctx.locale` EN/ZH localization, adaptive placement, intent-armed page transitions, and complete Cordis teardown.
+- **Automated tests**: run `npm test` (`node --test test/*.test.mjs`, zero npm dependencies). 46 tests cover built-in Immersive Light Sense persistence & 3-level intensity radiogroup (`Subtle / Balanced / Vivid`), pure-white frosted crystal 1px–1.5px bevel rim & strictly clipped internal press bloom CSS/runtime across Pixel Dial, compact toolbar icon buttons, keyboard `:focus-visible`, and interactive lists, cached WCO-masked overhead skylight tracking (`0` idle rAFs & `0` WCO queries on pointermove), container-aware proximity rim illumination across gaps (including nested file-tree subdirectories and bottom-of-list boundaries) with 12-neighbor bounding & `WeakMap` rect caching invalidated on scroll/resize/click/input, nested composer coordinate sync, contact-point press bloom & container exclusions, 21-pixel pairing, 4 dark-mode starlight pixels, spring convergence, slow-mo time scale, reduced motion recovery, View Transitions radial reveal & fallback, malformed/async/rapid cancellation, shared-element morphing pills, magnetic pull, zero-dep Web Audio hover/press/copy/dial/completion micro-sound & teardown, AI conic alive-border CSS & task celebration, copy shimmer, fallback click micro-ripples, ambient top glow, Follow system sync, DSH `ctx.locale` EN/ZH localization, adaptive placement, intent-armed page transitions, and complete Cordis teardown.
 - **Interactive demo & GIF recording**: open `demo/index.html` directly in any Chromium browser to exercise the Starlight Pixel Dial, radial reveal, right-click popover, tactile micro-sound, morphing pills, AI streaming alive-border, **`0.25× Slow-Mo` mode**, and live **Spring Telemetry HUD** oscilloscope. Neither `test/` nor `demo/` is included in the release tarball.
 
 ## Repository layout
