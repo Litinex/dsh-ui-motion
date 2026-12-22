@@ -1,6 +1,46 @@
 window.__ModuleLoader__.load({
   id: 'dsh-ui-motion',
   factory() {
+    const OPTICAL_DUAL_CONTROLS = [
+      'button[class*="_panelRow"]',
+      'button[class*="_newSession"]',
+      '[data-composer-card] button[class*="_add"]',
+      '[data-composer-card] button[class*="_trigger"]',
+      '[data-composer-card] button[class*="_primary"]',
+      'button[aria-haspopup="menu"]:has(> [class*="_avatar"])',
+      'button[class*="_iconButton"]:not(:disabled)',
+      'button[data-context-menu-trigger]:not(:disabled)',
+      'button[class*="_addTab"]:not(:disabled)',
+      'button[class*="_tabClose"]:not(:disabled)',
+      'button[class*="_searchButton"]:not(:disabled)',
+      'button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"])',
+      '[role="treeitem"][data-row-key]',
+      'li[data-files-entry] > div:first-child:has(> button)',
+    ];
+    const OPTICAL_DUAL_ENABLED = OPTICAL_DUAL_CONTROLS.map((sel) => (
+      sel.startsWith('[data-composer-card] ') ? `${sel}:not(:disabled)` : sel
+    ));
+    const OPTICAL_DUAL_SURFACES = [...OPTICAL_DUAL_CONTROLS, 'pre', '.dsh-ui-motion-popover'];
+    const OPTICAL_DUAL_SURFACES_ENABLED = [...OPTICAL_DUAL_ENABLED, 'pre', '.dsh-ui-motion-popover'];
+    const OPTICAL_SINGLE_CONTROLS = [
+      '[data-conversation-tabs] [role="tab"]',
+      '[role="menuitem"]:not([aria-disabled="true"]):not(:disabled)',
+    ];
+    const OPTICAL_PROX_DUAL = [
+      'button[class*="_panelRow"]',
+      '[data-composer-card] button[class*="_add"]',
+      '[data-composer-card] button[class*="_trigger"]',
+      '[data-composer-card] button[class*="_primary"]',
+      '[role="treeitem"][data-row-key]',
+      'li[data-files-entry] > div:first-child:has(> button)',
+    ];
+    const selList = (items, suffix = '', indent = '  ') => items.map((s) => `${indent}${s}${suffix}`).join(',\n');
+    const focusSel = (sel) => (
+      sel === 'li[data-files-entry] > div:first-child:has(> button)'
+        ? 'li[data-files-entry] > div:first-child:has(> button:focus-visible)'
+        : `${sel}:focus-visible`
+    );
+
     const CSS = `
 /*
  * DSH UI Motion 0.14 — Luminous Physics + Immersive Light Sense.
@@ -34,9 +74,6 @@ window.__ModuleLoader__.load({
     --dsh-ui-motion-ink: var(--dsw-alias-label-primary, #0f1115);
     --dsh-ui-motion-hover: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, 0.06));
     --dsh-ui-motion-active: var(--dsw-alias-interactive-bg-active, rgba(38, 49, 72, 0.1));
-    --dsh-ui-motion-hairline: color-mix(in srgb, var(--dsh-ui-motion-ink) 9%, transparent);
-    --dsh-ui-motion-lift: 0 12px 28px -14px color-mix(in srgb, #000 32%, transparent);
-    --dsh-ui-motion-aura: 0 10px 28px -12px color-mix(in srgb, var(--dsh-ui-motion-accent) 68%, transparent);
   }
 
   /* 1. Baseline interpolation for controls DSH left with instant state flips. */
@@ -189,7 +226,6 @@ window.__ModuleLoader__.load({
   }
   [role="treeitem"][data-row-key]:focus-visible {
     background-color: var(--dsh-ui-motion-hover);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 55%, transparent);
   }
   [role="treeitem"][data-row-key][class*="_menuOpen"] {
     background-color: var(--dsh-ui-motion-hover);
@@ -257,8 +293,7 @@ window.__ModuleLoader__.load({
     filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 48%, transparent));
   }
   li[data-files-entry] > div:first-child:has(> button:focus-visible) {
-    background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 9%, var(--dsh-ui-motion-hover));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 55%, transparent);
+    background-color: var(--dsh-ui-motion-hover);
   }
   li[data-files-entry] > div:first-child > button:focus-visible > svg[data-icon],
   li[data-files-entry] > div:first-child > button:focus-visible > svg[class*="_fileIcon"] {
@@ -308,10 +343,10 @@ window.__ModuleLoader__.load({
 
   @media (hover: hover) and (pointer: fine) {
     [role="treeitem"][data-row-key]:hover {
-      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 8%, var(--dsh-ui-motion-hover));
+      background-color: var(--dsh-ui-motion-hover);
       box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 22%, transparent),
-        0 0 20px -10px color-mix(in srgb, var(--dsh-ui-motion-accent) 75%, transparent);
+        inset 0 0 0 1px rgba(15, 23, 42, 0.1),
+        0 8px 20px -14px rgba(15, 23, 42, 0.2);
       translate: 3px 0;
     }
     [role="treeitem"][data-row-key^="session:"][aria-selected="true"]:hover {
@@ -330,8 +365,10 @@ window.__ModuleLoader__.load({
     }
 
     li[data-files-entry] > div:first-child:has(> button):hover {
-      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 8%, var(--dsh-ui-motion-hover));
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 22%, transparent);
+      background-color: var(--dsh-ui-motion-hover);
+      box-shadow:
+        inset 0 0 0 1px rgba(15, 23, 42, 0.1),
+        0 6px 16px -12px rgba(15, 23, 42, 0.18);
       translate: 2px 0;
     }
     li[data-files-entry="directory"]:hover > div:first-child > button > svg[data-icon^="dsw-icon-folder"] {
@@ -411,19 +448,17 @@ window.__ModuleLoader__.load({
   }
   button[class*="_panelRow"]:focus-visible {
     background-color: var(--dsh-ui-motion-hover);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 55%, transparent);
   }
   button[class*="_newSession"]:focus-visible {
-    border-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 58%, var(--dsw-alias-border-l3));
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsh-ui-motion-accent) 22%, transparent);
+    border-color: var(--dsh-ui-motion-glass-rim, rgba(15, 23, 42, 0.22));
   }
 
   @media (hover: hover) and (pointer: fine) {
     button[class*="_panelRow"]:not(:disabled):hover {
-      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 8%, var(--dsh-ui-motion-hover));
+      background-color: var(--dsh-ui-motion-hover);
       box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 24%, transparent),
-        0 8px 22px -14px color-mix(in srgb, var(--dsh-ui-motion-accent) 72%, transparent);
+        inset 0 0 0 1px rgba(15, 23, 42, 0.1),
+        0 8px 20px -14px rgba(15, 23, 42, 0.2);
       translate: 2px 0;
     }
     button[class*="_panelRow"]:not(:disabled):hover > [class*="_panelGlyph"] svg {
@@ -448,11 +483,10 @@ window.__ModuleLoader__.load({
     button[class*="_newSession"]:not(:disabled):hover {
       translate: 0 -2px;
       scale: 1.015;
-      border-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 38%, var(--dsw-alias-border-l3));
+      border-color: rgba(15, 23, 42, 0.16);
       box-shadow:
-        0 12px 28px -14px color-mix(in srgb, var(--dsh-ui-motion-accent) 76%, transparent),
-        0 4px 10px -5px color-mix(in srgb, #000 24%, transparent),
-        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 20%, transparent);
+        inset 0 1px 0 rgba(255, 255, 255, 0.45),
+        0 10px 26px -12px rgba(15, 23, 42, 0.24);
     }
     button[class*="_newSession"]:not(:disabled):hover svg {
       color: var(--dsh-ui-motion-accent);
@@ -572,7 +606,7 @@ window.__ModuleLoader__.load({
   }
   [data-composer-card]:focus-within::after {
     opacity: 0.42;
-    animation: dsh-ui-motion-conic-spin 8s linear infinite;
+    animation: dsh-ui-motion-conic-spin 1.4s var(--dsh-ui-motion-ease) 1;
   }
   [data-composer-card][data-streaming="true"]::after,
   [data-composer-card]:has(button[class*="_primary"][data-state="stop"])::after,
@@ -608,11 +642,11 @@ window.__ModuleLoader__.load({
     [data-composer-card] button[class*="_add"]:not(:disabled):hover {
       translate: 0 -2px;
       scale: 1.08;
-      background-color: color-mix(in srgb, var(--dsh-ui-motion-ink) 8%, var(--dsw-alias-interactive-bg-hover-solid, #f1f3f5));
+      background-color: color-mix(in srgb, var(--dsh-ui-motion-ink) 7%, var(--dsw-alias-interactive-bg-hover-solid, #f1f3f5));
       color: var(--dsh-ui-motion-ink);
       box-shadow:
-        0 8px 22px -10px color-mix(in srgb, var(--dsh-ui-motion-accent) 72%, transparent),
-        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 26%, transparent);
+        0 8px 20px -12px rgba(15, 23, 42, 0.22),
+        inset 0 0 0 1px rgba(15, 23, 42, 0.12);
     }
     [data-composer-card] button[class*="_add"]:not(:disabled):hover > svg {
       rotate: 14deg;
@@ -621,11 +655,11 @@ window.__ModuleLoader__.load({
     [data-composer-card] button[class*="_trigger"]:not(:disabled):hover {
       translate: 0 -1px;
       scale: 1.045;
-      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 8%, var(--dsh-ui-motion-hover));
+      background-color: var(--dsh-ui-motion-hover);
       color: var(--dsh-ui-motion-ink);
       box-shadow:
-        0 6px 18px -12px color-mix(in srgb, var(--dsh-ui-motion-accent) 68%, transparent),
-        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 24%, transparent);
+        0 6px 18px -12px rgba(15, 23, 42, 0.2),
+        inset 0 0 0 1px rgba(15, 23, 42, 0.11);
     }
     [data-composer-card] button[class*="_trigger"]:not(:disabled):hover > svg:not([class*="_chevron"]),
     [data-composer-card] button[class*="_trigger"]:not(:disabled):hover > [class*="_triggerIcon"] svg {
@@ -637,9 +671,9 @@ window.__ModuleLoader__.load({
       translate: 0 -2px;
       scale: 1.06;
       box-shadow:
-        0 12px 30px -8px color-mix(in srgb, var(--dsh-ui-motion-accent) 82%, transparent),
-        0 4px 14px -4px color-mix(in srgb, var(--dsh-ui-motion-accent) 58%, transparent),
-        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+        0 12px 28px -10px rgba(15, 23, 42, 0.34),
+        0 4px 12px -4px rgba(15, 23, 42, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.42);
     }
     [data-composer-card] button[class*="_primary"]:not(:disabled):hover > svg {
       translate: 1px -1px;
@@ -663,12 +697,9 @@ window.__ModuleLoader__.load({
     filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 56%, transparent));
   }
   [data-composer-card] button[class*="_trigger"][aria-expanded="true"] {
-    background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 10%, var(--dsh-ui-motion-hover));
+    background-color: var(--dsh-ui-motion-hover);
     color: var(--dsh-ui-motion-ink);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 28%, transparent);
-  }
-  [data-composer-card] button[class*="_trigger"]:focus-visible {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsh-ui-motion-accent) 25%, transparent);
+    box-shadow: inset 0 0 0 1px var(--dsh-ui-motion-glass-rim, rgba(15, 23, 42, 0.14));
   }
 
   [data-composer-card] button[class*="_add"]:not(:disabled):active,
@@ -908,28 +939,31 @@ window.__ModuleLoader__.load({
   }
   button[aria-haspopup="menu"]:has(> [class*="_avatar"]):focus-visible {
     background-color: var(--dsh-ui-motion-hover);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 56%, transparent);
   }
   @media (hover: hover) and (pointer: fine) {
     button[aria-haspopup="menu"]:has(> [class*="_avatar"]):not(:disabled):hover {
-      background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 8%, var(--dsh-ui-motion-hover));
+      background-color: var(--dsh-ui-motion-hover);
       box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 28%, transparent),
-        0 8px 22px -14px color-mix(in srgb, var(--dsh-ui-motion-accent) 74%, transparent);
+        inset 0 0 0 1px rgba(15, 23, 42, 0.11),
+        0 8px 20px -14px rgba(15, 23, 42, 0.22);
       translate: 0 -1px;
     }
     button[aria-haspopup="menu"]:has(> [class*="_avatar"]):not(:disabled):hover > [class*="_avatar"] {
       rotate: -5deg;
       scale: 1.1;
       box-shadow:
-        0 0 0 2px color-mix(in srgb, var(--dsh-ui-motion-accent) 78%, transparent),
-        0 0 0 6px color-mix(in srgb, var(--dsh-ui-motion-accent) 16%, transparent),
-        0 8px 20px -5px color-mix(in srgb, var(--dsh-ui-motion-accent) 78%, transparent);
+        0 0 0 1.5px rgba(15, 23, 42, 0.22),
+        0 6px 16px -6px rgba(15, 23, 42, 0.28);
+    }
+    body[data-ds-dark-theme] button[aria-haspopup="menu"]:has(> [class*="_avatar"]):not(:disabled):hover > [class*="_avatar"] {
+      box-shadow:
+        0 0 0 1.5px rgba(255, 255, 255, 0.52),
+        0 6px 18px -6px rgba(255, 255, 255, 0.24);
     }
   }
   button[aria-haspopup="menu"]:has(> [class*="_avatar"])[aria-expanded="true"] {
-    background-color: color-mix(in srgb, var(--dsh-ui-motion-accent) 10%, var(--dsh-ui-motion-hover));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsh-ui-motion-accent) 34%, transparent);
+    background-color: var(--dsh-ui-motion-hover);
+    box-shadow: inset 0 0 0 1px var(--dsh-ui-motion-glass-rim, rgba(15, 23, 42, 0.14));
   }
   button[aria-haspopup="menu"]:has(> [class*="_avatar"])[aria-expanded="true"] > [class*="_avatar"] {
     rotate: 0deg;
@@ -939,15 +973,15 @@ window.__ModuleLoader__.load({
   @keyframes dsh-ui-motion-avatar-breathe {
     0%, 100% {
       box-shadow:
-        0 0 0 2px color-mix(in srgb, var(--dsh-ui-motion-accent) 76%, transparent),
-        0 0 0 5px color-mix(in srgb, var(--dsh-ui-motion-accent) 18%, transparent),
-        0 8px 20px -5px color-mix(in srgb, var(--dsh-ui-motion-accent) 72%, transparent);
+        0 0 0 1.5px color-mix(in srgb, var(--dsh-ui-motion-ink) 38%, transparent),
+        0 0 0 5px color-mix(in srgb, var(--dsh-ui-motion-ink) 10%, transparent),
+        0 8px 18px -6px rgba(15, 23, 42, 0.28);
     }
     50% {
       box-shadow:
-        0 0 0 2px color-mix(in srgb, var(--dsh-ui-motion-accent) 84%, transparent),
-        0 0 0 11px transparent,
-        0 12px 28px -5px color-mix(in srgb, var(--dsh-ui-motion-accent) 52%, transparent);
+        0 0 0 1.5px color-mix(in srgb, var(--dsh-ui-motion-ink) 52%, transparent),
+        0 0 0 10px transparent,
+        0 10px 24px -6px rgba(15, 23, 42, 0.2);
     }
   }
   button[aria-haspopup="menu"]:has(> [class*="_avatar"]):not(:disabled):active,
@@ -1497,23 +1531,10 @@ window.__ModuleLoader__.load({
     left: 0;
     right: 0;
     height: 64px;
+    overflow: hidden;
     pointer-events: none;
     z-index: 2147482998;
     opacity: 0.58;
-    background:
-      linear-gradient(
-        90deg,
-        transparent 6%,
-        rgba(148, 163, 184, 0.24) calc(var(--dsh-ui-motion-ambient-x, 50%) - 18%),
-        rgba(255, 255, 255, 0.82) var(--dsh-ui-motion-ambient-x, 50%),
-        rgba(148, 163, 184, 0.24) calc(var(--dsh-ui-motion-ambient-x, 50%) + 18%),
-        transparent 94%
-      ) top / 100% 1px no-repeat,
-      radial-gradient(
-        38% 100% at var(--dsh-ui-motion-ambient-x, 50%) 0%,
-        rgba(148, 163, 184, 0.12) 0%,
-        transparent 100%
-      );
     -webkit-mask-image: linear-gradient(
       90deg,
       #000 0%,
@@ -1530,19 +1551,43 @@ window.__ModuleLoader__.load({
     );
     transition: opacity 420ms var(--dsh-ui-motion-ease);
   }
-  body[data-ds-dark-theme] .dsh-ui-motion-ambient {
-    opacity: 0.82;
+  .dsh-ui-motion-ambient::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
     background:
       linear-gradient(
         90deg,
         transparent 6%,
-        rgba(255, 255, 255, 0.16) calc(var(--dsh-ui-motion-ambient-x, 50%) - 18%),
-        rgba(255, 255, 255, 0.72) var(--dsh-ui-motion-ambient-x, 50%),
-        rgba(255, 255, 255, 0.16) calc(var(--dsh-ui-motion-ambient-x, 50%) + 18%),
+        rgba(148, 163, 184, 0.24) 32%,
+        rgba(255, 255, 255, 0.82) 50%,
+        rgba(148, 163, 184, 0.24) 68%,
         transparent 94%
       ) top / 100% 1px no-repeat,
       radial-gradient(
-        38% 100% at var(--dsh-ui-motion-ambient-x, 50%) 0%,
+        38% 100% at 50% 0%,
+        rgba(148, 163, 184, 0.12) 0%,
+        transparent 100%
+      );
+    transform: translate3d(calc(var(--dsh-ui-motion-ambient-x, 50%) - 50%), 0, 0);
+    will-change: transform;
+  }
+  body[data-ds-dark-theme] .dsh-ui-motion-ambient {
+    opacity: 0.82;
+  }
+  body[data-ds-dark-theme] .dsh-ui-motion-ambient::before {
+    background:
+      linear-gradient(
+        90deg,
+        transparent 6%,
+        rgba(255, 255, 255, 0.16) 32%,
+        rgba(255, 255, 255, 0.72) 50%,
+        rgba(255, 255, 255, 0.16) 68%,
+        transparent 94%
+      ) top / 100% 1px no-repeat,
+      radial-gradient(
+        38% 100% at 50% 0%,
         rgba(255, 255, 255, 0.11) 0%,
         rgba(255, 255, 255, 0.03) 52%,
         transparent 100%
@@ -1561,9 +1606,9 @@ window.__ModuleLoader__.load({
   }
   body:has(
     [data-composer-card][data-streaming="true"],
-    [data-composer-card] button[class*="_primary"][data-state="stop"],
-    [data-composer-card] button[class*="_primary"][aria-label*="Stop" i],
-    [data-composer-card] button[class*="_primary"][aria-label*="停止"]
+    [data-composer-card] button[data-state="stop"],
+    [data-composer-card] button[aria-label*="Stop" i],
+    [data-composer-card] button[aria-label*="停止"]
   ) .dsh-ui-motion-ambient {
     animation: dsh-ui-motion-aurora-breathe 3.2s ease-in-out infinite;
   }
@@ -1635,11 +1680,14 @@ window.__ModuleLoader__.load({
 
   /* Smoked / frosted crystal surfaces with crisp 1px silver glass perimeter. */
   [data-composer-card],
+  [role="dialog"] {
+    backdrop-filter: blur(24px) saturate(1.35);
+    -webkit-backdrop-filter: blur(24px) saturate(1.35);
+  }
+  [data-composer-card],
   pre,
   [role="dialog"] {
     background: var(--dsh-ui-motion-glass-bg);
-    backdrop-filter: blur(24px) saturate(1.35);
-    -webkit-backdrop-filter: blur(24px) saturate(1.35);
     border-color: var(--dsh-ui-motion-glass-rim);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.42),
@@ -1707,22 +1755,7 @@ window.__ModuleLoader__.load({
   }
 
   /* Layer 1: Internal frosted-glass Gaussian white light scattering (clipped cleanly to radius). */
-  button[class*="_panelRow"]::before,
-  button[class*="_newSession"]::before,
-  [data-composer-card] button[class*="_add"]::before,
-  [data-composer-card] button[class*="_trigger"]::before,
-  button[aria-haspopup="menu"]:has(> [class*="_avatar"])::before,
-  button[class*="_iconButton"]:not(:disabled)::before,
-  button[data-context-menu-trigger]:not(:disabled)::before,
-  button[class*="_addTab"]:not(:disabled)::before,
-  button[class*="_tabClose"]:not(:disabled)::before,
-  button[class*="_searchButton"]:not(:disabled)::before,
-  button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"])::before,
-  [role="treeitem"][data-row-key]::before,
-  li[data-files-entry] > div:first-child:has(> button)::before,
-  pre::before,
-  .dsh-ui-motion-popover::before,
-  [role="menuitem"]:not([aria-disabled="true"]):not(:disabled)::before {
+${selList([...OPTICAL_DUAL_SURFACES, OPTICAL_SINGLE_CONTROLS[1]], '::before')} {
     content: "";
     position: absolute;
     inset: 0;
@@ -1739,6 +1772,7 @@ window.__ModuleLoader__.load({
     transition: opacity var(--dsh-ui-motion-base) var(--dsh-ui-motion-ease);
   }
   [data-composer-card] button[class*="_primary"]::before {
+    z-index: 0;
     background: radial-gradient(
       110px circle at var(--dsh-ui-motion-pointer-x, -999px) var(--dsh-ui-motion-pointer-y, -999px),
       rgba(255, 255, 255, 0.34) 0%,
@@ -1774,22 +1808,7 @@ window.__ModuleLoader__.load({
   }
 
   /* Layer 2: Razor-sharp 1px–1.5px pure-white crystal total-internal-reflection bevel rim. */
-  button[class*="_panelRow"]::after,
-  button[class*="_newSession"]::after,
-  [data-composer-card] button[class*="_add"]::after,
-  [data-composer-card] button[class*="_trigger"]::after,
-  [data-composer-card] button[class*="_primary"]::after,
-  button[aria-haspopup="menu"]:has(> [class*="_avatar"])::after,
-  button[class*="_iconButton"]:not(:disabled)::after,
-  button[data-context-menu-trigger]:not(:disabled)::after,
-  button[class*="_addTab"]:not(:disabled)::after,
-  button[class*="_tabClose"]:not(:disabled)::after,
-  button[class*="_searchButton"]:not(:disabled)::after,
-  button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"])::after,
-  [role="treeitem"][data-row-key]::after,
-  li[data-files-entry] > div:first-child:has(> button)::after,
-  pre::after,
-  .dsh-ui-motion-popover::after,
+${selList(OPTICAL_DUAL_SURFACES, '::after')},
   [data-composer-card]::before {
     content: "";
     position: absolute;
@@ -1822,42 +1841,10 @@ window.__ModuleLoader__.load({
   }
 
   @media (hover: hover) and (pointer: fine) {
-    button[class*="_panelRow"]:hover::before,
-    button[class*="_newSession"]:hover::before,
-    [data-composer-card] button[class*="_add"]:not(:disabled):hover::before,
-    [data-composer-card] button[class*="_trigger"]:not(:disabled):hover::before,
-    [data-composer-card] button[class*="_primary"]:not(:disabled):hover::before,
-    button[aria-haspopup="menu"]:has(> [class*="_avatar"]):hover::before,
-    button[class*="_iconButton"]:not(:disabled):hover::before,
-    button[data-context-menu-trigger]:not(:disabled):hover::before,
-    button[class*="_addTab"]:not(:disabled):hover::before,
-    button[class*="_tabClose"]:not(:disabled):hover::before,
-    button[class*="_searchButton"]:not(:disabled):hover::before,
-    button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"]):hover::before,
-    [role="treeitem"][data-row-key]:hover::before,
-    li[data-files-entry] > div:first-child:has(> button):hover::before,
-    pre:hover::before,
-    .dsh-ui-motion-popover:hover::before,
-    [data-conversation-tabs] [role="tab"]:hover::before,
-    [role="menuitem"]:not([aria-disabled="true"]):not(:disabled):hover::before {
+${selList([...OPTICAL_DUAL_SURFACES_ENABLED, ...OPTICAL_SINGLE_CONTROLS], ':hover::before', '    ')} {
       opacity: var(--dsh-ui-motion-surface-opacity, 0.78);
     }
-    button[class*="_panelRow"]:hover::after,
-    button[class*="_newSession"]:hover::after,
-    [data-composer-card] button[class*="_add"]:not(:disabled):hover::after,
-    [data-composer-card] button[class*="_trigger"]:not(:disabled):hover::after,
-    [data-composer-card] button[class*="_primary"]:not(:disabled):hover::after,
-    button[aria-haspopup="menu"]:has(> [class*="_avatar"]):hover::after,
-    button[class*="_iconButton"]:not(:disabled):hover::after,
-    button[data-context-menu-trigger]:not(:disabled):hover::after,
-    button[class*="_addTab"]:not(:disabled):hover::after,
-    button[class*="_tabClose"]:not(:disabled):hover::after,
-    button[class*="_searchButton"]:not(:disabled):hover::after,
-    button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"]):hover::after,
-    [role="treeitem"][data-row-key]:hover::after,
-    li[data-files-entry] > div:first-child:has(> button):hover::after,
-    pre:hover::after,
-    .dsh-ui-motion-popover:hover::after,
+${selList(OPTICAL_DUAL_SURFACES_ENABLED, ':hover::after', '    ')},
     [data-composer-card]:hover::before {
       opacity: var(--dsh-ui-motion-rim-opacity, 0.88);
     }
@@ -1892,79 +1879,40 @@ window.__ModuleLoader__.load({
         inset 0 1px 0 rgba(255, 255, 255, 0.24),
         0 10px 28px -10px rgba(255, 255, 255, 0.22);
     }
+    body[data-ds-dark-theme] [data-composer-card] button[class*="_add"]:not(:disabled):not([aria-expanded="true"]):not([data-dsh-ui-motion-press-flash="1"]):hover,
+    body[data-ds-dark-theme] [data-composer-card] button[class*="_trigger"]:not(:disabled):not([data-dsh-ui-motion-press-flash="1"]):hover,
+    body[data-ds-dark-theme] button[aria-haspopup="menu"]:has(> [class*="_avatar"]):not(:disabled):not([data-dsh-ui-motion-press-flash="1"]):hover {
+      background-color: rgba(255, 255, 255, 0.08);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+        0 8px 22px -12px rgba(255, 255, 255, 0.22);
+    }
+    body[data-ds-dark-theme] [data-composer-card] button[class*="_primary"]:not(:disabled):not([data-dsh-ui-motion-press-flash="1"]):hover {
+      box-shadow:
+        0 12px 28px -10px rgba(0, 0, 0, 0.56),
+        0 0 18px -6px rgba(255, 255, 255, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.48);
+    }
   }
 
   /* Keyboard focus-visible: illuminate centered crystal bloom & 1px–1.5px bevel rim. */
-  button[class*="_panelRow"]:focus-visible:not(:hover),
-  button[class*="_newSession"]:focus-visible:not(:hover),
-  [data-composer-card] button[class*="_add"]:not(:disabled):focus-visible:not(:hover),
-  [data-composer-card] button[class*="_trigger"]:not(:disabled):focus-visible:not(:hover),
-  [data-composer-card] button[class*="_primary"]:not(:disabled):focus-visible:not(:hover),
-  button[aria-haspopup="menu"]:has(> [class*="_avatar"]):focus-visible:not(:hover),
-  button[class*="_iconButton"]:not(:disabled):focus-visible:not(:hover),
-  button[data-context-menu-trigger]:not(:disabled):focus-visible:not(:hover),
-  button[class*="_addTab"]:not(:disabled):focus-visible:not(:hover),
-  button[class*="_tabClose"]:not(:disabled):focus-visible:not(:hover),
-  button[class*="_searchButton"]:not(:disabled):focus-visible:not(:hover),
-  button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"]):focus-visible:not(:hover),
-  [role="treeitem"][data-row-key]:focus-visible:not(:hover),
-  li[data-files-entry] > div:first-child:has(> button:focus-visible):not(:hover),
-  [data-conversation-tabs] [role="tab"]:focus-visible:not(:hover),
-  [role="menuitem"]:not([aria-disabled="true"]):not(:disabled):focus-visible:not(:hover) {
+${selList([...OPTICAL_DUAL_ENABLED, ...OPTICAL_SINGLE_CONTROLS].map(focusSel), ':not(:hover)')} {
     --dsh-ui-motion-pointer-x: 50%;
     --dsh-ui-motion-pointer-y: 50%;
   }
-  button[class*="_panelRow"]:focus-visible::before,
-  button[class*="_newSession"]:focus-visible::before,
-  [data-composer-card] button[class*="_add"]:not(:disabled):focus-visible::before,
-  [data-composer-card] button[class*="_trigger"]:not(:disabled):focus-visible::before,
-  [data-composer-card] button[class*="_primary"]:not(:disabled):focus-visible::before,
-  button[aria-haspopup="menu"]:has(> [class*="_avatar"]):focus-visible::before,
-  button[class*="_iconButton"]:not(:disabled):focus-visible::before,
-  button[data-context-menu-trigger]:not(:disabled):focus-visible::before,
-  button[class*="_addTab"]:not(:disabled):focus-visible::before,
-  button[class*="_tabClose"]:not(:disabled):focus-visible::before,
-  button[class*="_searchButton"]:not(:disabled):focus-visible::before,
-  button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"]):focus-visible::before,
-  [role="treeitem"][data-row-key]:focus-visible::before,
-  li[data-files-entry] > div:first-child:has(> button:focus-visible)::before,
-  [data-conversation-tabs] [role="tab"]:focus-visible::before,
-  [role="menuitem"]:not([aria-disabled="true"]):not(:disabled):focus-visible::before {
+${selList([...OPTICAL_DUAL_ENABLED, ...OPTICAL_SINGLE_CONTROLS].map(focusSel), '::before')} {
     opacity: calc(var(--dsh-ui-motion-surface-opacity, 0.78) * 0.85);
   }
-  button[class*="_panelRow"]:focus-visible::after,
-  button[class*="_newSession"]:focus-visible::after,
-  [data-composer-card] button[class*="_add"]:not(:disabled):focus-visible::after,
-  [data-composer-card] button[class*="_trigger"]:not(:disabled):focus-visible::after,
-  [data-composer-card] button[class*="_primary"]:not(:disabled):focus-visible::after,
-  button[aria-haspopup="menu"]:has(> [class*="_avatar"]):focus-visible::after,
-  button[class*="_iconButton"]:not(:disabled):focus-visible::after,
-  button[data-context-menu-trigger]:not(:disabled):focus-visible::after,
-  button[class*="_addTab"]:not(:disabled):focus-visible::after,
-  button[class*="_tabClose"]:not(:disabled):focus-visible::after,
-  button[class*="_searchButton"]:not(:disabled):focus-visible::after,
-  button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"]):focus-visible::after,
-  [role="treeitem"][data-row-key]:focus-visible::after,
-  li[data-files-entry] > div:first-child:has(> button:focus-visible)::after {
+${selList(OPTICAL_DUAL_ENABLED.map(focusSel), '::after')} {
     opacity: var(--dsh-ui-motion-rim-opacity, 0.88);
   }
 
   /* Neighbor spatial spill: silver-white bevel reflection + soft frosted bleed. */
-  button[class*="_panelRow"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
-  [data-composer-card] button[class*="_add"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
-  [data-composer-card] button[class*="_trigger"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
-  [data-composer-card] button[class*="_primary"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
-  [role="treeitem"][data-row-key][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
-  li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after,
+${selList(OPTICAL_PROX_DUAL, '[data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::after')},
   [data-conversation-tabs] [role="tab"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before {
     opacity: calc(var(--dsh-ui-motion-prox-opacity, 0.72) * var(--dsh-ui-motion-prox-strength, 0));
   }
-  button[class*="_panelRow"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
-  [data-composer-card] button[class*="_add"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
-  [data-composer-card] button[class*="_trigger"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
-  [data-composer-card] button[class*="_primary"][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
-  [role="treeitem"][data-row-key][data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before,
-  li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before {
+${selList(OPTICAL_PROX_DUAL, '[data-dsh-ui-motion-prox="1"]:not(:hover):not([data-dsh-ui-motion-press-flash="1"])::before')} {
     opacity: calc(var(--dsh-ui-motion-prox-opacity, 0.72) * var(--dsh-ui-motion-prox-strength, 0) * 0.36);
   }
 
@@ -1973,19 +1921,7 @@ window.__ModuleLoader__.load({
    * internal scattering bloom (::before) + blazing #ffffff bevel refraction (::after)
    * + whisper transmitted glow underneath, keeping icons crisp on top.
    */
-  button[class*="_panelRow"][data-dsh-ui-motion-press-flash="1"]::before,
-  button[class*="_newSession"][data-dsh-ui-motion-press-flash="1"]::before,
-  [data-composer-card] button[class*="_add"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
-  [data-composer-card] button[class*="_trigger"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
-  button[aria-haspopup="menu"]:has(> [class*="_avatar"])[data-dsh-ui-motion-press-flash="1"]::before,
-  button[class*="_iconButton"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
-  button[data-context-menu-trigger]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
-  button[class*="_addTab"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
-  button[class*="_tabClose"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
-  button[class*="_searchButton"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before,
-  button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"])[data-dsh-ui-motion-press-flash="1"]::before,
-  [role="treeitem"][data-row-key][data-dsh-ui-motion-press-flash="1"]::before,
-  li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-press-flash="1"]::before {
+${selList(OPTICAL_DUAL_ENABLED.filter((sel) => !sel.includes('"_primary"')), '[data-dsh-ui-motion-press-flash="1"]::before')} {
     opacity: var(--dsh-ui-motion-press-opacity, 0.92);
     background: radial-gradient(
       var(--dsh-ui-motion-press-radius, 184px) circle at var(--dsh-ui-motion-pointer-x, 50%) var(--dsh-ui-motion-pointer-y, 50%),
@@ -2006,22 +1942,8 @@ window.__ModuleLoader__.load({
     );
     transition: opacity 75ms var(--dsh-ui-motion-ease);
   }
-  button[class*="_panelRow"][data-dsh-ui-motion-press-flash="1"]::after,
-  button[class*="_newSession"][data-dsh-ui-motion-press-flash="1"]::after,
-  [data-composer-card] button[class*="_add"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
-  [data-composer-card] button[class*="_trigger"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
-  [data-composer-card] button[class*="_primary"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
-  button[aria-haspopup="menu"]:has(> [class*="_avatar"])[data-dsh-ui-motion-press-flash="1"]::after,
-  button[class*="_iconButton"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
-  button[data-context-menu-trigger]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
-  button[class*="_addTab"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
-  button[class*="_tabClose"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
-  button[class*="_searchButton"]:not(:disabled)[data-dsh-ui-motion-press-flash="1"]::after,
-  button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"])[data-dsh-ui-motion-press-flash="1"]::after,
-  [role="treeitem"][data-row-key][data-dsh-ui-motion-press-flash="1"]::after,
-  li[data-files-entry] > div:first-child:has(> button)[data-dsh-ui-motion-press-flash="1"]::after,
-  [data-conversation-tabs] [role="tab"][data-dsh-ui-motion-press-flash="1"]::before,
-  [role="menuitem"]:not([aria-disabled="true"]):not(:disabled)[data-dsh-ui-motion-press-flash="1"]::before {
+${selList(OPTICAL_DUAL_ENABLED, '[data-dsh-ui-motion-press-flash="1"]::after')},
+${selList(OPTICAL_SINGLE_CONTROLS, '[data-dsh-ui-motion-press-flash="1"]::before')} {
     opacity: 1;
     background: radial-gradient(
       var(--dsh-ui-motion-press-radius, 184px) circle at var(--dsh-ui-motion-pointer-x, 50%) var(--dsh-ui-motion-pointer-y, 50%),
@@ -2064,6 +1986,12 @@ window.__ModuleLoader__.load({
     .dsh-ui-motion-ambient {
       display: none;
     }
+  }
+  html[data-dsh-ui-motion-paused] .dsh-ui-motion-dial__stars rect,
+  html[data-dsh-ui-motion-paused] .dsh-ui-motion-ambient,
+  html[data-dsh-ui-motion-paused] [data-composer-card]::after,
+  html[data-dsh-ui-motion-paused] button[aria-haspopup="menu"] > [class*="_avatar"] {
+    animation-play-state: paused !important;
   }
   .dsh-ui-motion-dial {
     --dsh-ui-motion-dial-x: 0px;
@@ -2325,9 +2253,10 @@ window.__ModuleLoader__.load({
     position: fixed;
     isolation: isolate;
     top: 44px;
-    right: var(--dsh-ui-motion-dial-right, 148px);
+    right: clamp(8px, var(--dsh-ui-motion-dial-right, 148px), max(8px, calc(100vw - 252px)));
     z-index: 2147483001;
-    width: 244px;
+    width: min(244px, calc(100vw - 16px));
+    box-sizing: border-box;
     padding: 10px;
     border: 1px solid var(--dsh-ui-motion-glass-rim, color-mix(in srgb, var(--dsh-ui-motion-ink, #0f1115) 13%, transparent));
     border-radius: 12px;
@@ -2817,20 +2746,44 @@ window.__ModuleLoader__.load({
         const sound = createSoundEngine(prefsStore);
         const i18n = createTranslator(ctx);
         let cachedWcoRight = computeTitlebarInsets().wcoRight;
+        const pruneDisconnected = (set) => {
+          for (const el of set) {
+            if (!el.isConnected) set.delete(el);
+          }
+        };
 
         ctx.effect(() => {
           const html = document.documentElement;
+          let windowBlurred = false;
+          const syncPaused = () => {
+            if (windowBlurred || document.hidden) {
+              html.setAttribute('data-dsh-ui-motion-paused', '1');
+            } else {
+              html.removeAttribute('data-dsh-ui-motion-paused');
+            }
+          };
+          const onWindowBlur = () => { windowBlurred = true; syncPaused(); };
+          const onWindowFocus = () => { windowBlurred = false; syncPaused(); };
+          const onVisibilityChange = () => syncPaused();
           const syncHtmlAttrs = (prefs) => {
             html.setAttribute('data-dsh-ui-motion-light', prefs.lightLevel);
           };
           syncHtmlAttrs(prefsStore.get());
+          syncPaused();
           const unsubPrefs = prefsStore.subscribe((next, prev) => {
             syncHtmlAttrs(next);
             if (prev.tactileSound && !next.tactileSound) sound.dispose();
           });
+          window.addEventListener('blur', onWindowBlur);
+          window.addEventListener('focus', onWindowFocus);
+          document.addEventListener('visibilitychange', onVisibilityChange);
           return () => {
             unsubPrefs();
+            window.removeEventListener('blur', onWindowBlur);
+            window.removeEventListener('focus', onWindowFocus);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
             html.removeAttribute('data-dsh-ui-motion-light');
+            html.removeAttribute('data-dsh-ui-motion-paused');
             sound.dispose();
           };
         }, 'ui-motion: preferences');
@@ -2978,24 +2931,7 @@ window.__ModuleLoader__.load({
             '[role="checkbox"]',
             '[role="radio"]',
           ].join(', ');
-          const PRESS_FLASH_TARGETS = [
-            'button[class*="_panelRow"]',
-            'button[class*="_newSession"]',
-            '[data-composer-card] button[class*="_add"]',
-            '[data-composer-card] button[class*="_trigger"]',
-            '[data-composer-card] button[class*="_primary"]',
-            'button[aria-haspopup="menu"]:has(> [class*="_avatar"])',
-            'button[class*="_iconButton"]:not(:disabled)',
-            'button[data-context-menu-trigger]:not(:disabled)',
-            'button[class*="_addTab"]:not(:disabled)',
-            'button[class*="_tabClose"]:not(:disabled)',
-            'button[class*="_searchButton"]:not(:disabled)',
-            'button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"])',
-            '[role="treeitem"][data-row-key]',
-            'li[data-files-entry] > div:first-child:has(> button)',
-            '[data-conversation-tabs] [role="tab"]',
-            '[role="menuitem"]:not([aria-disabled="true"]):not(:disabled)',
-          ].join(', ');
+          const PRESS_FLASH_TARGETS = [...OPTICAL_DUAL_CONTROLS, ...OPTICAL_SINGLE_CONTROLS].join(', ');
           const activeRipples = new Set();
           const pressFlashTimers = new Map();
           const pressTouched = new Set();
@@ -3006,13 +2942,27 @@ window.__ModuleLoader__.load({
           document.body.appendChild(ambient);
 
           let heldPressEl = null;
+          let heldPressRect = null;
+          let ambientFrame = 0;
+          let ambientClientX = 0;
+          let ambientClientY = 0;
 
           const removeRipple = (entry) => {
             if (!activeRipples.delete(entry)) return;
             try { entry.anim?.cancel(); } catch { /* already finished */ }
             entry.node.remove();
           };
+          const invalidateHeldRect = () => {
+            heldPressRect = null;
+          };
+          const cancelAmbientFrame = () => {
+            if (ambientFrame !== 0) {
+              cancelAnimationFrame(ambientFrame);
+              ambientFrame = 0;
+            }
+          };
           const clearAllPressFlashes = () => {
+            heldPressRect = null;
             if (heldPressEl !== null) {
               heldPressEl.removeAttribute('data-dsh-ui-motion-press-flash');
               heldPressEl = null;
@@ -3023,21 +2973,23 @@ window.__ModuleLoader__.load({
             }
             pressFlashTimers.clear();
           };
-          const stampPressCoords = (el, clientX, clientY) => {
-            const rect = el.getBoundingClientRect();
+          const stampPressCoords = (el, clientX, clientY, cachedRect = null) => {
+            const rect = cachedRect || el.getBoundingClientRect();
             if (rect.width > 0 && rect.height > 0) {
               el.style.setProperty('--dsh-ui-motion-pointer-x', `${Math.round(clientX - rect.left)}px`);
               el.style.setProperty('--dsh-ui-motion-pointer-y', `${Math.round(clientY - rect.top)}px`);
               pressTouched.add(el);
             }
+            return rect;
           };
           const startPressHold = (el, clientX, clientY) => {
             if (heldPressEl !== null && heldPressEl !== el) {
               const prevEl = heldPressEl;
               heldPressEl = null;
+              heldPressRect = null;
               schedulePressDecay(prevEl);
             }
-            stampPressCoords(el, clientX, clientY);
+            heldPressRect = stampPressCoords(el, clientX, clientY);
             const existing = pressFlashTimers.get(el);
             if (existing !== undefined) {
               clearTimeout(existing);
@@ -3057,25 +3009,38 @@ window.__ModuleLoader__.load({
             pressFlashTimers.set(el, tid);
           };
 
-          const onAmbientMove = (event) => {
+          const paintAmbient = () => {
+            ambientFrame = 0;
             if (reducedMotion.matches) return;
             if (heldPressEl !== null && heldPressEl.isConnected) {
-              stampPressCoords(heldPressEl, event.clientX, event.clientY);
+              heldPressRect = stampPressCoords(heldPressEl, ambientClientX, ambientClientY, heldPressRect);
             }
             const vw = Math.max(1, Number(window.innerWidth) || 1280);
             const maxPct = cachedWcoRight > 0
               ? Math.max(24, Math.min(76, ((vw - cachedWcoRight - 140) / vw) * 100))
               : 88;
-            const pct = Math.min(maxPct, Math.max(10, (event.clientX / vw) * 100));
+            const pct = Math.min(maxPct, Math.max(10, (ambientClientX / vw) * 100));
             ambient.style.setProperty('--dsh-ui-motion-ambient-x', `${pct.toFixed(1)}%`);
           };
+          const onAmbientMove = (event) => {
+            if (reducedMotion.matches) return;
+            ambientClientX = event.clientX;
+            ambientClientY = event.clientY;
+            if (ambientFrame === 0) ambientFrame = requestAnimationFrame(paintAmbient);
+          };
           const onPointerUp = () => {
+            pruneDisconnected(pressTouched);
+            heldPressRect = null;
             if (heldPressEl === null) return;
             const released = heldPressEl;
             heldPressEl = null;
             schedulePressDecay(released);
           };
-          const onPointerCancel = () => clearAllPressFlashes();
+          const onPointerCancel = () => {
+            cancelAmbientFrame();
+            pruneDisconnected(pressTouched);
+            clearAllPressFlashes();
+          };
 
           const onPointerDown = (event) => {
             if (reducedMotion.matches || event.button !== 0) return;
@@ -3129,6 +3094,7 @@ window.__ModuleLoader__.load({
 
           const onReducedMotionChange = () => {
             if (reducedMotion.matches) {
+              cancelAmbientFrame();
               clearAllPressFlashes();
               for (const entry of [...activeRipples]) removeRipple(entry);
             }
@@ -3139,6 +3105,8 @@ window.__ModuleLoader__.load({
           window.addEventListener('pointerup', onPointerUp, { passive: true });
           window.addEventListener('pointercancel', onPointerCancel, { passive: true });
           window.addEventListener('pointermove', onAmbientMove, { passive: true });
+          window.addEventListener('scroll', invalidateHeldRect, { capture: true, passive: true });
+          window.addEventListener('resize', invalidateHeldRect, { passive: true });
           window.addEventListener('blur', onPointerCancel);
           return () => {
             reducedMotion.removeEventListener('change', onReducedMotionChange);
@@ -3146,7 +3114,10 @@ window.__ModuleLoader__.load({
             window.removeEventListener('pointerup', onPointerUp);
             window.removeEventListener('pointercancel', onPointerCancel);
             window.removeEventListener('pointermove', onAmbientMove);
+            window.removeEventListener('scroll', invalidateHeldRect, { capture: true });
+            window.removeEventListener('resize', invalidateHeldRect);
             window.removeEventListener('blur', onPointerCancel);
+            cancelAmbientFrame();
             clearAllPressFlashes();
             for (const el of pressTouched) {
               el.style.removeProperty('--dsh-ui-motion-pointer-x');
@@ -3370,25 +3341,11 @@ window.__ModuleLoader__.load({
         ctx.effect(() => {
           const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
           const TARGETS = [
-            'button[class*="_panelRow"]',
-            'button[class*="_newSession"]',
-            '[data-composer-card] button[class*="_add"]',
-            '[data-composer-card] button[class*="_trigger"]',
-            '[data-composer-card] button[class*="_primary"]',
-            'button[aria-haspopup="menu"]:has(> [class*="_avatar"])',
-            'button[class*="_iconButton"]:not(:disabled)',
-            'button[data-context-menu-trigger]:not(:disabled)',
-            'button[class*="_addTab"]:not(:disabled)',
-            'button[class*="_tabClose"]:not(:disabled)',
-            'button[class*="_searchButton"]:not(:disabled)',
-            'button[class*="_button"][class*="_ghost"][class*="_sm"]:not(:disabled):not([class*="_trigger"])',
+            ...OPTICAL_DUAL_CONTROLS,
             '.dsh-ui-motion-dial',
-            '[role="treeitem"][data-row-key]',
-            'li[data-files-entry] > div:first-child:has(> button)',
-            '[data-conversation-tabs] [role="tab"]',
+            ...OPTICAL_SINGLE_CONTROLS,
             '[data-composer-card]',
             'pre',
-            '[role="menuitem"]:not([aria-disabled="true"]):not(:disabled)',
             '.dsh-ui-motion-popover',
           ].join(', ');
           const OPTICAL_CONTAINERS = '[data-composer-card], .dsh-ui-motion-popover';
@@ -3423,6 +3380,8 @@ window.__ModuleLoader__.load({
           };
           const invalidateBounds = () => {
             rectCache = new WeakMap();
+            pruneDisconnected(touched);
+            pruneDisconnected(magTouched);
           };
           const clearProximity = (keepSet = null) => {
             for (const el of [...proxLit]) {
@@ -3505,17 +3464,19 @@ window.__ModuleLoader__.load({
               }
             }
             // Gap hit directly on a sidebar container holding treeitems or panelRows
-            const children = [...hitEl.children];
-            if (children.length > 0) {
-              const treeItems = children.filter((c) => c.matches('[role="treeitem"][data-row-key]'));
-              if (treeItems.length > 0) {
-                const idx = hitEl === lastGroupContainer ? lastGroupAnchorIdx : -1;
-                return { container: hitEl, items: sliceNeighbors(treeItems, idx, null), anchorIdx: idx };
-              }
-              const panelRows = children.filter((c) => c.matches('button[class*="_panelRow"]'));
-              if (panelRows.length > 0) {
-                const idx = hitEl === lastGroupContainer ? lastGroupAnchorIdx : -1;
-                return { container: hitEl, items: sliceNeighbors(panelRows, idx, null), anchorIdx: idx };
+            if (hitEl !== document.body && hitEl !== document.documentElement) {
+              const children = [...hitEl.children];
+              if (children.length > 0) {
+                const treeItems = children.filter((c) => c.matches('[role="treeitem"][data-row-key]'));
+                if (treeItems.length > 0) {
+                  const idx = hitEl === lastGroupContainer ? lastGroupAnchorIdx : -1;
+                  return { container: hitEl, items: sliceNeighbors(treeItems, idx, null), anchorIdx: idx };
+                }
+                const panelRows = children.filter((c) => c.matches('button[class*="_panelRow"]'));
+                if (panelRows.length > 0) {
+                  const idx = hitEl === lastGroupContainer ? lastGroupAnchorIdx : -1;
+                  return { container: hitEl, items: sliceNeighbors(panelRows, idx, null), anchorIdx: idx };
+                }
               }
             }
             return null;
@@ -3627,6 +3588,8 @@ window.__ModuleLoader__.load({
               cancelAnimationFrame(frame);
               frame = 0;
             }
+            pruneDisconnected(touched);
+            pruneDisconnected(magTouched);
             for (const element of magTouched) {
               element.style.setProperty('--dsh-ui-motion-mag-x', '0px');
               element.style.setProperty('--dsh-ui-motion-mag-y', '0px');
@@ -3707,12 +3670,16 @@ window.__ModuleLoader__.load({
          */
         ctx.effect(() => {
           const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+          const SESSION_SELECTED = '[role="treeitem"][data-row-key^="session:"][aria-selected="true"]';
           const injectedBars = new Set();
           const taggedHosts = new Set();
           const pillHosts = new Set();
           const originalPositions = new Map();
+          const hostObservers = new Map();
+          const hostSelected = new WeakMap();
           const lastRects = new WeakMap();
-          const pendingFrames = new Set();
+          const pendingSync = new Map();
+          let syncFrame = 0;
 
           const relativeRect = (host, item) => {
             const hr = host.getBoundingClientRect();
@@ -3725,9 +3692,29 @@ window.__ModuleLoader__.load({
             };
           };
 
+          const unwatchHost = (host) => {
+            const entry = hostObservers.get(host);
+            if (!entry) return;
+            entry.mo?.disconnect();
+            entry.ro?.disconnect();
+            hostObservers.delete(host);
+          };
+
+          const detachHost = (host) => {
+            unwatchHost(host);
+            taggedHosts.delete(host);
+            pillHosts.delete(host);
+            hostSelected.delete(host);
+            originalPositions.delete(host);
+          };
+
           const cleanupIndicators = () => {
-            for (const id of pendingFrames) cancelAnimationFrame(id);
-            pendingFrames.clear();
+            if (syncFrame !== 0) {
+              cancelAnimationFrame(syncFrame);
+              syncFrame = 0;
+            }
+            pendingSync.clear();
+            for (const host of [...hostObservers.keys()]) unwatchHost(host);
             for (const bar of injectedBars) bar.remove();
             injectedBars.clear();
             for (const host of taggedHosts) host.removeAttribute('data-dsh-ui-motion-ink-active');
@@ -3741,10 +3728,42 @@ window.__ModuleLoader__.load({
             originalPositions.clear();
           };
 
-          const syncTabInk = (tablist, prevRect) => {
-            if (!tablist.isConnected || reducedMotion.matches) return;
+          const watchHost = (host, kind) => {
+            if (hostObservers.has(host)) return;
+            const mo = new MutationObserver(() => {
+              scheduleHostSync(host, kind, null, null);
+            });
+            mo.observe(host, {
+              childList: true,
+              subtree: true,
+              attributes: true,
+              attributeFilter: ['aria-selected'],
+            });
+            let ro = null;
+            if (typeof ResizeObserver === 'function') {
+              ro = new ResizeObserver(() => {
+                scheduleHostSync(host, kind, null, false);
+              });
+              ro.observe(host);
+            }
+            hostObservers.set(host, { mo, ro });
+          };
+
+          const syncTabInk = (tablist, prevRect, animate = true) => {
+            if (!tablist.isConnected || reducedMotion.matches) {
+              if (!tablist.isConnected) detachHost(tablist);
+              return;
+            }
             const selected = tablist.querySelector('[role="tab"][aria-selected="true"]');
-            if (!(selected instanceof HTMLElement)) return;
+            if (!(selected instanceof HTMLElement)) {
+              unwatchHost(tablist);
+              const stale = tablist.querySelector('.dsh-ui-motion-tab-ink');
+              if (stale) { stale.remove(); injectedBars.delete(stale); }
+              tablist.removeAttribute('data-dsh-ui-motion-ink-active');
+              taggedHosts.delete(tablist);
+              hostSelected.delete(tablist);
+              return;
+            }
             let bar = tablist.querySelector('.dsh-ui-motion-tab-ink');
             if (bar === null) {
               bar = document.createElement('span');
@@ -3754,31 +3773,40 @@ window.__ModuleLoader__.load({
               injectedBars.add(bar);
               tablist.setAttribute('data-dsh-ui-motion-ink-active', '');
               taggedHosts.add(tablist);
+              watchHost(tablist, 'tab');
             }
             const raw = relativeRect(tablist, selected);
             // Only write left & width so CSS keeps bottom: -1px and height: 2px.
             const to = { left: raw.left, width: raw.width };
             const from = prevRect || lastRects.get(tablist) || null;
             lastRects.set(tablist, to);
-            animateMorphBar(bar, from, to, 'x', 360, reducedMotion.matches);
+            hostSelected.set(tablist, selected);
+            animateMorphBar(bar, animate ? from : null, to, 'x', 360, reducedMotion.matches);
           };
 
-          const syncSidebarPill = (container, selector, prevRect) => {
-            if (!container.isConnected || reducedMotion.matches) return;
+          const syncSidebarPill = (container, selector, prevRect, animate = true) => {
+            if (!container.isConnected || reducedMotion.matches) {
+              if (!container.isConnected) detachHost(container);
+              return;
+            }
             // Clear stale pills in other sidebar containers
             for (const other of [...pillHosts]) {
               if (other === container) continue;
+              unwatchHost(other);
               const stale = other.querySelector('.dsh-ui-motion-sidebar-pill');
               if (stale) { stale.remove(); injectedBars.delete(stale); }
               other.removeAttribute('data-dsh-ui-motion-pill-active');
               pillHosts.delete(other);
+              hostSelected.delete(other);
             }
             const selected = container.querySelector(selector);
             if (!(selected instanceof HTMLElement)) {
+              unwatchHost(container);
               const stale = container.querySelector('.dsh-ui-motion-sidebar-pill');
               if (stale) { stale.remove(); injectedBars.delete(stale); }
               container.removeAttribute('data-dsh-ui-motion-pill-active');
               pillHosts.delete(container);
+              hostSelected.delete(container);
               return;
             }
             let bar = container.querySelector('.dsh-ui-motion-sidebar-pill');
@@ -3794,12 +3822,59 @@ window.__ModuleLoader__.load({
               injectedBars.add(bar);
               container.setAttribute('data-dsh-ui-motion-pill-active', '');
               pillHosts.add(container);
+              watchHost(container, 'sidebar');
             }
             const raw = relativeRect(container, selected);
             const to = { left: 2, top: raw.top + 6, width: 3, height: Math.max(12, raw.height - 12) };
             const from = prevRect || lastRects.get(container) || null;
             lastRects.set(container, to);
-            animateMorphBar(bar, from, to, 'y', 340, reducedMotion.matches);
+            hostSelected.set(container, selected);
+            animateMorphBar(bar, animate ? from : null, to, 'y', 340, reducedMotion.matches);
+          };
+
+          const flushSync = () => {
+            syncFrame = 0;
+            pruneDisconnected(injectedBars);
+            const entries = [...pendingSync.entries()];
+            pendingSync.clear();
+            for (const [host, item] of entries) {
+              if (!host.isConnected) {
+                detachHost(host);
+                continue;
+              }
+              const selector = item.kind === 'tab' ? '[role="tab"][aria-selected="true"]' : SESSION_SELECTED;
+              const nextSelected = host.querySelector(selector);
+              const shouldAnimate = item.animate === null
+                ? (nextSelected !== null && nextSelected !== hostSelected.get(host))
+                : item.animate;
+              if (item.kind === 'tab') syncTabInk(host, item.prev, shouldAnimate);
+              else syncSidebarPill(host, SESSION_SELECTED, item.prev, shouldAnimate);
+            }
+          };
+
+          const scheduleHostSync = (host, kind, prev, animate) => {
+            if (reducedMotion.matches) return;
+            const existing = pendingSync.get(host);
+            if (existing) {
+              if (existing.prev === null && prev !== null) existing.prev = prev;
+              if (animate === true || existing.animate === true) existing.animate = true;
+              else if (animate === null && existing.animate === false) existing.animate = null;
+            } else {
+              pendingSync.set(host, { kind, prev, animate });
+            }
+            if (syncFrame === 0) syncFrame = requestAnimationFrame(flushSync);
+          };
+
+          const onResize = () => {
+            if (reducedMotion.matches) return;
+            for (const host of [...taggedHosts]) {
+              if (!host.isConnected) detachHost(host);
+              else scheduleHostSync(host, 'tab', null, false);
+            }
+            for (const host of [...pillHosts]) {
+              if (!host.isConnected) detachHost(host);
+              else scheduleHostSync(host, 'sidebar', null, false);
+            }
           };
 
           const onNavigate = (event) => {
@@ -3814,27 +3889,19 @@ window.__ModuleLoader__.load({
                 const currentSelected = tablist.querySelector('[role="tab"][aria-selected="true"]');
                 const prev = currentSelected instanceof HTMLElement
                   ? (() => { const r = relativeRect(tablist, currentSelected); return { left: r.left, width: r.width }; })()
-                  : lastRects.get(tablist);
-                const id = requestAnimationFrame(() => {
-                  pendingFrames.delete(id);
-                  syncTabInk(tablist, prev);
-                });
-                pendingFrames.add(id);
+                  : lastRects.get(tablist) || null;
+                scheduleHostSync(tablist, 'tab', prev, true);
               }
               return;
             }
             const sessionRow = event.target.closest('[role="treeitem"][data-row-key^="session:"]');
             if (sessionRow !== null && sessionRow.parentElement) {
               const host = sessionRow.parentElement;
-              const current = host.querySelector('[role="treeitem"][data-row-key^="session:"][aria-selected="true"]');
+              const current = host.querySelector(SESSION_SELECTED);
               const prev = current instanceof HTMLElement
                 ? (() => { const r = relativeRect(host, current); return { left: 2, top: r.top + 6, width: 3, height: Math.max(12, r.height - 12) }; })()
-                : lastRects.get(host);
-              const id = requestAnimationFrame(() => {
-                pendingFrames.delete(id);
-                syncSidebarPill(host, '[role="treeitem"][data-row-key^="session:"][aria-selected="true"]', prev);
-              });
-              pendingFrames.add(id);
+                : lastRects.get(host) || null;
+              scheduleHostSync(host, 'sidebar', prev, true);
             }
           };
 
@@ -3842,10 +3909,12 @@ window.__ModuleLoader__.load({
             if (reducedMotion.matches) cleanupIndicators();
           };
           reducedMotion.addEventListener('change', onReducedMotionChange);
+          window.addEventListener('resize', onResize, { passive: true });
           window.addEventListener('click', onNavigate, true);
           window.addEventListener('keydown', onNavigate, true);
           return () => {
             reducedMotion.removeEventListener('change', onReducedMotionChange);
+            window.removeEventListener('resize', onResize);
             window.removeEventListener('click', onNavigate, true);
             window.removeEventListener('keydown', onNavigate, true);
             cleanupIndicators();
@@ -4247,6 +4316,18 @@ window.__ModuleLoader__.load({
               event.preventDefault();
               event.stopPropagation();
               closePopover(true);
+              return;
+            }
+            if (event.key === 'Tab' && popover !== null) {
+              const focusables = [...popover.querySelectorAll('button:not(:disabled)')];
+              if (focusables.length === 0) return;
+              const idx = focusables.indexOf(document.activeElement);
+              const nextIdx = event.shiftKey
+                ? (idx <= 0 ? focusables.length - 1 : idx - 1)
+                : (idx === -1 || idx >= focusables.length - 1 ? 0 : idx + 1);
+              event.preventDefault();
+              event.stopPropagation();
+              focusables[nextIdx].focus();
             }
           };
 

@@ -1676,14 +1676,16 @@ test('tracks pointer X on overhead skylight aurora cleanly without mounting a sc
 
   // Pointer near top-right caption buttons keeps aurora focal X safely left of the cutout
   winEnv.document.body.dispatchEvent(new winEnv.Event('pointermove', { clientX: 1180, clientY: 20 }));
+  winEnv.flushRaf(1, 16);
   const ambient = winEnv.document.body.querySelector('.dsh-ui-motion-ambient');
   const ambientPct = parseFloat(ambient.style.getPropertyValue('--dsh-ui-motion-ambient-x'));
   assert.ok(ambientPct <= 76, `expected aurora focal X <= 76% to avoid WCO cutout, got ${ambientPct}%`);
 
-  // Pointer at mid-left tracks smoothly with 0 idle rAFs
+  // Pointer at mid-left tracks smoothly via 1 coalesced rAF and settles with 0 idle rAFs
   winEnv.document.body.dispatchEvent(new winEnv.Event('pointermove', { clientX: 360, clientY: 120 }));
+  winEnv.flushRaf(1, 16);
   assert.equal(ambient.style.getPropertyValue('--dsh-ui-motion-ambient-x'), '30.0%');
-  assert.equal(winEnv.rafQueue.size, 0, 'skylight aurora tracking needs 0 rAF loops');
+  assert.equal(winEnv.rafQueue.size, 0, 'skylight aurora tracking leaves 0 idle rAF loops');
 
   winEnv.teardown();
   assert.equal(winEnv.document.documentElement.style.getPropertyValue('--dsh-ui-motion-wco-right'), '');
@@ -1711,6 +1713,7 @@ test('tracks pointer X on overhead skylight aurora cleanly without mounting a sc
   const queriesAfterMount = wcoQueries;
   wcoEnv.document.body.dispatchEvent(new wcoEnv.Event('pointermove', { clientX: 500, clientY: 40 }));
   wcoEnv.document.body.dispatchEvent(new wcoEnv.Event('pointermove', { clientX: 1180, clientY: 20 }));
+  wcoEnv.flushRaf(1, 16);
   assert.equal(wcoQueries, queriesAfterMount, 'pointermove must reuse cached WCO inset without calling getTitlebarAreaRect');
   assert.ok(parseFloat(wcoEnv.document.body.querySelector('.dsh-ui-motion-ambient').style.getPropertyValue('--dsh-ui-motion-ambient-x')) <= 76);
 
@@ -1721,6 +1724,7 @@ test('tracks pointer X on overhead skylight aurora cleanly without mounting a sc
   wcoEnv.flushRaf(2, 16);
   assert.equal(wcoEnv.document.documentElement.style.getPropertyValue('--dsh-ui-motion-wco-right'), '0px');
   wcoEnv.document.body.dispatchEvent(new wcoEnv.Event('pointermove', { clientX: 1180, clientY: 20 }));
+  wcoEnv.flushRaf(1, 16);
   assert.equal(wcoEnv.document.body.querySelector('.dsh-ui-motion-ambient').style.getPropertyValue('--dsh-ui-motion-ambient-x'), '88.0%');
   wcoEnv.teardown();
 });
@@ -1770,4 +1774,337 @@ test('extends frosted-crystal bevel rim & press optics to Pixel Dial, compact to
   assert.equal(dial.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '');
   assert.equal(iconBtn.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '');
   assert.equal(iconBtn.hasAttribute('data-dsh-ui-motion-press-flash'), false);
+});
+
+test('renders primary composer button ::before specular layer with content and foreground z-index', () => {
+  const env = createEnv({ lang: 'en-US' });
+  env.runPlugin();
+  const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
+
+  // _primary::before must be part of the base pseudo-element block that declares content: ""
+  assert.match(
+    css,
+    /\[data-composer-card\]\s+button\[class\*="_primary"\]::before[\s\S]{0,900}\{\s*content:\s*""/,
+    '_primary::before must declare content: "" so hover/focus/press internal scatter actually renders',
+  );
+  // _primary::before sits at z-index: 0 above the solid accent fill
+  assert.match(
+    css,
+    /\[data-composer-card\]\s+button\[class\*="_primary"\]::before\s*\{[^}]*z-index:\s*0\b/,
+    '_primary::before must paint above the solid primary fill at z-index: 0',
+  );
+
+  env.teardown();
+});
+
+test('prunes disconnected DOM nodes from pointer, magnetic, and press caches before teardown', () => {
+  const env = createEnv({ lang: 'en-US' });
+  const composer = env.document.createElement('div');
+  composer.setAttribute('data-composer-card', '');
+  composer._rect = { left: 100, top: 400, width: 400, height: 120, right: 500, bottom: 520 };
+  const sendBtn = env.document.createElement('button');
+  sendBtn.className = 'composer_primary';
+  sendBtn._rect = { left: 170, top: 470, width: 64, height: 32, right: 234, bottom: 502 };
+  composer.appendChild(sendBtn);
+  env.document.body.appendChild(composer);
+
+  env.runPlugin();
+
+  // Populate touched, magTouched, and pressTouched with sendBtn
+  sendBtn.dispatchEvent(new env.Event('pointermove', { clientX: 195, clientY: 486 }));
+  env.flushRaf(1, 16);
+  sendBtn.dispatchEvent(new env.Event('pointerdown', { clientX: 195, clientY: 486, button: 0 }));
+  env.window.dispatchEvent(new env.Event('pointerup', { bubbles: false }));
+
+  // Detach sendBtn (simulating React unmounting an old conversation/menu)
+  sendBtn.remove();
+
+  // Trigger lifecycle cleanup (layout-shifting click + pointerup)
+  env.document.body.dispatchEvent(new env.Event('click'));
+  env.window.dispatchEvent(new env.Event('pointerup', { bubbles: false }));
+
+  // Spy on removeProperty: if detached sendBtn was pruned, teardown must NOT still hold or touch it
+  let touchedOnTeardown = 0;
+  const origRemoveProperty = sendBtn.style.removeProperty;
+  sendBtn.style.removeProperty = (name) => {
+    touchedOnTeardown += 1;
+    return origRemoveProperty(name);
+  };
+
+  env.teardown();
+  assert.equal(touchedOnTeardown, 0, 'disconnected elements must be pruned before teardown instead of leaking until unload');
+});
+
+test('resyncs morphing tab ink and sidebar pill on resize, programmatic aria-selected changes, and empty selection', async () => {
+  const env = createEnv({ lang: 'en-US' });
+
+  const tablist = env.document.createElement('div');
+  tablist.setAttribute('data-conversation-tabs', '');
+  tablist._rect = { left: 100, top: 50, width: 300, height: 32, right: 400, bottom: 82 };
+  const tab1 = env.document.createElement('button');
+  tab1.setAttribute('role', 'tab');
+  tab1.setAttribute('aria-selected', 'true');
+  tab1._rect = { left: 100, top: 50, width: 80, height: 32, right: 180, bottom: 82 };
+  const tab2 = env.document.createElement('button');
+  tab2.setAttribute('role', 'tab');
+  tab2.setAttribute('aria-selected', 'false');
+  tab2._rect = { left: 196, top: 50, width: 90, height: 32, right: 286, bottom: 82 };
+  tablist.appendChild(tab1);
+  tablist.appendChild(tab2);
+
+  const sidebarHost = env.document.createElement('div');
+  sidebarHost._rect = { left: 0, top: 0, width: 200, height: 300, right: 200, bottom: 300 };
+  const rowA = env.document.createElement('div');
+  rowA.setAttribute('role', 'treeitem');
+  rowA.setAttribute('data-row-key', 'session:a');
+  rowA.setAttribute('aria-selected', 'true');
+  rowA._rect = { left: 0, top: 20, width: 200, height: 32, right: 200, bottom: 52 };
+  const rowB = env.document.createElement('div');
+  rowB.setAttribute('role', 'treeitem');
+  rowB.setAttribute('data-row-key', 'session:b');
+  rowB.setAttribute('aria-selected', 'false');
+  rowB._rect = { left: 0, top: 60, width: 200, height: 32, right: 200, bottom: 92 };
+  sidebarHost.appendChild(rowA);
+  sidebarHost.appendChild(rowB);
+
+  env.document.body.appendChild(tablist);
+  env.document.body.appendChild(sidebarHost);
+  env.runPlugin();
+
+  // Mount tab ink & sidebar pill via normal click
+  tab1.click();
+  rowA.click();
+  await Promise.resolve();
+  env.flushRaf(2, 16);
+
+  const ink = tablist.querySelector('.dsh-ui-motion-tab-ink');
+  const pill = sidebarHost.querySelector('.dsh-ui-motion-sidebar-pill');
+  assert.ok(ink);
+  assert.ok(pill);
+  assert.equal(ink.style.left, '0px');
+  assert.equal(ink.style.width, '80px');
+  assert.equal(pill.style.top, '26px');
+
+  // Window resize shifts geometry -> indicators resync silently without bouncing
+  const inkAnimsBeforeResize = ink.animations.length;
+  const pillAnimsBeforeResize = pill.animations.length;
+  tab1._rect = { left: 120, top: 50, width: 110, height: 32, right: 230, bottom: 82 };
+  rowA._rect = { left: 0, top: 44, width: 200, height: 32, right: 200, bottom: 76 };
+  env.window.dispatchEvent(new env.Event('resize', { bubbles: false }));
+  env.flushRaf(2, 16);
+  assert.equal(ink.style.left, '20px', 'tab ink left must resync on window resize');
+  assert.equal(ink.style.width, '110px', 'tab ink width must resync on window resize');
+  assert.equal(pill.style.top, '50px', 'sidebar pill top must resync on window resize');
+  assert.equal(ink.animations.length, inkAnimsBeforeResize, 'resize resync must snap without spring wobble');
+  assert.equal(pill.animations.length, pillAnimsBeforeResize, 'resize resync must snap without spring wobble');
+
+  // Programmatic aria-selected switch (no click on tab/row) morphs smoothly to new target
+  tab1.setAttribute('aria-selected', 'false');
+  tab2.setAttribute('aria-selected', 'true');
+  rowA.setAttribute('aria-selected', 'false');
+  rowB.setAttribute('aria-selected', 'true');
+  await Promise.resolve();
+  env.flushRaf(2, 16);
+  assert.equal(ink.style.left, '96px', 'tab ink must follow programmatic aria-selected switch');
+  assert.equal(ink.style.width, '90px');
+  assert.ok(ink.animations.length > inkAnimsBeforeResize, 'programmatic tab switch should morph');
+  assert.equal(pill.style.top, '66px', 'sidebar pill must follow programmatic aria-selected switch');
+  assert.ok(pill.animations.length > pillAnimsBeforeResize, 'programmatic session switch should morph');
+
+  // Removing selection removes stale tab ink cleanly
+  tab2.setAttribute('aria-selected', 'false');
+  await Promise.resolve();
+  env.flushRaf(2, 16);
+  assert.equal(tablist.querySelector('.dsh-ui-motion-tab-ink'), null, 'stale tab ink must be removed when no tab is selected');
+  assert.equal(tablist.hasAttribute('data-dsh-ui-motion-ink-active'), false);
+
+  env.teardown();
+});
+
+test('coalesces overhead skylight pointermove to 1 rAF, composites via ::before transform, and caches held press rect', () => {
+  const env = createEnv({ platform: 'Win32', innerWidth: 1200, innerHeight: 800 });
+  const row = env.document.createElement('button');
+  row.className = 'sidebar_panelRow';
+  row._rect = { left: 20, top: 40, width: 180, height: 36, right: 200, bottom: 76 };
+  env.document.body.appendChild(row);
+
+  env.runPlugin();
+  const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
+  const ambient = env.document.body.querySelector('.dsh-ui-motion-ambient');
+
+  // Skylight beam composites via ::before translate3d instead of repainting gradients on the host
+  assert.match(
+    css,
+    /\.dsh-ui-motion-ambient::before\s*\{[^}]*transform:\s*translate3d\([^)]*--dsh-ui-motion-ambient-x/,
+    'skylight focal motion must translate a GPU-composited ::before layer',
+  );
+
+  // Rapid burst of pointermoves coalesces into 1 rAF write and settles to 0 idle rAFs
+  env.resetRafTotal();
+  env.document.body.dispatchEvent(new env.Event('pointermove', { clientX: 240, clientY: 100 }));
+  env.document.body.dispatchEvent(new env.Event('pointermove', { clientX: 300, clientY: 100 }));
+  env.document.body.dispatchEvent(new env.Event('pointermove', { clientX: 360, clientY: 100 }));
+  assert.equal(env.rafScheduledTotal, 1, 'burst of pointermoves must coalesce into a single rAF');
+  assert.equal(ambient.style.getPropertyValue('--dsh-ui-motion-ambient-x'), '', 'ambient X must wait for coalesced rAF');
+  env.flushRaf(1, 16);
+  assert.equal(ambient.style.getPropertyValue('--dsh-ui-motion-ambient-x'), '30.0%');
+  assert.equal(env.rafQueue.size, 0, 'no idle rAF loop may remain after flush');
+
+  // Holding an optical control and dragging caches getBoundingClientRect instead of reflowing every move
+  row._rectCalls = 0;
+  row.dispatchEvent(new env.Event('pointerdown', { clientX: 50, clientY: 50, button: 0 }));
+  const callsAfterDown = row._rectCalls;
+  assert.equal(callsAfterDown, 1);
+  env.document.body.dispatchEvent(new env.Event('pointermove', { clientX: 60, clientY: 52 }));
+  env.document.body.dispatchEvent(new env.Event('pointermove', { clientX: 80, clientY: 56 }));
+  env.flushRaf(1, 16);
+  assert.equal(row._rectCalls, callsAfterDown, 'dragging while holding press must reuse cached element rect');
+  assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-x'), '60px');
+  assert.equal(row.style.getPropertyValue('--dsh-ui-motion-pointer-y'), '16px');
+
+  env.teardown();
+});
+
+test('omits heavy backdrop-filter blur from code <pre> blocks while keeping it on floating surfaces', () => {
+  const env = createEnv({ lang: 'en-US' });
+  env.runPlugin();
+  const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
+
+  assert.doesNotMatch(
+    css,
+    /(?:^|[\s,}])pre(?:\s*,[^{]*)?\{[^}]*backdrop-filter\s*:/,
+    '<pre> code blocks must not carry backdrop-filter blur(24px) to keep long code scrolling smooth',
+  );
+  assert.match(css, /\[data-composer-card\][\s\S]{0,60}\{[^}]*backdrop-filter:\s*blur\(24px\)/);
+  assert.match(css, /\[role="dialog"\][\s\S]{0,60}\{[^}]*backdrop-filter:\s*blur\(24px\)/);
+
+  env.teardown();
+});
+
+test('avoids idle composer conic spin, pauses infinite animations on blur/hidden, and keeps class out of body:has streaming check', () => {
+  const env = createEnv({ lang: 'en-US' });
+  env.runPlugin();
+  const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
+
+  // Focus-within must NOT run an infinite conic-gradient spin (streaming keeps infinite)
+  const focusBlock = css.match(/\[data-composer-card\]:focus-within::after\s*\{[^}]*\}/);
+  assert.ok(focusBlock, 'composer focus-within::after rule should exist');
+  assert.doesNotMatch(focusBlock[0], /\binfinite\b/, 'idle focused composer must not spin conic-gradient infinitely');
+  assert.match(
+    css,
+    /\[data-composer-card\]\[data-streaming="true"\]::after[\s\S]{0,300}dsh-ui-motion-conic-spin[\s\S]{0,40}infinite/,
+    'AI streaming composer must keep continuous conic-gradient spin',
+  );
+
+  // body:has(...) streaming selector must not include [class*=...] (prevents global class-mutation invalidation)
+  const bodyHasMatch = css.match(/body:has\(([\s\S]*?)\)\s*\.dsh-ui-motion-ambient/);
+  assert.ok(bodyHasMatch, 'skylight streaming selector should exist');
+  assert.doesNotMatch(bodyHasMatch[1], /class\*/, 'body:has(...) must not depend on class attribute selectors');
+
+  // CSS pauses infinite decorative animations when html[data-dsh-ui-motion-paused] is set
+  assert.match(css, /html\[data-dsh-ui-motion-paused\][\s\S]{0,300}animation-play-state:\s*paused/);
+
+  // Runtime toggles data-dsh-ui-motion-paused on blur/focus and visibilitychange, and clears on teardown
+  const html = env.document.documentElement;
+  assert.equal(html.hasAttribute('data-dsh-ui-motion-paused'), false);
+  env.window.dispatchEvent(new env.Event('blur', { bubbles: false }));
+  assert.equal(html.getAttribute('data-dsh-ui-motion-paused'), '1');
+  env.window.dispatchEvent(new env.Event('focus', { bubbles: false }));
+  assert.equal(html.hasAttribute('data-dsh-ui-motion-paused'), false);
+
+  env.document.hidden = true;
+  env.document.dispatchEvent(new env.Event('visibilitychange', { bubbles: false }));
+  assert.equal(html.getAttribute('data-dsh-ui-motion-paused'), '1');
+  env.document.hidden = false;
+  env.document.dispatchEvent(new env.Event('visibilitychange', { bubbles: false }));
+  assert.equal(html.hasAttribute('data-dsh-ui-motion-paused'), false);
+
+  env.window.dispatchEvent(new env.Event('blur', { bubbles: false }));
+  env.teardown();
+  assert.equal(html.hasAttribute('data-dsh-ui-motion-paused'), false, 'teardown must remove paused attribute');
+});
+
+test('unifies hover surface chrome to achromatic frosted crystal without leftover accent neon shadows', () => {
+  const env = createEnv({ lang: 'en-US' });
+  env.runPlugin();
+  const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
+
+  const hoverSelectors = [
+    /\[data-composer-card\]\s+button\[class\*="_add"\]:not\(:disabled\):hover\s*\{[^}]*\}/,
+    /\[data-composer-card\]\s+button\[class\*="_trigger"\]:not\(:disabled\):hover\s*\{[^}]*\}/,
+    /\[data-composer-card\]\s+button\[class\*="_primary"\]:not\(:disabled\):hover\s*\{[^}]*\}/,
+    /button\[class\*="_panelRow"\]:not\(:disabled\):hover\s*\{[^}]*\}/,
+    /button\[class\*="_newSession"\]:not\(:disabled\):hover\s*\{[^}]*\}/,
+    /\[role="treeitem"\]\[data-row-key\]:hover\s*\{[^}]*\}/,
+    /li\[data-files-entry\]\s*>\s*div:first-child:has\(>\s*button\):hover\s*\{[^}]*\}/,
+    /button\[aria-haspopup="menu"\]:has\(>\s*\[class\*="_avatar"\]\):not\(:disabled\):hover\s*\{[^}]*\}/,
+    /@keyframes\s+dsh-ui-motion-avatar-breathe\s*\{[\s\S]*?\n  \}/,
+  ];
+  for (const re of hoverSelectors) {
+    const match = css.match(re);
+    assert.ok(match, `expected CSS block matching ${re}`);
+    assert.doesNotMatch(
+      match[0],
+      /--dsh-ui-motion-accent/,
+      `hover/avatar surface block must use achromatic frosted optics instead of accent neon glow: ${match[0].slice(0, 120)}`,
+    );
+  }
+
+  // Dark-mode frosted crystal hover coverage extends to composer tools & avatar trigger
+  assert.match(css, /body\[data-ds-dark-theme\]\s+\[data-composer-card\]\s+button\[class\*="_add"\]:not\(:disabled\)/);
+  assert.match(css, /body\[data-ds-dark-theme\]\s+\[data-composer-card\]\s+button\[class\*="_trigger"\]:not\(:disabled\)/);
+  assert.match(css, /body\[data-ds-dark-theme\]\s+button\[aria-haspopup="menu"\]:has\(>\s*\[class\*="_avatar"\]\)/);
+
+  // Semantic accent signifiers remain intact for selected/current indicators
+  assert.match(css, /\.dsh-ui-motion-tab-ink\s*\{[^}]*--dsh-ui-motion-accent/);
+  assert.match(css, /\.dsh-ui-motion-sidebar-pill\s*\{[^}]*--dsh-ui-motion-accent/);
+
+  env.teardown();
+});
+
+test('clamps preferences popover within narrow viewports and traps Tab / Shift+Tab focus inside dialog', () => {
+  const env = createEnv({ lang: 'en-US' });
+  env.runPlugin();
+  const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
+
+  // CSS clamps width and right offset safely on narrow viewports
+  const popoverBlock = css.match(/\.dsh-ui-motion-popover\s*\{[^}]*\}/);
+  assert.ok(popoverBlock, 'popover CSS block should exist');
+  assert.match(popoverBlock[0], /width:\s*min\(244px,\s*calc\(100vw\s*-\s*16px\)\)/);
+  assert.match(popoverBlock[0], /right:\s*clamp\(8px,\s*var\(--dsh-ui-motion-dial-right,\s*148px\),/);
+  assert.match(popoverBlock[0], /box-sizing:\s*border-box/);
+
+  // Open popover and verify Tab / Shift+Tab cycles strictly inside its enabled buttons
+  const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
+  dial.dispatchEvent(new env.Event('contextmenu'));
+  const popover = env.document.body.querySelector('.dsh-ui-motion-popover[role="dialog"]');
+  assert.ok(popover);
+  const buttons = popover.querySelectorAll('button:not(:disabled)');
+  assert.equal(buttons.length, 5, 'expected 3 lightLevel radios + 2 toggle switches');
+
+  let hostSawTab = false;
+  const hostListener = (e) => { if (e.key === 'Tab') hostSawTab = true; };
+  env.window.addEventListener('keydown', hostListener);
+
+  // Focus last button, press Tab -> wraps to first button
+  buttons[buttons.length - 1].focus();
+  const tabFwd = new env.Event('keydown', { key: 'Tab' });
+  buttons[buttons.length - 1].dispatchEvent(tabFwd);
+  assert.equal(tabFwd.defaultPrevented, true);
+  assert.equal(env.document.activeElement, buttons[0], 'Tab from last control must wrap to first');
+
+  // Press Shift+Tab from first button -> wraps back to last button
+  const tabBack = new env.Event('keydown', { key: 'Tab', shiftKey: true });
+  buttons[0].dispatchEvent(tabBack);
+  assert.equal(tabBack.defaultPrevented, true);
+  assert.equal(env.document.activeElement, buttons[buttons.length - 1], 'Shift+Tab from first control must wrap to last');
+
+  // Press Shift+Tab once more -> moves to second-to-last button
+  const tabPrev = new env.Event('keydown', { key: 'Tab', shiftKey: true });
+  buttons[buttons.length - 1].dispatchEvent(tabPrev);
+  assert.equal(env.document.activeElement, buttons[buttons.length - 2]);
+  assert.equal(hostSawTab, false, 'trapped Tab must not leak to host window listeners');
+
+  env.window.removeEventListener('keydown', hostListener);
+  env.teardown();
 });
