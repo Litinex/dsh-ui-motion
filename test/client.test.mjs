@@ -51,7 +51,7 @@ test('fixes right/center menu transform-origin, removes duplicate aria-current h
   env.runPlugin();
   const css = env.document.head.querySelector('style[data-dsh-ui-motion]').textContent;
 
-  assert.match(css, /DSH UI Motion 0\.14/);
+  assert.match(css, /DSH UI Motion 0\.15/);
   assert.match(
     css,
     /\[role="menu"\]\[data-anchor-side="right"\]\[data-anchor-align="center"\]\s*\{\s*--dsh-ui-motion-menu-origin:\s*left center;\s*\}/,

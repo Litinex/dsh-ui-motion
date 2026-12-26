@@ -36,14 +36,14 @@ To get the remote source, run `git clone https://github.com/Litinex/dsh-ui-motio
 
 ### From a release
 
-Download the [v0.14.2 archive](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.14.2/dsh-ui-motion-0.14.2.tgz) and extract it in PowerShell.
+Download the [v0.15.0 archive](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.15.0/dsh-ui-motion-0.15.0.tgz) and extract it in PowerShell.
 
 ```powershell
-New-Item -ItemType Directory -Path "$HOME\dsh-ui-motion-0.14.2" -Force
-tar -xzf "$HOME\Downloads\dsh-ui-motion-0.14.2.tgz" -C "$HOME\dsh-ui-motion-0.14.2"
+New-Item -ItemType Directory -Path "$HOME\dsh-ui-motion-0.15.0" -Force
+tar -xzf "$HOME\Downloads\dsh-ui-motion-0.15.0.tgz" -C "$HOME\dsh-ui-motion-0.15.0"
 ```
 
-Choose `$HOME\dsh-ui-motion-0.14.2\package` in **Plugins → Add plugin**. This guide covers the current source tree. An earlier release may lack some features.
+Choose `$HOME\dsh-ui-motion-0.15.0\package` in **Plugins → Add plugin**. See the [v0.15.0 release notes](https://github.com/Litinex/dsh-ui-motion/releases/tag/v0.15.0) for changes and upgrade notes.
 
 ### Manual profile install
 

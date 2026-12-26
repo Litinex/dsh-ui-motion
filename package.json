@@ -1,6 +1,6 @@
 {
   "name": "dsh-ui-motion",
-  "version": "0.14.2",
+  "version": "0.15.0",
   "private": true,
   "description": "Immersive Light Sense + Luminous Physics for DeepSeek Harness: built-in HarmonyOS frosted-crystal optics with 3-level light intensity, pure-white Gaussian internal scattering, 1px–1.5px specular bevel rims, hold-aware press blooms, container-aware proximity light field, WCO-masked skylight veil, starlight Pixel Dial with radial View Transitions reveal, shared-element morphing pills, magnetic pull, AI streaming conic alive-border, optional zero-dep Web Audio tactile micro-sound, follow-system appearance, adaptive placement, and DSH locale integration.",
   "type": "module",

@@ -1,9 +1,9 @@
 # 界面微动效桌面验证
 
-2026 年 12 月 26 日，在 Windows 版 DeepSeek Harness `0.3.0-rc.4` 中验证本地源码。插件管理器通过目录联接加载项目根目录。客户端、源码与本地压缩包中的 `client.js` 字节一致。本次没有变更版本号或发布远端版本。
+2026 年 12 月 26 日，在 Windows 版 DeepSeek Harness `0.3.0-rc.4` 中验证本地源码。插件管理器通过目录联接加载项目根目录。客户端、源码与本地压缩包中的 `client.js` 字节一致。以下数据来自发布前的[验证快照 `46df78e`](https://github.com/Litinex/dsh-ui-motion/commit/46df78edb79b467b2760fe391d6944a91173e298)。
 
-- 插件版本为 `0.14.2`。下文结论绑定本地代码，不能按版本号直接外推到历史发行包。
-- 最终 `client.js` 的 SHA-256 为 `7342D901D086578BE801B3A9F7041506668510D6843EDA22EB9690F94BAFFE38`。
+- 实测时本地包仍标为 `0.14.2`，已包含后续发布到 [v0.15.0](https://github.com/Litinex/dsh-ui-motion/releases/tag/v0.15.0) 的功能。与该快照相比，v0.15.0 的 `client.js` 仅更新了样式表注释里的版本号。这份记录不适用于旧的 v0.14.2 发行包。
+- 实测时 Windows 本地 `client.js` 的 SHA-256 为 `7342D901D086578BE801B3A9F7041506668510D6843EDA22EB9690F94BAFFE38`。
 - 本地验证使用 Node `24.14.0` 和 npm `11.9.0`。`npm test` 通过 118 项，失败、跳过、取消均为 0。测试采用内置的 `node:test`。
 
 ## 真实客户端

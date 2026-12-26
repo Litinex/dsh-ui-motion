@@ -36,14 +36,14 @@
 
 ### 使用已发布的压缩包
 
-下载 [v0.14.2 安装包](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.14.2/dsh-ui-motion-0.14.2.tgz) 后，在 PowerShell 里执行以下命令。
+下载 [v0.15.0 安装包](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.15.0/dsh-ui-motion-0.15.0.tgz) 后，在 PowerShell 里执行以下命令。
 
 ```powershell
-New-Item -ItemType Directory -Path "$HOME\dsh-ui-motion-0.14.2" -Force
-tar -xzf "$HOME\Downloads\dsh-ui-motion-0.14.2.tgz" -C "$HOME\dsh-ui-motion-0.14.2"
+New-Item -ItemType Directory -Path "$HOME\dsh-ui-motion-0.15.0" -Force
+tar -xzf "$HOME\Downloads\dsh-ui-motion-0.15.0.tgz" -C "$HOME\dsh-ui-motion-0.15.0"
 ```
 
-在 **插件 → 添加插件** 中选择解压后的 `$HOME\dsh-ui-motion-0.14.2\package`。本页介绍当前源码的功能，历史发行包可能不含最新改动。
+在 **插件 → 添加插件** 中选择解压后的 `$HOME\dsh-ui-motion-0.15.0\package`。本次更新和升级注意事项见 [v0.15.0 发布说明](https://github.com/Litinex/dsh-ui-motion/releases/tag/v0.15.0)。
 
 ## 偏好设置
 

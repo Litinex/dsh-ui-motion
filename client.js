@@ -56,7 +56,7 @@ window.__ModuleLoader__.load({
 
     const CSS = `
 /*
- * DSH UI Motion 0.14 — Luminous Physics + Immersive Light Sense.
+ * DSH UI Motion 0.15 — Luminous Physics + Immersive Light Sense.
  * Rest is quiet. Interaction is alive: light follows the pointer, springs
  * settle with intent, and new content materialises instead of merely fading.
  * Every rule sits inside no-preference, so reduced-motion users see native DSH.
