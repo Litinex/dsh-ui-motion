@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>UI Motion · Long session list</title>
+<style>
+  body { margin: 4rem 3vw 0; font: 15px/1.5 system-ui; color: #183253; background: #fafbfc; }
+  #sessions { max-width: 340px; height: 320px; overflow: auto; outline: 1px solid #b6c4da; }
+  [role="treeitem"] { line-height: 36px; padding: 0 12px; border-radius: 8px; }
+  [aria-selected="true"] { background: #deebfa; }
+  pre { white-space: pre-wrap; }
+</style>
+<body>
+<div id="root">
+  <h1>1,000 simulated sessions</h1>
+  <p>Run this test with normal motion. All rows are generated locally.</p>
+  <button id="start" type="button">Run long list checks</button>
+  <pre id="results" role="log"></pre>
+  <div id="sessions" role="tree" aria-label="Example sessions"></div>
+</div>
+<script>
+  let plugin;
+  window.__ModuleLoader__ = { load(module) { plugin = module.factory(); } };
+</script>
+<script src="../client.js"></script>
+<script src="./long-list.js"></script>
+</body>
+</html>

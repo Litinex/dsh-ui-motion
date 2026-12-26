@@ -300,9 +300,10 @@ export function createEnv(options = {}) {
     }
     createGain() {
       const gain = {
+        peak: 0,
         gain: {
-          setValueAtTime() {},
-          exponentialRampToValueAtTime() {},
+          setValueAtTime(value) { gain.peak = Math.max(gain.peak, value); },
+          exponentialRampToValueAtTime(value) { gain.peak = Math.max(gain.peak, value); },
         },
         connect() { return this; },
       };
@@ -676,6 +677,7 @@ export function createEnv(options = {}) {
     activeElement: null,
     createElement(tag) { return new MockHTMLElement(tag); },
     createElementNS(ns, tag) { return ns === 'http://www.w3.org/2000/svg' ? new MockSVGElement(tag, ns) : new MockHTMLElement(tag, ns); },
+    getElementById(id) { return doc.querySelector(`[id="${id}"]`); },
     querySelector(sel) { return doc.documentElement.querySelector(sel); },
     querySelectorAll(sel) { return doc.documentElement.querySelectorAll(sel); },
     addEventListener: documentEmitter.addEventListener,
@@ -779,18 +781,11 @@ export function createEnv(options = {}) {
     getComputedStyle(el) {
       return {
         getPropertyValue(name) {
-          if (el === doc.documentElement) {
-            const preset = doc.documentElement.getAttribute('data-dsh-ui-motion-preset');
-            const snappy = preset === 'snappy';
-            const tokens = {
-              '--dsh-ui-motion-expand': snappy ? '300ms' : '520ms',
-              '--dsh-ui-motion-base': snappy ? '150ms' : '240ms',
-              '--dsh-ui-motion-cinematic': snappy ? '330ms' : '600ms',
-            };
-            return tokens[name] ?? '';
-          }
+          // CSS is not evaluated in this shim. An absent custom property has no computed value.
+          if (name.startsWith('--')) return el.style.getPropertyValue(name);
           return el.style.getPropertyValue(name) || '0px';
         },
+        get position() { return el.style.position || 'static'; },
         get marginTop() { return el.style.getPropertyValue('margin-top') || '0px'; },
         get rowGap() { return el.style.getPropertyValue('row-gap') || '0px'; },
       };

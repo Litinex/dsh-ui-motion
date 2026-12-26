@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Dial preferences in the real demo</title>
+<style>
+  body { font: 15px system-ui; margin: 20px; }
+  iframe { width: 100%; height: 540px; border: 1px solid #aaa; }
+</style>
+<body>
+<h1>Motion settings regression</h1>
+<pre id="results"></pre>
+<iframe title="Live demo" src="../demo/index.html"></iframe>
+<script>
+  const results = document.querySelector('#results');
+  const demo = document.querySelector('iframe');
+
+  function check(label, passed, detail) {
+    results.textContent += (passed ? 'PASS ' : 'FAIL ') + label + ' (' + detail + ')\n';
+  }
+
+  demo.addEventListener('load', () => {
+    const page = demo.contentDocument;
+    const view = demo.contentWindow;
+    const dial = page.querySelector('.dsh-ui-motion-dial');
+    const card = page.querySelector('[data-composer-card]');
+    const slider = page.querySelector('#btn-slowmo i');
+    const stream = () => view.getComputedStyle(card, '::after').animationName;
+    const slideTime = () => parseFloat(view.getComputedStyle(slider, '::after').transitionDuration);
+    const key = 'dsh-ui-motion.prefs';
+    const previous = view.localStorage.getItem(key);
+
+    try {
+      if (view.matchMedia('(prefers-reduced-motion: reduce)').matches) throw new Error('Use normal system motion.');
+      dial.dispatchEvent(new view.MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      const panel = page.querySelector('.dsh-ui-motion-popover');
+      const toggle = (name) => panel.querySelector('[data-pref="' + name + '"]');
+      const reduce = toggle('lessMotion');
+      if (reduce.getAttribute('aria-checked') === 'true') reduce.click();
+      const normal = slideTime();
+      check('Normal motion animates the slow-motion thumb', normal > 0, normal + 's');
+      const speed = (value) => panel.querySelector('[data-pref-group="speed"] [value="' + value + '"]').click();
+      speed('gentle');
+      const gentle = slideTime();
+      speed('quick');
+      const quick = slideTime();
+      check('Quick shortens the transition', gentle > quick && quick > 0, gentle + 's vs ' + quick + 's');
+      reduce.click();
+      check('Reduced motion removes that transition', slideTime() === 0, slideTime() + 's');
+      reduce.click();
+      check('Re-enabling motion restores that transition', slideTime() > 0, slideTime() + 's');
+
+      panel.querySelector('[data-advanced]').click();
+      card.setAttribute('data-streaming', 'true');
+      const glow = toggle('streamBorder');
+      if (glow.getAttribute('aria-checked') !== 'true') glow.click();
+      check('Streaming lights the border', stream() === 'dsh-ui-motion-conic-spin', stream());
+      glow.click();
+      check('The individual border switch stops that animation', stream() === 'none', stream());
+      glow.click();
+      check('Turning it on resumes the same stream', stream() === 'dsh-ui-motion-conic-spin', stream());
+    } catch (error) {
+      results.textContent += 'ERROR ' + error.message;
+    } finally {
+      card.removeAttribute('data-streaming');
+      if (previous === null) view.localStorage.removeItem(key);
+      else view.localStorage.setItem(key, previous);
+      page.querySelector('#btn-toggle-plugin').click();
+    }
+  });
+</script>
+</body>
+</html>

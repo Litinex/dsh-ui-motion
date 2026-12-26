@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "UI motion",
-    "description": "Immersive Light Sense + Luminous Physics for DeepSeek Harness: authentic HarmonyOS frosted-crystal optics built in by default (Subtle / Balanced / Vivid intensity), featuring pure-white Gaussian internal light scattering, 1px–1.5px specular bevel rims, hold-aware press blooms, spatial proximity spill light, WCO-masked skylight veil, starlight Pixel Dial with radial View Transitions reveal, shared-element morphing pills, magnetic pull, AI streaming conic alive-border, task starburst, and optional zero-dep Web Audio tactile micro-sounds."
+    "description": "Click the Pixel Dial in the title bar to switch themes. Right-click it or press Shift+F10 while focused to open preferences for light, speed, sound, reduced motion and system appearance."
   }
 }

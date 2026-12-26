@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Session and file selection regression</title>
+<style>
+  body { font: 16px system-ui; margin: 3rem; }
+  [role="treeitem"] { padding: 12px; margin-block: 6px; border-radius: 8px; }
+  /* Take final computed values without waiting for each transition. */
+  [role="treeitem"], [data-files-entry] > div { transition: none !important; }
+</style>
+<body>
+<h1>Session selection</h1>
+<div role="tree" aria-label="Sessions">
+  <div role="treeitem" data-row-key="session:a" aria-selected="true">First session</div>
+  <div role="treeitem" data-row-key="session:b" aria-selected="false">Second session</div>
+</div>
+<h2>Files</h2>
+<ul>
+  <li data-files-entry="file"><div><button>App</button></div></li>
+  <li data-files-entry="file"><div><button>Styles</button></div></li>
+</ul>
+<pre id="results"></pre>
+<script>
+  const cleanup = [];
+  window.__ModuleLoader__ = {
+    load(module) {
+      // Always start with the normal-motion stylesheet, even after using the demo.
+      const key = 'dsh-ui-motion.prefs';
+      const previous = localStorage.getItem(key);
+      try {
+        localStorage.removeItem(key);
+        module.factory().apply({ effect(start) { cleanup.push(start()); } });
+      } finally {
+        if (previous !== null) localStorage.setItem(key, previous);
+      }
+    },
+  };
+</script>
+<script src="../client.js"></script>
+<script>
+  const results = document.querySelector('#results');
+  const css = document.querySelector('style[data-dsh-ui-motion]');
+  // Preserve selector specificity. Chromium still resolves media queries, variables and the cascade.
+  css.textContent = css.textContent.replaceAll(':hover', '[data-test-hover]');
+  const rows = document.querySelectorAll('[role="treeitem"]');
+  const files = document.querySelectorAll('[data-files-entry] > div');
+  function hoveredPaint(row) {
+    row.setAttribute('data-test-hover', '');
+    const style = getComputedStyle(row);
+    const paint = { background: style.backgroundColor, shadow: style.boxShadow };
+    row.removeAttribute('data-test-hover');
+    return paint;
+  }
+
+  function checkSelection(items, selectedIndex, name) {
+    const current = hoveredPaint(items[selectedIndex]);
+    const other = hoveredPaint(items[1 - selectedIndex]);
+    const distinct = current.background !== other.background && current.shadow !== other.shadow;
+    const message = `${name}, selected row ${selectedIndex + 1}: ${current.background} vs ${other.background}`;
+    results.textContent += (distinct ? 'PASS ' : 'FAIL ') + message + '\n';
+  }
+
+  try {
+    if (!matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
+      throw new Error('Use a desktop browser with normal motion and a mouse.');
+    }
+    for (const theme of ['light', 'dark']) {
+      document.body.toggleAttribute('data-ds-dark-theme', theme === 'dark');
+      for (const index of [0, 1]) {
+        rows.forEach((row, i) => row.setAttribute('aria-selected', String(i === index)));
+        checkSelection(rows, index, theme + ' session');
+        for (const inactive of ['absent', 'false']) {
+          files.forEach((row, i) => {
+            const button = row.querySelector('button');
+            if (i === index) button.setAttribute('aria-current', 'page');
+            else if (inactive === 'absent') button.removeAttribute('aria-current');
+            else button.setAttribute('aria-current', 'false');
+          });
+          checkSelection(files, index, theme + ' file, inactive=' + inactive);
+        }
+      }
+    }
+  } catch (error) {
+    results.textContent += 'ERROR ' + error.message;
+  } finally {
+    for (const dispose of cleanup.reverse()) dispose?.();
+  }
+</script>
+</body>
+</html>

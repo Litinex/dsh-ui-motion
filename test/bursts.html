@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>UI Motion · Rapid theme changes</title>
+<style>
+  /* Keep the large surfaces steady. Only the dial changes luminance during this test. */
+  body { margin: 0; color: #20334e; background: #f0f3f7; font: 15px/1.5 system-ui; }
+  #root { min-height: 100vh; box-sizing: border-box; padding: 64px 3vw; background: inherit; }
+  pre { white-space: pre-wrap; }
+</style>
+<body>
+<div id="root">
+  <h1>Rapid theme changes</h1>
+  <p>Requires Chromium with normal motion. Leave this page visible until the test finishes.</p>
+  <pre id="results" role="log"></pre>
+</div>
+<script>
+  let plugin;
+  window.__ModuleLoader__ = { load(module) { plugin = module.factory(); } };
+</script>
+<script src="../client.js"></script>
+<script src="./bursts.js"></script>
+</body>
+</html>

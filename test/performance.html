@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>UI Motion · Browser stress checks</title>
+<style>
+  body { font: 15px/1.5 system-ui; margin: 0; color: #142644; background: #fafafa; }
+  body[data-ds-dark-theme] { background: #142038; color: #efefef; }
+  #root { min-height: 100vh; box-sizing: border-box; padding: 64px 3vw 24px; background: inherit; }
+  #results { white-space: pre-wrap; font: 14px/1.7 monospace; }
+</style>
+<body>
+<!-- Match the desktop app. The plugin appends its dial alongside the host application. -->
+<div id="root">
+  <h1>UI Motion · Browser stress checks</h1>
+  <p>Checks with the browser's own animations and hit testing. Run with normal system motion.</p>
+  <pre id="results" role="log"></pre>
+</div>
+<script>
+  let plugin;
+  window.__ModuleLoader__ = { load(module) { plugin = module.factory(); } };
+</script>
+<script src="../client.js"></script>
+<script src="./performance.js"></script>
+</body>
+</html>

@@ -56,7 +56,7 @@ test('fixes right/center menu transform-origin, removes duplicate aria-current h
     css,
     /\[role="menu"\]\[data-anchor-side="right"\]\[data-anchor-align="center"\]\s*\{\s*--dsh-ui-motion-menu-origin:\s*left center;\s*\}/,
   );
-  const hoverMatches = css.match(/li\[data-files-entry\] > div:first-child:has\(> button\[aria-current\]\):hover/g) ?? [];
+  const hoverMatches = css.match(/li\[data-files-entry\] > div:first-child:has\(> button\[aria-current\](?::not\(\[aria-current="false"\]\))?\):hover/g) ?? [];
   assert.equal(hoverMatches.length, 1, 'duplicate aria-current hover rule should be removed');
   assert.equal(css.includes('--dsh-ui-motion-dial-position'), false, 'unused CSS variable should be removed');
   assert.match(css, /right:\s*var\(--dsh-ui-motion-dial-right,\s*148px\);/);
@@ -227,13 +227,22 @@ test('exposes lightLevel radiogroup directly alongside tactileSound and followSy
   assert.equal(env.document.activeElement, levelRadios[0]);
   assert.equal(env.document.documentElement.getAttribute('data-dsh-ui-motion-light'), 'weak');
 
-  const switches = popover.querySelectorAll('[role="switch"][data-pref]');
-  assert.deepEqual(switches.map((s) => s.dataset.pref), ['tactileSound', 'followSystem']);
+  const switches = popover.querySelectorAll('[role="switch"][data-pref]').filter((s) => !s.closest('[hidden]'));
+  assert.deepEqual(switches.map((s) => s.dataset.pref), ['tactileSound', 'followSystem', 'lessMotion']);
   switches[0].click();
   assert.deepEqual(JSON.parse(env.storageMap.get('dsh-ui-motion.prefs')), {
     lightLevel: 'weak',
     tactileSound: true,
     followSystem: false,
+    soundMode: 'touch',
+    volume: 100,
+    speed: 'standard',
+    lessMotion: false,
+    magnetic: true,
+    nearbyLight: true,
+    streamBorder: true,
+    pageMotion: true,
+    ambient: true,
   });
 
   env.teardown();
@@ -285,6 +294,35 @@ test('followSystem syncs with prefers-color-scheme, manual dial click turns it o
   env.teardown();
 });
 
+for (const systemDark of [true, false]) {
+  const theme = systemDark ? 'dark' : 'light';
+  test(`disabling Follow system keeps the visible ${theme} theme across reloads`, () => {
+    const storage = new Map();
+    const env = createEnv({ storage, dark: systemDark, systemDark });
+    env.runPlugin();
+    const dial = env.document.querySelector('.dsh-ui-motion-dial');
+    dial.click();
+    assert.equal(env.document.body.hasAttribute('data-ds-dark-theme'), !systemDark);
+
+    dial.dispatchEvent(new env.Event('contextmenu'));
+    const follow = env.document.querySelector('[data-pref="followSystem"]');
+    follow.click();
+    assert.equal(env.document.body.hasAttribute('data-ds-dark-theme'), systemDark);
+    follow.click();
+    assert.equal(follow.getAttribute('aria-checked'), 'false');
+    env.triggerMedia('(prefers-color-scheme: dark)', !systemDark);
+    assert.equal(env.document.body.hasAttribute('data-ds-dark-theme'), systemDark);
+    env.teardown();
+
+    const reloaded = createEnv({ storage, dark: !systemDark, systemDark: !systemDark });
+    reloaded.runPlugin();
+    assert.equal(reloaded.document.body.hasAttribute('data-ds-dark-theme'), systemDark,
+      'reloading should retain the theme displayed when follow was disabled');
+    assert.equal(reloaded.document.querySelector('.dsh-ui-motion-dial').dataset.mode, theme);
+    reloaded.teardown();
+  });
+}
+
 test('teardown removes open popover and restores all listeners cleanly', () => {
   const env = createEnv({ lang: 'zh-CN' });
   env.runPlugin();
@@ -334,7 +372,7 @@ test('uses View Transitions radial clip-path centered on Pixel Dial when enabled
   assert.equal(env.document.documentElement.animations.length, 1);
   const anim = env.document.documentElement.animations[0];
   assert.equal(anim.options.pseudoElement, '::view-transition-new(root)');
-  assert.equal(anim.options.duration, 480);
+  assert.equal(anim.options.duration, 560);
   assert.equal(anim.keyframes.clipPath[0], 'circle(0px at 1094px 20px)');
   assert.match(anim.keyframes.clipPath[1], /^circle\(\d+(?:\.\d+)?px at 1094px 20px\)$/);
   assert.equal(anim.keyframes.clipPath[1].includes('NaN'), false);
@@ -529,7 +567,7 @@ test('animates page transitions on click, keyboard navigation, cached-page attri
   await Promise.resolve();
   env.flushRaf(2, 16);
   assert.equal(panel.animations.length, 1, 'cached page hidden toggle should trigger page transition');
-  assert.equal(panel.animations[0].options.duration, 600);
+  assert.equal(panel.animations[0].options.duration, 220);
 
   // 2. Keyboard Alt+ArrowLeft (goingBack=true) + remount _mainPanel across scopes
   navBtn.dispatchEvent(new env.Event('keydown', { key: 'ArrowLeft', altKey: true }));
@@ -573,11 +611,43 @@ test('always runs cinematic page transitions regardless of legacy preset in stor
   await Promise.resolve();
   env.flushRaf(2, 16);
   assert.equal(panel.animations.length, 1);
-  assert.equal(panel.animations[0].options.duration, 600);
+  assert.equal(panel.animations[0].options.duration, 220);
   assert.match(panel.animations[0].keyframes[0].filter, /blur\(10px\)/);
   assert.match(panel.animations[0].keyframes[0].transform, /translate3d\(22px/);
 
   env.teardown();
+});
+
+test('turning off page motion cancels a current transition and leaves subsequent navigation immediate', async (t) => {
+  const env = createEnv();
+  t.after(() => env.teardown());
+  const { panel, convA, convB } = mountMockPages(env);
+  const navigation = env.document.createElement('button');
+  navigation.className = 'sidebar_panelRow';
+  env.document.body.appendChild(navigation);
+  env.runPlugin();
+  async function navigate(back) {
+    navigation.click();
+    convA.hidden = !back;
+    convB.hidden = back;
+    await Promise.resolve();
+    env.flushRaf(2);
+  }
+
+  await navigate(false);
+  assert.equal(panel.animations.length, 1);
+  env.document.querySelector('.dsh-ui-motion-dial').dispatchEvent(new env.Event('contextmenu'));
+  const advanced = env.document.querySelector('[data-advanced]');
+  assert.ok(advanced, 'the preferences panel should offer advanced options');
+  advanced.click();
+  const pageMotion = env.document.querySelector('[data-pref="pageMotion"]');
+  pageMotion.click();
+  assert.equal(panel.animations[0].cancelled, true);
+  await navigate(true);
+  assert.equal(panel.animations.length, 1);
+  pageMotion.click();
+  await navigate(false);
+  assert.equal(panel.animations.length, 2);
 });
 
 test('caches pointer-light getBoundingClientRect per hovered target and invalidates on scroll/resize', () => {
@@ -987,7 +1057,13 @@ test('uses DSH ctx.locale service when available even if html[lang] is hardcoded
   env.teardown();
 });
 
-test('plays distinct throttled hover sounds across sidebar/controls and distinct press sounds on click when tactileSound is enabled', () => {
+function selectImmersiveSound(env) {
+  const immersive = env.document.querySelector('[data-pref-group="soundMode"] [value="immersive"]');
+  assert.ok(immersive, 'sound mode options should be available after enabling sound');
+  immersive.click();
+}
+
+test('immersive mode plays distinct throttled hover and press sounds across sidebar controls', () => {
   const env = createEnv({ lang: 'zh-CN' });
   const rowA = env.document.createElement('button');
   rowA.className = 'sidebar_panelRow';
@@ -1011,6 +1087,7 @@ test('plays distinct throttled hover sounds across sidebar/controls and distinct
   const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
   dial.dispatchEvent(new env.Event('contextmenu'));
   env.document.body.querySelector('[role="switch"][data-pref="tactileSound"]').click();
+  selectImmersiveSound(env);
   const baseCount = env.audioLog.oscillators.length;
 
   // Hovering rowA plays a soft high hover tone
@@ -1131,6 +1208,7 @@ test('extends hover and press sounds to summary disclosures, listbox options, sw
   const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
   dial.dispatchEvent(new env.Event('contextmenu'));
   env.document.body.querySelector('[role="switch"][data-pref="tactileSound"]').click();
+  selectImmersiveSound(env);
 
   env.advanceTimers(100);
   const beforeHover = env.audioLog.oscillators.length;
@@ -2074,13 +2152,18 @@ test('clamps preferences popover within narrow viewports and traps Tab / Shift+T
   assert.match(popoverBlock[0], /right:\s*clamp\(8px,\s*var\(--dsh-ui-motion-dial-right,\s*148px\),/);
   assert.match(popoverBlock[0], /box-sizing:\s*border-box/);
 
-  // Open popover and verify Tab / Shift+Tab cycles strictly inside its enabled buttons
+  // The selected light radio represents the whole group in the dialog's Tab order.
   const dial = env.document.body.querySelector('.dsh-ui-motion-dial');
   dial.dispatchEvent(new env.Event('contextmenu'));
   const popover = env.document.body.querySelector('.dsh-ui-motion-popover[role="dialog"]');
   assert.ok(popover);
-  const buttons = popover.querySelectorAll('button:not(:disabled)');
-  assert.equal(buttons.length, 5, 'expected 3 lightLevel radios + 2 toggle switches');
+  const buttons = popover.querySelectorAll('button:not(:disabled)').filter((button) => !button.closest('[hidden]'));
+  const selected = popover.querySelector('[data-light-level][aria-checked="true"]');
+  assert.equal(popover.querySelectorAll('[data-light-level]').length, 3);
+  assert.equal(buttons.filter((button) => button.getAttribute('role') === 'switch').length, 3);
+  assert.equal(buttons.at(-1).hasAttribute('data-advanced'), true);
+  assert.equal(buttons.at(-2).dataset.pref, 'lessMotion');
+  assert.equal(env.document.activeElement, selected);
 
   let hostSawTab = false;
   const hostListener = (e) => { if (e.key === 'Tab') hostSawTab = true; };
@@ -2091,11 +2174,11 @@ test('clamps preferences popover within narrow viewports and traps Tab / Shift+T
   const tabFwd = new env.Event('keydown', { key: 'Tab' });
   buttons[buttons.length - 1].dispatchEvent(tabFwd);
   assert.equal(tabFwd.defaultPrevented, true);
-  assert.equal(env.document.activeElement, buttons[0], 'Tab from last control must wrap to first');
+  assert.equal(env.document.activeElement, selected, 'Tab from last control must wrap to selected light');
 
   // Press Shift+Tab from first button -> wraps back to last button
   const tabBack = new env.Event('keydown', { key: 'Tab', shiftKey: true });
-  buttons[0].dispatchEvent(tabBack);
+  selected.dispatchEvent(tabBack);
   assert.equal(tabBack.defaultPrevented, true);
   assert.equal(env.document.activeElement, buttons[buttons.length - 1], 'Shift+Tab from first control must wrap to last');
 

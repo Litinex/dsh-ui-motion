@@ -3,570 +3,220 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>dsh-ui-motion v0.14 — Luminous Physics + Immersive Light Sense</title>
-  <style>
-    :root { color-scheme: light; }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font: 14px/1.5 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-      --dsw-alias-bg-layer-1: #f5f7fb;
-      --dsw-alias-bg-layer-2: #ffffff;
-      --dsw-alias-label-primary: #0f172a;
-      --dsw-alias-label-secondary: #64748b;
-      --dsw-alias-state-business-primary: #4176e6;
-      --dsw-alias-interactive-bg-hover: rgba(38, 49, 72, 0.06);
-      --dsw-alias-interactive-bg-hover-solid: #eef1f6;
-      --dsw-alias-interactive-bg-active: rgba(38, 49, 72, 0.1);
-      --dsw-alias-border-l3: rgba(15, 23, 42, 0.11);
-      background: var(--dsw-alias-bg-layer-1);
-      color: var(--dsw-alias-label-primary);
-    }
-    body[data-ds-dark-theme] {
-      --dsw-alias-bg-layer-1: #090e19;
-      --dsw-alias-bg-layer-2: #111827;
-      --dsw-alias-label-primary: #eef2ff;
-      --dsw-alias-label-secondary: #94a3b8;
-      --dsw-alias-state-business-primary: #6c9bff;
-      --dsw-alias-interactive-bg-hover: rgba(148, 163, 184, 0.1);
-      --dsw-alias-interactive-bg-hover-solid: #1b253a;
-      --dsw-alias-interactive-bg-active: rgba(148, 163, 184, 0.18);
-      --dsw-alias-border-l3: rgba(148, 163, 184, 0.18);
-    }
-
-    .titlebar {
-      height: 40px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 14px;
-      border-bottom: 1px solid var(--dsw-alias-border-l3);
-      background: var(--dsw-alias-bg-layer-2);
-    }
-    .titlebar__brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 600;
-      font-size: 13px;
-    }
-    .titlebar__badge {
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      color: var(--dsw-alias-state-business-primary);
-      background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 13%, transparent);
-    }
-    .titlebar__pill {
-      padding: 3px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--dsw-alias-border-l3);
-      font-size: 11px;
-      font-weight: 600;
-      background: var(--dsw-alias-bg-layer-1);
-      color: var(--dsw-alias-label-primary);
-      cursor: pointer;
-    }
-    .titlebar__pill[aria-pressed="true"] {
-      border-color: var(--dsw-alias-state-business-primary);
-      color: var(--dsw-alias-state-business-primary);
-      background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent);
-    }
-    .titlebar__controls {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-right: 12px;
-      opacity: 0.42;
-      font-size: 12px;
-      letter-spacing: 8px;
-      user-select: none;
-    }
-
-    .shell {
-      display: grid;
-      grid-template-columns: 248px minmax(0, 1fr) 292px;
-      height: calc(100vh - 40px);
-    }
-    .sidebar, .details {
-      padding: 12px;
-      background: var(--dsw-alias-bg-layer-2);
-      border-right: 1px solid var(--dsw-alias-border-l3);
-      overflow: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .details {
-      border-right: 0;
-      border-left: 1px solid var(--dsw-alias-border-l3);
-    }
-    .section-label {
-      margin: 10px 6px 2px;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--dsw-alias-label-secondary);
-    }
-    button {
-      font: inherit;
-      color: inherit;
-      background: transparent;
-      border: 0;
-      cursor: pointer;
-    }
-    .dsh_newSession {
-      width: 100%;
-      padding: 9px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--dsw-alias-border-l3);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 600;
-      background: var(--dsw-alias-bg-layer-1);
-    }
-    .dsh_panelRow {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 9px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-align: left;
-    }
-    .dsh_panelGlyph {
-      width: 18px;
-      height: 18px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-    }
-    .mask-glyph {
-      width: 16px;
-      height: 16px;
-      background: currentColor;
-      -webkit-mask: radial-gradient(circle at 50% 50%, #000 42%, transparent 45%) center/16px 16px no-repeat;
-      mask: radial-gradient(circle at 50% 50%, #000 42%, transparent 45%) center/16px 16px no-repeat;
-      border-radius: 4px;
-    }
-    .session-list {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .session-row {
-      padding: 7px 10px 7px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 13px;
-    }
-    .demo-controls {
-      margin-top: auto;
-      padding-top: 10px;
-      border-top: 1px solid var(--dsw-alias-border-l3);
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .demo-btn {
-      padding: 5px 9px;
-      border-radius: 8px;
-      border: 1px solid var(--dsw-alias-border-l3);
-      font-size: 12px;
-      background: var(--dsw-alias-bg-layer-1);
-    }
-
-    .app_mainPanel {
-      padding: 20px 28px;
-      overflow: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    .app_titleRow {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .app_titleRow h1 { margin: 0; font-size: 18px; }
-    [data-conversation-tabs] {
-      display: flex;
-      gap: 16px;
-      border-bottom: 1px solid var(--dsw-alias-border-l3);
-      padding-bottom: 6px;
-    }
-    [data-conversation-tabs] [role="tab"] {
-      position: relative;
-      padding: 4px 2px 8px;
-      color: var(--dsw-alias-label-secondary);
-      font-weight: 500;
-    }
-    [data-conversation-tabs] [role="tab"][aria-selected="true"] {
-      color: var(--dsw-alias-label-primary);
-    }
-    [data-conversation-tabs] [role="tab"]::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -7px;
-      height: 2px;
-      border-radius: 999px;
-      background: var(--dsw-alias-state-business-primary);
-    }
-
-    .task-box { display: flex; flex-direction: column; row-gap: 8px; }
-    .task_header {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 4px 0;
-      align-self: flex-start;
-    }
-    .task_progress { color: var(--dsw-alias-label-secondary); font-size: 13px; }
-    .task_list {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .task_list li {
-      padding: 8px 12px;
-      border-radius: 9px;
-      background: var(--dsw-alias-bg-layer-2);
-      border: 1px solid var(--dsw-alias-border-l3);
-      font-size: 13px;
-    }
-    .stream-output {
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: var(--dsw-alias-bg-layer-2);
-      border: 1px solid var(--dsw-alias-border-l3);
-      font-size: 13px;
-      color: var(--dsw-alias-label-secondary);
-      min-height: 60px;
-      white-space: pre-wrap;
-    }
-
-    [data-composer-card] {
-      margin-top: auto;
-      padding: 12px;
-      border-radius: 14px;
-      background: var(--dsw-alias-bg-layer-2);
-      border: 1px solid var(--dsw-alias-border-l3);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      position: relative;
-    }
-    [data-composer-card] textarea {
-      width: 100%;
-      min-height: 54px;
-      resize: none;
-      border: 0;
-      outline: none;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-    }
-    .composer-bar { display: flex; align-items: center; gap: 8px; }
-    .composer_add, .composer_trigger, .composer_primary {
-      padding: 6px 10px;
-      border-radius: 9px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-    }
-    .composer_add {
-      width: 32px;
-      height: 32px;
-      justify-content: center;
-      background: var(--dsw-alias-interactive-bg-hover);
-    }
-    .composer_primary {
-      margin-left: auto;
-      background: var(--dsw-alias-state-business-primary);
-      color: #fff;
-      font-weight: 600;
-    }
-    .composer_primary[data-state="stop"] {
-      background: #e11d48;
-    }
-    .mock-menu {
-      position: absolute;
-      bottom: 58px;
-      left: 12px;
-      min-width: 176px;
-      padding: 6px;
-      border-radius: 12px;
-      background: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 92%, transparent);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--dsw-alias-border-l3);
-      box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.3);
-      z-index: 20;
-    }
-    .mock-menu [role="menuitem"] {
-      width: 100%;
-      padding: 7px 10px;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      text-align: left;
-    }
-    .mock-menu [role="menuitem"]:hover { background: var(--dsw-alias-interactive-bg-hover); }
-
-    .detail-card {
-      padding: 16px;
-      border-radius: 12px;
-      background: var(--dsw-alias-bg-layer-2);
-      border: 1px solid var(--dsw-alias-border-l3);
-    }
-    .plugin-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 12px;
-    }
-    .plugin-card {
-      padding: 14px;
-      border-radius: 12px;
-      background: var(--dsw-alias-bg-layer-2);
-      border: 1px solid var(--dsw-alias-border-l3);
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .fold-section { border-bottom: 1px solid var(--dsw-alias-border-l3); padding-bottom: 8px; }
-    .fold_head button {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 2px;
-      font-weight: 600;
-      font-size: 13px;
-    }
-    .fold_body { padding: 4px 2px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
-
-    /* Live Spring Telemetry Oscilloscope HUD */
-    .hud-card {
-      padding: 10px;
-      border-radius: 12px;
-      border: 1px solid var(--dsw-alias-border-l3);
-      background: var(--dsw-alias-bg-layer-1);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .hud-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--dsw-alias-label-secondary);
-    }
-    .hud-canvas {
-      width: 100%;
-      height: 112px;
-      border-radius: 8px;
-      background: var(--dsw-alias-bg-layer-2);
-      border: 1px solid var(--dsw-alias-border-l3);
-      display: block;
-    }
-    .hud-legend {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--dsw-alias-label-secondary);
-    }
-    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; }
-  </style>
+  <title>UI Motion · DeepSeek Harness</title>
+  <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+  <link rel="stylesheet" href="./ui.css" />
 </head>
 <body>
+<div id="root">
   <header class="titlebar">
-    <div class="titlebar__brand">
-      <span>DeepSeek Harness</span>
-      <span class="titlebar__badge">dsh-ui-motion v0.14</span>
-      <button type="button" class="titlebar__pill" id="btn-slowmo" aria-pressed="false">0.25× Slow-Mo</button>
-      <span style="font-weight:400;color:var(--dsw-alias-label-secondary);font-size:12px;">Click Dial for radial reveal · Right-click for Light intensity (Subtle · Balanced · Vivid), tactile sound &amp; follow system</span>
+    <button type="button" class="tool" id="show-nav" aria-controls="sidebar" aria-expanded="false" aria-label="Sessions">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+    </button>
+    <div class="brand"><img src="../icon.svg" width="34" height="34" alt="">UI Motion</div>
+    <span class="host-name">DeepSeek Harness</span>
+    <div class="tools">
+      <button type="button" class="tool" id="btn-toggle-lang" aria-label="English / 中文">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h12M8 2v3m3 0q-1 8-9 12m2-9q2 5 6 7m2 6 5-13 5 13m-8-4h6"/></svg>
+        <span data-zh="English">中文</span>
+      </button>
+      <button type="button" id="show-inspector" class="tool" aria-controls="inspector" aria-expanded="false" aria-label="Motion inspector">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>
+      </button>
+      <button type="button" class="tool" data-preferences aria-label="Preferences" aria-haspopup="dialog">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+      </button>
     </div>
-    <div class="titlebar__controls" aria-hidden="true">— □ ×</div>
   </header>
-
   <div class="shell">
-    <aside class="sidebar">
+    <div class="scrim" aria-hidden="true"></div>
+    <aside class="sidebar" id="sidebar">
       <button type="button" class="dsh_newSession" id="btn-new-session">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-        <span>New session (magnetic)</span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-zh="新建会话">New session</span>
       </button>
-
-      <div class="section-label">Panels</div>
-      <button type="button" class="dsh_panelRow" data-nav="session-a" aria-current="page">
-        <span class="dsh_panelGlyph"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-        <span>Conversations</span>
-      </button>
-      <button type="button" class="dsh_panelRow" data-nav="plugins">
-        <span class="dsh_panelGlyph"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
-        <span>Plugins</span>
-      </button>
-      <button type="button" class="dsh_panelRow" data-nav="detail">
-        <span class="dsh_panelGlyph"><span class="mask-glyph" aria-hidden="true"></span></span>
-        <span>Purge (CSS mask icon)</span>
-      </button>
-
-      <div class="section-label">Sessions (morphing beam)</div>
-      <div class="session-list">
-        <div role="treeitem" data-row-key="session:a" aria-selected="true" class="session-row" tabindex="0" data-nav="session-a">Luminous Physics Lab</div>
-        <div role="treeitem" data-row-key="session:b" aria-selected="false" class="session-row" tabindex="0" data-nav="session-b">Spring Telemetry Notes</div>
-        <div role="treeitem" data-row-key="session:c" aria-selected="false" class="session-row" tabindex="0" data-nav="session-a">Zero-Dep Audio Synth</div>
+      <nav aria-label="Workspace">
+        <button type="button" class="dsh_panelRow" data-nav="session-a" aria-current="page">
+          <span class="dsh_panelGlyph"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a3 3 0 0 1-3 3H9l-6 3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM8 9h8m-8 4h5"/></svg></span>
+          <span data-zh="对话">Conversations</span>
+        </button>
+        <button type="button" class="dsh_panelRow" data-nav="plugins">
+          <span class="dsh_panelGlyph"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg></span>
+          <span data-zh="插件">Plugins</span>
+        </button>
+        <button type="button" class="dsh_panelRow" data-nav="detail">
+          <span class="dsh_panelGlyph"><span class="mask-glyph" aria-hidden="true"></span></span>
+          <span data-zh="界面动效">UI Motion</span>
+        </button>
+      </nav>
+      <h2 class="section-label" id="session-label" data-zh="会话列表">Sessions</h2>
+      <div class="session-list" role="tree" aria-labelledby="session-label">
+        <div role="treeitem" data-row-key="session:a" aria-selected="true" class="session-row" tabindex="0" data-nav="session-a"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 2-2 8 9 1-12 11 2-8-8-1z"/></svg><span data-zh="光感动效实验室">Luminous Physics Lab</span></div>
+        <div role="treeitem" data-row-key="session:b" aria-selected="false" class="session-row" tabindex="0" data-nav="session-b"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><span data-zh="弹簧曲线笔记">Spring Telemetry Notes</span></div>
+        <div role="treeitem" data-row-key="session:c" aria-selected="false" class="session-row" tabindex="0" data-nav="session-c"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2m4-6v10m5-14v18m5-14v10m4-6v2"/></svg><span data-zh="原生音效合成">Zero-Dep Audio Synth</span></div>
       </div>
-
       <div class="demo-controls">
+        <div class="plugin-id"><span class="status-dot"></span>dsh-ui-motion <small>v0.14.2</small></div>
         <button type="button" class="demo-btn" id="btn-toggle-plugin">Disable plugin</button>
-        <button type="button" class="demo-btn" id="btn-toggle-lang">EN / 中文</button>
       </div>
     </aside>
 
     <main class="app_mainPanel" id="main-panel">
-      <div data-conversation-content data-conversation-session="sess-a" id="view-session-a" style="display:flex;flex-direction:column;gap:14px;flex:1;">
+      <div data-conversation-content data-conversation-session="sess-a" id="view-session-a">
         <div class="app_titleRow">
-          <h1>Luminous Physics Lab</h1>
+          <h1 data-zh="光感动效实验室">Luminous Physics Lab</h1>
+          <button type="button" class="tool expand" id="focus-view" aria-label="Focus mode" aria-pressed="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg>
+          </button>
         </div>
-        <div data-conversation-tabs role="tablist">
-          <button type="button" role="tab" aria-selected="true">Chat</button>
-          <button type="button" role="tab" aria-selected="false">Diff</button>
-          <button type="button" role="tab" aria-selected="false">Terminal</button>
-        </div>
-
-        <div class="task-box" id="task-box">
-          <button type="button" class="task_header" id="task-toggle" aria-expanded="false">
-            <span class="task_lead"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
-            <span class="task_progress">4 / 4 tasks completed</span>
-            <span class="task_chevron"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span>
+        <div data-conversation-tabs role="tablist" aria-label="Session">
+          <button type="button" role="tab" aria-selected="true" aria-controls="chat" id="chat-tab">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14a3 3 0 0 1-3 3H9l-5 3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3Z"/></svg><span data-zh="聊天">Chat</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="diff" id="diff-tab">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v10l8 4V8m-8 5v3"/><circle cx="8" cy="18.5" r="2.5"/><circle cx="16" cy="5.5" r="2.5"/></svg><span data-zh="差异">Diff</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="terminal" id="terminal-tab">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 6 7-6 7m8-1h8"/></svg><span data-zh="终端">Terminal</span>
           </button>
         </div>
 
-        <div class="stream-output" id="stream-output">Click "Simulate AI" below to ignite the Alive Border &amp; top aurora — or click buttons anywhere for the micro-ripple and hover detents.</div>
-
-        <details style="padding:10px 12px;border-radius:10px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l3);font-size:13px;">
-          <summary style="font-weight:600;">Thinking process (spring disclosure)</summary>
-          <p style="margin:8px 0 0;color:var(--dsw-alias-label-secondary);">Hover this <a href="#demo-link" onclick="return false;">markdown link</a> or copy the snippet below to feel the shimmer &amp; chime.</p>
-        </details>
-
-        <pre style="margin:0;padding:12px 14px;border-radius:12px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l3);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;"><code>const physics = { omega: 18, zeta: 0.86 }; // Luminous Physics</code><button type="button" class="demo-btn" aria-label="Copy code" style="padding:4px 10px;border-radius:7px;border:1px solid var(--dsw-alias-border-l3);font-size:12px;">Copy</button></pre>
-
+        <div id="chat" role="tabpanel" aria-labelledby="chat-tab">
+          <button type="button" class="scene" id="switch-scene">
+            <img src="./lake-day.svg" class="day" alt="" />
+            <img src="./lake-night.svg" class="night" alt="" />
+            <span class="scene-action">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18z"/></svg>
+              <span data-zh="切换主题">Switch theme</span>
+            </span>
+          </button>
+          <div class="response">
+            <div class="task-box" id="task-box">
+              <button type="button" class="task_header" id="task-toggle" aria-expanded="false">
+                <span class="task_lead"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span>
+                <span class="task_progress" data-zh="4 / 4 项任务已完成">4 / 4 tasks completed</span>
+                <span class="task_chevron"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+              </button>
+            </div>
+            <p id="stream-output" aria-live="polite"></p>
+            <details>
+              <summary data-zh="为什么用两组弹簧？">Why two springs?</summary>
+              <p data-zh="滑块先到位，像素稍后聚拢。把速度调到 0.25 倍，可以看清两者的时间差。">The thumb settles first. The pixels catch up a moment later. Try quarter speed to see the difference.</p>
+            </details>
+            <pre class="snippet"><code><span class="keyword">const</span> thumb  = { omega: <b>18</b>, zeta: <b>0.86</b> };
+<span class="keyword">const</span> pixels = { omega: <b>10</b>, zeta: <b>0.92</b> };</code><button type="button" class="tool" id="copy-code" aria-label="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10q0 1 2 1"/></svg></button></pre>
+          </div>
+        </div>
+        <div id="diff" role="tabpanel" aria-labelledby="diff-tab" hidden>
+          <h2 data-zh="从滑块到像素的参数变化">Thumb and pixel settings</h2>
+          <pre class="comparison"><code><span>− const thumb  = { omega: 18, zeta: 0.86 };</span>
+<span>+ const pixels = { omega: 10, zeta: 0.92 };</span></code></pre>
+        </div>
+        <div id="terminal" role="tabpanel" aria-labelledby="terminal-tab" hidden>
+          <h2 data-zh="本地预览日志">Local preview log</h2>
+          <pre id="log" aria-live="polite"></pre>
+        </div>
         <div data-composer-card id="composer-card">
-          <textarea placeholder="Focus here for subtle alive-border breath, hover Send for magnetic pull, or click Simulate AI..."></textarea>
+          <textarea aria-label="Demo message" rows="2" placeholder="Write a demo message…"></textarea>
           <div class="composer-bar">
-            <button type="button" class="composer_add" id="btn-add" aria-expanded="false" aria-label="Add">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            <button type="button" class="composer_add" id="btn-add" aria-expanded="false" aria-label="Add" aria-haspopup="menu">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             </button>
             <button type="button" class="composer_trigger" id="btn-stream">
-              <span class="composer_triggerIcon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg></span>
-              <span>Simulate AI</span>
+              <span class="composer_triggerIcon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2c0 6-2 9-8 10 6 1 8 4 8 10 1-6 3-9 9-10-6-1-8-4-9-10ZM19 2v6m-3-3h6"/></svg></span>
+              <span data-zh="模拟回复">Simulate AI</span>
             </button>
             <button type="button" class="composer_primary" id="btn-send">
               <span id="btn-send-label">Send</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
             </button>
           </div>
         </div>
       </div>
 
-      <div data-conversation-content data-conversation-session="sess-b" id="view-session-b" hidden style="display:none;flex-direction:column;gap:14px;flex:1;">
-        <div class="app_titleRow">
-          <h1>Spring Telemetry Notes</h1>
-        </div>
+      <div data-conversation-content data-conversation-session="sess-b" id="view-session-b" hidden>
+        <div class="app_titleRow"><h1 data-zh="弹簧曲线笔记">Spring Telemetry Notes</h1></div>
         <div class="detail-card">
-          <p style="margin:0;color:var(--dsw-alias-label-secondary);">Switch sessions by click or keyboard (<code>Enter</code> / <code>Alt+←</code>) to compare Cinematic vs. Snappy directional perspective transitions.</p>
+          <h2 data-zh="拨盘如何移动">Inside the dial</h2>
+          <p data-zh="拨盘先移动 36.48 像素，21 颗小方块沿各自的弧线重排成太阳或月亮。">The thumb travels 36.48 pixels. Each of the 21 squares follows its own arc to form the sun or moon.</p>
+          <button class="demo-btn" data-switch data-zh="观察主题切换">Switch theme</button>
         </div>
       </div>
 
-      <div data-plugin-panel id="view-plugins" hidden style="display:none;">
-        <div class="app_titleRow">
-          <h1 data-plugin-header-part="title">Plugins</h1>
-        </div>
-        <div class="plugin-grid" style="margin-top:14px;">
-          <button type="button" class="plugin-card" data-nav="detail">
-            <strong>dsh-ui-motion v0.14</strong>
-            <span style="color:var(--dsw-alias-label-secondary);font-size:12px;">Click to drill into detail view →</span>
-          </button>
-          <button type="button" class="plugin-card" data-nav="detail">
-            <strong>dsh-state-rewind</strong>
-            <span style="color:var(--dsw-alias-label-secondary);font-size:12px;">SQLite state checkpoints</span>
-          </button>
+      <div data-conversation-content data-conversation-session="sess-c" id="view-session-c" hidden>
+        <div class="app_titleRow"><h1 data-zh="原生音效合成">Zero-Dep Audio Synth</h1></div>
+        <div class="detail-card">
+          <h2 data-zh="试试轻触音效">Try tactile sound</h2>
+          <p data-zh="开启轻触音效，比较鼠标移过会话和点击会话的声音。所有声音都由浏览器在本地合成。">Enable tactile sound, then compare hovering over a session with clicking it. The browser synthesizes both sounds locally.</p>
+          <button class="demo-btn" data-preferences data-zh="动效偏好">Motion preferences</button>
         </div>
       </div>
 
-      <div data-plugin-detail="dsh-ui-motion" id="view-detail" hidden style="display:none;">
-        <div class="app_titleRow">
-          <button type="button" class="demo-btn" data-nav="plugins" aria-label="Back">← Back</button>
-          <h1 data-plugin-header-part="title">dsh-ui-motion</h1>
-        </div>
-        <div class="detail-card" style="margin-top:14px;">
-          <p style="margin:0;">Right-click the top-right Pixel Dial to adjust <strong>Light intensity</strong> (Subtle / Balanced / Vivid), toggle <strong>Tactile sound</strong> or <strong>Follow system</strong>, or click <strong>← Back</strong> to see the leftward return transition.</p>
+      <div data-plugin-panel id="view-plugins" hidden>
+        <div class="app_titleRow"><h1 data-plugin-header-part="title" data-zh="插件">Plugins</h1></div>
+        <button type="button" class="plugin-card" data-nav="detail">
+          <img width="38" height="38" src="../icon.svg" alt="" />
+          <span><strong>UI Motion</strong><small>dsh-ui-motion · v0.14.2</small></span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </div>
+
+      <div data-plugin-detail="dsh-ui-motion" id="view-detail" hidden>
+        <div class="app_titleRow"><h1 data-plugin-header-part="title">UI Motion</h1></div>
+        <div class="detail-card">
+          <h2 data-zh="外观与交互">Appearance and feedback</h2>
+          <p data-zh="通过标题栏右上角的像素拨盘切换主题。右键打开偏好菜单，调节光感、轻触音效和系统外观跟随。">Click the Pixel Dial to change themes. Right-click it to set light intensity, sound and system appearance.</p>
+          <button class="demo-btn" data-preferences data-zh="动效偏好">Motion preferences</button>
+          <button type="button" class="demo-btn" data-nav="plugins" data-zh="返回插件列表">Back to plugins</button>
         </div>
       </div>
     </main>
 
-    <aside class="details">
+    <aside class="details" id="inspector">
+      <h2 class="inspector-title">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>
+        <span data-zh="动效监视器">Motion inspector</span>
+      </h2>
       <div class="hud-card">
-        <div class="hud-header">
-          <span>Spring Telemetry HUD</span>
-          <span id="hud-fps">IDLE</span>
-        </div>
-        <canvas class="hud-canvas" id="hud-canvas" width="248" height="112"></canvas>
-        <div class="hud-legend">
-          <span><span class="dot" style="background:#4176e6;"></span>Thumb ω=18</span>
-          <span><span class="dot" style="background:#f59e0b;"></span>Pixels ω=10</span>
-          <span id="hud-peak">Peak —</span>
-        </div>
+        <div class="hud-header"><span data-zh="弹簧响应">Spring response</span><span id="hud-fps"></span></div>
+        <canvas class="hud-canvas" id="hud-canvas" width="520" height="236" aria-label="Thumb and pixel spring response"></canvas>
+        <div class="hud-legend"><span><i></i><span data-zh="滑块">Thumb</span></span>ω 18</div>
+        <div class="hud-legend"><span><i></i><span data-zh="像素">Pixels</span></span>ω 10</div>
+        <div id="hud-peak" aria-live="off"></div>
       </div>
-
+      <button type="button" class="speed" id="btn-slowmo" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M10 2h4m-2 3V2m6 5 2-2m-8 8 3-4"/></svg>
+        <span data-zh="慢动作">Slow motion</span><small>0.25×</small><i></i>
+      </button>
       <section class="fold-section">
         <div class="fold_head">
-          <button type="button" data-section-collapse>
-            <span>Environment</span>
-            <span data-section-fold-icon>▾</span>
+          <button type="button" data-section-collapse aria-expanded="true">
+            <span data-zh="运行环境">Environment</span><span data-section-fold-icon></span>
           </button>
         </div>
         <div class="fold_body">
-          <div>Runtime: Chromium / DSH 0.3.x</div>
-          <div>Dependencies: 0 · Tests: 46/46</div>
+          <div><span data-zh="运行环境">Runtime</span><strong>Chromium</strong></div>
+          <div><span data-zh="宿主">Harness</span><strong>DSH 0.3.x</strong></div>
+          <div><span data-zh="依赖">Dependencies</span><strong>0</strong></div>
+          <div><span data-zh="测试命令">Tests</span><code>npm test</code></div>
         </div>
       </section>
-      <section class="fold-section" data-section-collapsed>
+      <section class="fold-section">
         <div class="fold_head">
-          <button type="button" data-section-collapse>
-            <span>Keyboard Shortcuts</span>
-            <span data-section-fold-icon>▾</span>
+          <button type="button" data-section-collapse aria-expanded="true">
+            <span data-zh="快捷键">Shortcuts</span><span data-section-fold-icon></span>
           </button>
         </div>
         <div class="fold_body">
-          <div>Right-click / Alt+Click / Shift+F10 on Dial: Preferences</div>
-          <div>← / → inside Light intensity: Switch Subtle · Balanced · Vivid</div>
+          <div><span data-zh="拨盘偏好">Dial preferences</span><span><kbd>Shift</kbd> <kbd>F10</kbd></span></div>
+          <div><span data-zh="调节光感">Light intensity</span><span><kbd>←</kbd> <kbd>→</kbd></span></div>
+          <div><span data-zh="关闭面板">Close panel</span><kbd>Esc</kbd></div>
         </div>
       </section>
     </aside>
   </div>
+  <div role="status" id="notice" hidden></div>
+</div>
 
   <script>
     let loadedPlugin = null;
@@ -588,253 +238,6 @@
     }
   </script>
   <script src="../client.js"></script>
-  <script>
-    mountPlugin();
-
-    // 0.25x Slow-Mo toggle
-    const slowMoBtn = document.getElementById('btn-slowmo');
-    slowMoBtn.addEventListener('click', () => {
-      const next = slowMoBtn.getAttribute('aria-pressed') !== 'true';
-      slowMoBtn.setAttribute('aria-pressed', String(next));
-      window.__DSH_UI_MOTION_TIME_SCALE__ = next ? 0.25 : 1;
-    });
-
-    // Live Spring Telemetry HUD (samples real thumb & pixel DOM transforms)
-    const canvas = document.getElementById('hud-canvas');
-    const ctx2d = canvas.getContext('2d');
-    const fpsEl = document.getElementById('hud-fps');
-    const peakEl = document.getElementById('hud-peak');
-    let hudRaf = 0;
-    let samples = [];
-
-    function drawHud() {
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx2d.clearRect(0, 0, w, h);
-      const isDark = document.body.hasAttribute('data-ds-dark-theme');
-      // Reference lines at y=0 and y=1
-      ctx2d.strokeStyle = isDark ? 'rgba(148,163,184,0.18)' : 'rgba(15,23,42,0.12)';
-      ctx2d.lineWidth = 1;
-      for (const norm of [0, 1]) {
-        const y = h - 18 - norm * (h - 36);
-        ctx2d.beginPath();
-        ctx2d.moveTo(0, y);
-        ctx2d.lineTo(w, y);
-        ctx2d.stroke();
-      }
-      if (samples.length < 2) return;
-      const plot = (key, color) => {
-        ctx2d.strokeStyle = color;
-        ctx2d.lineWidth = 2;
-        ctx2d.beginPath();
-        samples.forEach((s, idx) => {
-          const x = (idx / Math.max(1, samples.length - 1)) * w;
-          const y = h - 18 - s[key] * (h - 36);
-          if (idx === 0) ctx2d.moveTo(x, y);
-          else ctx2d.lineTo(x, y);
-        });
-        ctx2d.stroke();
-      };
-      plot('pixel', '#f59e0b');
-      plot('thumb', '#4176e6');
-    }
-
-    function readThumbNorm() {
-      const thumb = document.querySelector('.dsh-ui-motion-dial__thumb');
-      if (!thumb) return 0;
-      const m = (thumb.style.transform || '').match(/translate3d\(([-\d.]+)px/);
-      return m ? parseFloat(m[1]) / 36.48 : 0;
-    }
-
-    let pixelStartPos = null;
-    function readLastPixelXY() {
-      const rects = document.querySelectorAll('.dsh-ui-motion-dial__pixels rect');
-      const rect = rects[rects.length - 1];
-      if (!rect) return null;
-      const m = (rect.getAttribute('transform') || '').match(/translate\(([-\d.]+)\s+([-\d.]+)\)/);
-      return m ? { x: parseFloat(m[1]), y: parseFloat(m[2]) } : null;
-    }
-
-    function startTelemetry() {
-      if (hudRaf) cancelAnimationFrame(hudRaf);
-      samples = [];
-      let peak = 0;
-      const start = performance.now();
-      let last = start;
-      const goingLight = !document.body.hasAttribute('data-ds-dark-theme');
-      const p0 = readLastPixelXY();
-      pixelStartPos = p0;
-      const maxMs = Math.round(1400 / (window.__DSH_UI_MOTION_TIME_SCALE__ || 1));
-      const tick = (now) => {
-        const dt = Math.max(1, now - last);
-        last = now;
-        const t = readThumbNorm();
-        const pCur = readLastPixelXY();
-        let pNorm = goingLight ? 0 : 1;
-        if (pCur && pixelStartPos) {
-          const dist = Math.hypot(pCur.x - pixelStartPos.x, pCur.y - pixelStartPos.y);
-          const frac = Math.min(1.06, dist / 10.5);
-          pNorm = goingLight ? frac : Math.max(-0.06, 1 - frac);
-        }
-        peak = Math.max(peak, t);
-        samples.push({ thumb: t, pixel: pNorm });
-        if (samples.length > 220) samples.shift();
-        fpsEl.textContent = `${Math.round(1000 / dt)} FPS`;
-        peakEl.textContent = `Peak ${peak.toFixed(4)}`;
-        drawHud();
-        if (now - start < maxMs) {
-          hudRaf = requestAnimationFrame(tick);
-        } else {
-          hudRaf = 0;
-          fpsEl.textContent = 'SETTLED';
-        }
-      };
-      hudRaf = requestAnimationFrame(tick);
-    }
-
-    document.addEventListener('click', (e) => {
-      if (e.target.closest('.dsh-ui-motion-dial') && !e.altKey) startTelemetry();
-    });
-    drawHud();
-
-    // Navigation wiring
-    const panel = document.getElementById('main-panel');
-    const views = {
-      'session-a': document.getElementById('view-session-a'),
-      'session-b': document.getElementById('view-session-b'),
-      plugins: document.getElementById('view-plugins'),
-      detail: document.getElementById('view-detail'),
-    };
-    function showView(id) {
-      const isGlobal = id === 'plugins' || id === 'detail';
-      panel.toggleAttribute('data-global-panel', isGlobal);
-      for (const [key, node] of Object.entries(views)) {
-        node.hidden = key !== id;
-        node.style.display = key === id ? (key.startsWith('session') ? 'flex' : 'block') : 'none';
-      }
-      document.querySelectorAll('.dsh_panelRow').forEach((btn) => {
-        if (btn.dataset.nav === id) btn.setAttribute('aria-current', 'page');
-        else btn.removeAttribute('aria-current');
-      });
-      document.querySelectorAll('[role="treeitem"]').forEach((item) => {
-        item.setAttribute('aria-selected', String(item.dataset.nav === id));
-      });
-    }
-    document.addEventListener('click', (e) => {
-      const nav = e.target.closest('[data-nav]');
-      if (nav) showView(nav.dataset.nav);
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && e.target.matches('[data-nav]')) showView(e.target.dataset.nav);
-      if (e.altKey && e.key === 'ArrowLeft') showView('plugins');
-    });
-
-    // Tabs
-    document.querySelectorAll('[data-conversation-tabs] [role="tab"]').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        tab.parentElement.querySelectorAll('[role="tab"]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
-      });
-    });
-
-    // Conditional Task Disclosure (4/4 triggers celebration burst + chime!)
-    const taskToggle = document.getElementById('task-toggle');
-    const taskBox = document.getElementById('task-box');
-    const TASKS = [
-      'Shared-element morphing pills + magnetic pull',
-      'Dark-mode starlight pixels + Web Audio tactile micro-sound',
-      'Immersive Light Sense dual-layer specular rims + proximity field',
-      '54/54 zero-dependency tests verified',
-    ];
-    taskToggle.addEventListener('click', () => {
-      const open = taskToggle.getAttribute('aria-expanded') === 'true';
-      taskToggle.setAttribute('aria-expanded', String(!open));
-      const existing = taskBox.querySelector('ul.task_list');
-      if (open && existing) {
-        existing.remove();
-      } else if (!open && !existing) {
-        const ul = document.createElement('ul');
-        ul.className = 'task_list';
-        ul.innerHTML = TASKS.map((t) => `<li>${t}</li>`).join('');
-        taskBox.appendChild(ul);
-      }
-    });
-
-    // Simulate AI Streaming (ignites 1px conic Alive Border)
-    const composerCard = document.getElementById('composer-card');
-    const streamOut = document.getElementById('stream-output');
-    const sendBtn = document.getElementById('btn-send');
-    const sendLabel = document.getElementById('btn-send-label');
-    const streamBtn = document.getElementById('btn-stream');
-    let streamTimer = 0;
-
-    function stopStream() {
-      if (streamTimer) clearInterval(streamTimer);
-      streamTimer = 0;
-      composerCard.removeAttribute('data-streaming');
-      sendBtn.removeAttribute('data-state');
-      sendBtn.removeAttribute('aria-label');
-      sendLabel.textContent = 'Send';
-    }
-
-    function startStream() {
-      if (streamTimer) { stopStream(); return; }
-      const words = 'Streaming response from DeepSeek Harness… Notice the 1px conic specular border gliding around the composer card with zero JS polling and zero spurious page transitions while tokens arrive. '.split(' ');
-      let idx = 0;
-      streamOut.textContent = '';
-      composerCard.setAttribute('data-streaming', 'true');
-      sendBtn.setAttribute('data-state', 'stop');
-      sendBtn.setAttribute('aria-label', 'Stop');
-      sendLabel.textContent = 'Stop';
-      streamTimer = setInterval(() => {
-        if (idx >= words.length) { stopStream(); return; }
-        streamOut.textContent += (idx === 0 ? '' : ' ') + words[idx++];
-      }, 95);
-    }
-    streamBtn.addEventListener('click', startStream);
-    sendBtn.addEventListener('click', startStream);
-
-    // Material-safe menu
-    const addBtn = document.getElementById('btn-add');
-    let menuEl = null;
-    addBtn.addEventListener('click', () => {
-      if (menuEl) {
-        menuEl.remove();
-        menuEl = null;
-        addBtn.setAttribute('aria-expanded', 'false');
-        return;
-      }
-      addBtn.setAttribute('aria-expanded', 'true');
-      menuEl = document.createElement('div');
-      menuEl.className = 'mock-menu';
-      menuEl.setAttribute('role', 'menu');
-      menuEl.setAttribute('data-anchor-side', 'top');
-      menuEl.innerHTML = '<div role="presentation"><button role="menuitem">Attach file</button><button role="menuitem">Insert screenshot</button><button role="menuitem">Connect MCP tool</button></div>';
-      composerCard.appendChild(menuEl);
-    });
-
-    // Collapsible sections
-    document.querySelectorAll('[data-section-collapse]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        btn.closest('section').toggleAttribute('data-section-collapsed');
-      });
-    });
-
-    // Demo-only plugin mount/unmount & lang switch
-    const togglePluginBtn = document.getElementById('btn-toggle-plugin');
-    togglePluginBtn.addEventListener('click', () => {
-      if (disposers.length > 0) {
-        unmountPlugin();
-        togglePluginBtn.textContent = 'Enable plugin';
-      } else {
-        mountPlugin();
-        togglePluginBtn.textContent = 'Disable plugin';
-      }
-    });
-    document.getElementById('btn-toggle-lang').addEventListener('click', () => {
-      document.documentElement.lang = document.documentElement.lang.startsWith('zh') ? 'en' : 'zh-CN';
-      unmountPlugin();
-      mountPlugin();
-    });
-  </script>
+  <script src="./index.js"></script>
 </body>
 </html>
