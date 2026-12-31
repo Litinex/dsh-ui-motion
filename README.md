@@ -26,6 +26,12 @@ The [interactive demo](./demo/index.html) loads the same `client.js` as the plug
 
 ## Install
 
+### From DSH Market
+
+Search for `dsh-ui-motion` by **Litinex** in DSH Market. To check for newer releases, open **Installed → Update checks**. The Market only offers updates for supported installation sources. A linked development directory stays under your control. Update it with Git or replace the extracted files yourself.
+
+The [latest stable download](https://github.com/Litinex/dsh-ui-motion/releases/latest/download/dsh-ui-motion.tgz) and the versioned archive on the [release page](https://github.com/Litinex/dsh-ui-motion/releases/latest) have identical contents. Compare either download with that release's `SHA256SUMS`. The fixed URL follows the latest stable release. Use a versioned link to keep a specific build.
+
 ### From source
 
 1. In DeepSeek Harness on desktop, open **Plugins → Add plugin**. Choose the project directory containing `package.json`.
@@ -36,7 +42,7 @@ To get the remote source, run `git clone https://github.com/Litinex/dsh-ui-motio
 
 ### From a release
 
-Download the [v0.15.0 archive](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.15.0/dsh-ui-motion-0.15.0.tgz) and extract it in PowerShell.
+For example, download the [v0.15.0 archive](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.15.0/dsh-ui-motion-0.15.0.tgz) and extract it in PowerShell.
 
 ```powershell
 New-Item -ItemType Directory -Path "$HOME\dsh-ui-motion-0.15.0" -Force
@@ -119,6 +125,7 @@ Verified on Windows desktop with DeepSeek Harness `0.3.0-rc.4`. The plugin favor
 
 ## Verification & interactive preview
 
+- See the [release checklist](./docs/releasing.md) for the tag workflow, dry runs and archive verification.
 - Run `npm test` in the project root. The built-in Node test runner covers preferences, keyboard navigation, interrupted animation, rapid switching and cleanup.
 - Open [`demo/index.html`](./demo/index.html) in Chromium. Click the lake or the dial to change themes. The inspector starts with illustrative curves and samples live motion during a change. Try `0.25×` slow motion or start a simulated local reply.
 - To serve the browser checks and demo from the same origin, run `python -m http.server 8080 --bind 127.0.0.1` from the project root. Open [the test directory](http://127.0.0.1:8080/test/) in Chromium with normal motion. Run `selection.html`, `dial.html`, `performance.html`, `bursts.html` and `long-list.html` one at a time. Press `Ctrl+C` to stop the local server.

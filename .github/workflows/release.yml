@@ -1,0 +1,61 @@
+name: Plugin release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - run: npm test
+      - name: Check tag, packaged files and both downloads
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tag="v$version"
+          fi
+          mkdir dist
+          npm pack --ignore-scripts --pack-destination dist
+          node scripts/release.mjs "$tag" "dist/dsh-ui-motion-$version.tgz"
+          cd dist
+          sha256sum --check SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Publish the verified release
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag="$GITHUB_REF_NAME"
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [[ "$tag" == "$latest" || "$(printf '%s\n' "$latest" "$tag" | sort -V | tail -1)" != "$tag" ]]; then
+            echo "::error::The tag $tag must be newer than GitHub Latest ($latest)"
+            exit 1
+          fi
+          gh release create "$tag" --verify-tag --draft --generate-notes \
+            --title "$tag" --notes 'Download dsh-ui-motion.tgz for DSH Market. SHA256SUMS covers both archives.' \
+            dist/dsh-ui-motion*.tgz dist/SHA256SUMS
+          gh release edit "$tag" --draft=false --latest

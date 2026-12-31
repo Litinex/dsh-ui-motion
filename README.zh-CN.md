@@ -26,6 +26,12 @@
 
 ## 安装方式
 
+### 从插件市场安装
+
+在插件市场搜索 `dsh-ui-motion`，确认作者为 **Litinex**。可以在 **已安装 → 更新检查** 中检查新版本。市场能否提示升级取决于安装来源。通过本地目录链接安装的开发版，请使用 Git 更新或自行替换解压文件。
+
+[最新稳定版安装包](https://github.com/Litinex/dsh-ui-motion/releases/latest/download/dsh-ui-motion.tgz)与[同一版本发布页](https://github.com/Litinex/dsh-ui-motion/releases/latest)带版号的安装包内容相同。下载后可对照该版本的 `SHA256SUMS` 校验。固定链接会跟随最新稳定版，需要保留某个版本时，请使用带版本号的链接。
+
 ### 使用当前源码
 
 1. 在 DeepSeek Harness 桌面端打开 **插件 → 添加插件**，选择包含 `package.json` 的项目根目录。
@@ -36,7 +42,7 @@
 
 ### 使用已发布的压缩包
 
-下载 [v0.15.0 安装包](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.15.0/dsh-ui-motion-0.15.0.tgz) 后，在 PowerShell 里执行以下命令。
+以 [v0.15.0 安装包](https://github.com/Litinex/dsh-ui-motion/releases/download/v0.15.0/dsh-ui-motion-0.15.0.tgz) 为例，下载后在 PowerShell 里执行以下命令。
 
 ```powershell
 New-Item -ItemType Directory -Path "$HOME\dsh-ui-motion-0.15.0" -Force
@@ -109,6 +115,7 @@ tar -xzf "$HOME\Downloads\dsh-ui-motion-0.15.0.tgz" -C "$HOME\dsh-ui-motion-0.15
 
 ## 自动化测试与本地预览
 
+- 维护者可参考[发布清单](./docs/releasing.md)，了解如何通过标签发布、演练工作流和校验安装包。
 - 在项目根目录运行 `npm test`。Node 测试使用内置测试框架，覆盖偏好、键盘、动效中断、连续切换和卸载清理等行为。
 - 用 Chromium 打开 [`demo/index.html`](./demo/index.html)，点击湖景或拨盘切换昼夜。监视器先显示示意曲线，切换时采样实际运动。可开启 `0.25×` 慢动作，也可点击「模拟回复」预览输入框流光。
 - 浏览器回归页需要在同一来源加载演示页和插件。可在项目根目录运行 `python -m http.server 8080 --bind 127.0.0.1`，访问 [测试目录](http://127.0.0.1:8080/test/)，按[验证记录](./docs/desktop-verification.zh-CN.md)中的步骤操作。完成后按 `Ctrl+C` 关闭本地服务。
